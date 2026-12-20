@@ -6,3 +6,9 @@
 #app {
     height: 100%;
 }
+
+/* Garis loading DataTable */
+@keyframes datatable-loading {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+}

@@ -109,7 +109,12 @@ auth → verified → outlet (EnsureOutletSelected) → can:<ability> → Contro
   (mengabaikan data yang sudah dihapus, jadi nama boleh dipakai lagi).
 - Route didaftarkan dalam loop di `routes/web.php`; restore memakai `->withTrashed()`
   sehingga binding tetap dibatasi outlet aktif (ID outlet lain → 404).
-- Frontend: `resources/js/components/crud/{CrudIndex,CrudForm,MoneyInput}.jsx`,
+- Daftar memakai **DataTable server-side**: query string `search`, `status`, `sort`,
+  `direction`, `per_page`, `page`, `trashed` diproses di `MasterDataController::index()`.
+  Kolom sort di-whitelist lewat `sortable()`, `per_page` hanya 10/20/50/100, wildcard
+  LIKE di-escape. Ringkasan angka dari `stats()`.
+- Frontend: `resources/js/components/datatable/{DataTable,MasterIndex,StatCards,cells}.jsx`
+  dan `resources/js/components/crud/{CrudForm,MoneyInput}.jsx`,
   halaman di `resources/js/pages/{Services,Products,Barbers,Customers}/{Index,Form}.jsx`.
 
 ## Matriks hak akses

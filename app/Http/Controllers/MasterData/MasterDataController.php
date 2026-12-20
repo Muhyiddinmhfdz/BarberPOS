@@ -36,33 +36,115 @@ abstract class MasterDataController extends Controller
     /** @return array<string, mixed> data yang dikirim ke React per baris */
     abstract protected function present(Model $item): array;
 
+    /** Jumlah baris per halaman yang boleh dipilih. */
+    protected const PER_PAGE = [10, 20, 50, 100];
+
+    /**
+     * Kolom yang boleh di-sort dari tabel (whitelist, jangan pernah sort kolom bebas dari URL).
+     *
+     * @return list<string>
+     */
+    protected function sortable(): array
+    {
+        return ['name', 'created_at', 'updated_at'];
+    }
+
+    /** Model punya kolom is_active (filter status + tombol aktif/nonaktif). */
+    protected function hasStatus(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Filter tambahan per modul selain status, mis. member pada pelanggan.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    protected function applyExtraFilters(Builder $query, array $filters): void {}
+
+    /** @return array<string, mixed> nilai filter tambahan dari URL */
+    protected function extraFilters(Request $request): array
+    {
+        return [];
+    }
+
+    /**
+     * Kartu ringkasan di atas tabel.
+     *
+     * @return list<array{label: string, value: int|string, tone: string, hint?: string}>
+     */
+    protected function stats(): array
+    {
+        $total = $this->model()::count();
+        $active = $this->hasStatus() ? $this->model()::where('is_active', true)->count() : $total;
+
+        return [
+            ['label' => "Total {$this->label()}", 'value' => $total, 'tone' => 'slate'],
+            ['label' => 'Aktif', 'value' => $active, 'tone' => 'emerald', 'hint' => 'Tampil di POS'],
+            ['label' => 'Nonaktif', 'value' => $total - $active, 'tone' => 'amber', 'hint' => 'Disembunyikan dari POS'],
+        ];
+    }
+
+    /**
+     * DataTable server-side: cari, filter, sort, dan paging semuanya dikerjakan
+     * di database; React hanya menerima satu halaman data.
+     */
     public function index(Request $request): Response
     {
+        $trashed = $request->boolean('trashed');
+        $sortable = $trashed ? [...$this->sortable(), 'deleted_at'] : $this->sortable();
+        $explicitSort = in_array($request->query('sort'), $sortable, true);
+
+        // Default: urut nama A-Z; di tab Terhapus: yang terakhir dihapus di atas.
+        $sort = $explicitSort ? $request->query('sort') : ($trashed ? 'deleted_at' : 'name');
+        $direction = $explicitSort
+            ? ($request->query('direction') === 'desc' ? 'desc' : 'asc')
+            : ($trashed ? 'desc' : 'asc');
+        $perPage = in_array((int) $request->query('per_page'), static::PER_PAGE, true) ? (int) $request->query('per_page') : 20;
+        $status = $this->hasStatus() && in_array($request->query('status'), ['active', 'inactive'], true)
+            ? $request->query('status') : null;
+
         $filters = [
-            'search' => trim((string) $request->query('search', '')),
-            'trashed' => $request->boolean('trashed'),
+            'search' => mb_substr(trim((string) $request->query('search', '')), 0, 100),
+            'trashed' => $trashed,
+            'status' => $status,
+            'sort' => $sort,
+            'direction' => $direction,
+            'per_page' => $perPage,
+            ...$this->extraFilters($request),
         ];
 
-        $items = $this->model()::query()
+        $query = $this->model()::query()
             ->when($filters['trashed'], fn (Builder $q) => $q->onlyTrashed())
+            ->when($status, fn (Builder $q) => $q->where('is_active', $status === 'active'))
             ->when($filters['search'] !== '', function (Builder $q) use ($filters) {
-                $q->where(function (Builder $q) use ($filters) {
+                $term = '%'.addcslashes($filters['search'], '%_\\').'%';
+                $q->where(function (Builder $q) use ($term) {
                     foreach ($this->searchColumns() as $column) {
-                        $q->orWhere($column, 'like', '%'.$filters['search'].'%');
+                        $q->orWhere($column, 'like', $term);
                     }
                 });
-            })
-            ->orderBy('name')
-            ->paginate(20)
+            });
+
+        $this->applyExtraFilters($query, $filters);
+
+        $items = $query
+            ->orderBy($sort, $direction)
+            ->orderBy('id')
+            ->paginate($perPage)
+            ->onEachSide(1)
             ->withQueryString()
             ->through(fn (Model $item) => [
                 ...$this->present($item),
-                'deleted_at' => $item->deleted_at?->translatedFormat('d M Y H:i'),
+                'updated_at' => $item->updated_at?->toIso8601String(),
+                'deleted_at' => $item->deleted_at?->toIso8601String(),
             ]);
 
         return Inertia::render("{$this->page()}/Index", [
             'items' => $items,
             'filters' => $filters,
+            'perPageOptions' => static::PER_PAGE,
+            'stats' => $this->stats(),
             'trashedCount' => $this->model()::onlyTrashed()->count(),
         ]);
     }
@@ -101,6 +183,16 @@ abstract class MasterDataController extends Controller
         $item->delete();
 
         return back()->with('status', "{$this->label()} {$item->name} dihapus. Data masih bisa dipulihkan dari tab Terhapus.");
+    }
+
+    /** Aktif/nonaktif langsung dari tabel. */
+    protected function toggleItem(Model $item): RedirectResponse
+    {
+        abort_unless($this->hasStatus(), 404);
+
+        $item->update(['is_active' => ! $item->is_active]);
+
+        return back()->with('status', "{$this->label()} {$item->name} ".($item->is_active ? 'diaktifkan.' : 'dinonaktifkan.'));
     }
 
     protected function restoreItem(Model $item): RedirectResponse

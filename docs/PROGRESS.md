@@ -87,7 +87,11 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Produk: nama, harga jual, deskripsi, aktif/nonaktif (tanpa SKU)
 - [x] Barber: nama, telepon, komisi (%), aktif/nonaktif
 - [x] Pelanggan: nama, telepon, email, member/umum, catatan
-- [x] Daftar dengan pencarian & halaman (20 per halaman), harga format Rupiah
+- [x] DataTable server-side: cari, sort per kolom, filter (status / tipe member), pilih 10/20/50/100 baris, paging — semua diproses di database, URL ikut tersimpan (bisa di-bookmark / refresh)
+- [x] Kartu ringkasan di atas tabel (total, aktif, nonaktif, rata-rata harga/komisi, member, pelanggan baru bulan ini)
+- [x] Saklar aktif/nonaktif langsung dari tabel, konfirmasi hapus pakai dialog, kata kunci pencarian ditandai
+- [x] Tampilan HP: tabel berubah jadi kartu; tekan "/" untuk langsung ke kolom cari
+- [x] Harga format Rupiah, kolom "Diperbarui" (mis. "3 hari lalu")
 - [x] Hapus = soft delete: data pindah ke tab **Terhapus** dan bisa **Pulihkan**
 - [x] Nama layanan/produk/barber dan nomor telepon pelanggan unik per outlet (boleh dipakai lagi setelah dihapus)
 - [x] Data tiap outlet terpisah; ID milik outlet lain → 404
@@ -114,7 +118,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 Tiap outlet juga diisi contoh: 5 layanan, 4 produk, 3 barber, 2 pelanggan.
 
 ### 9. Pengujian & dokumentasi
-- [x] 137 test otomatis, semua lulus
+- [x] 145 test otomatis, semua lulus
 - [x] Diuji di Chrome (desktop & tampilan HP), tanpa error
 - [x] Dokumentasi arsitektur: [docs/ARCHITECTURE.md](ARCHITECTURE.md)
 

@@ -30,6 +30,18 @@ class ProductController extends MasterDataController
         return 'Produk';
     }
 
+    protected function sortable(): array
+    {
+        return ['name', 'price', 'created_at', 'updated_at'];
+    }
+
+    protected function stats(): array
+    {
+        $avg = (int) round((float) Product::where('is_active', true)->avg('price'));
+
+        return [...parent::stats(), ['label' => 'Rata-rata harga', 'value' => 'Rp '.number_format($avg, 0, ',', '.'), 'tone' => 'sky', 'hint' => 'Produk aktif']];
+    }
+
     protected function searchColumns(): array
     {
         return ['name', 'description'];
@@ -59,6 +71,11 @@ class ProductController extends MasterDataController
     public function destroy(Product $product): RedirectResponse
     {
         return $this->destroyItem($product);
+    }
+
+    public function toggle(Product $product): RedirectResponse
+    {
+        return $this->toggleItem($product);
     }
 
     public function restore(Product $product): RedirectResponse

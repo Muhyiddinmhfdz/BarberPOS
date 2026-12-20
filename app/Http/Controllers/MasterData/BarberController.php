@@ -30,6 +30,18 @@ class BarberController extends MasterDataController
         return 'Barber';
     }
 
+    protected function sortable(): array
+    {
+        return ['name', 'commission_percent', 'created_at', 'updated_at'];
+    }
+
+    protected function stats(): array
+    {
+        $avg = (float) Barber::where('is_active', true)->avg('commission_percent');
+
+        return [...parent::stats(), ['label' => 'Rata-rata komisi', 'value' => rtrim(rtrim(number_format($avg, 2, ',', '.'), '0'), ',').'%', 'tone' => 'sky', 'hint' => 'Barber aktif']];
+    }
+
     protected function searchColumns(): array
     {
         return ['name', 'phone'];
@@ -59,6 +71,11 @@ class BarberController extends MasterDataController
     public function destroy(Barber $barber): RedirectResponse
     {
         return $this->destroyItem($barber);
+    }
+
+    public function toggle(Barber $barber): RedirectResponse
+    {
+        return $this->toggleItem($barber);
     }
 
     public function restore(Barber $barber): RedirectResponse

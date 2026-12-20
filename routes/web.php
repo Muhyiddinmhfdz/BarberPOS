@@ -56,6 +56,11 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
                 ->name("{$name}.restore")
                 ->middleware($name === 'customers' ? 'can:customers.delete' : [])
                 ->withTrashed();
+
+            // Aktif/nonaktif cepat dari tabel (pelanggan tidak punya status).
+            if ($name !== 'customers') {
+                Route::patch("{$name}/{{$param}}/toggle", [$controller, 'toggle'])->name("{$name}.toggle");
+            }
         });
     }
 

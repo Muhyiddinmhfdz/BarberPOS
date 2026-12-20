@@ -30,6 +30,18 @@ class ServiceController extends MasterDataController
         return 'Layanan';
     }
 
+    protected function sortable(): array
+    {
+        return ['name', 'price', 'duration_minutes', 'created_at', 'updated_at'];
+    }
+
+    protected function stats(): array
+    {
+        $avg = (int) round((float) Service::where('is_active', true)->avg('price'));
+
+        return [...parent::stats(), ['label' => 'Rata-rata harga', 'value' => 'Rp '.number_format($avg, 0, ',', '.'), 'tone' => 'sky', 'hint' => 'Layanan aktif']];
+    }
+
     protected function searchColumns(): array
     {
         return ['name', 'description'];
@@ -59,6 +71,11 @@ class ServiceController extends MasterDataController
     public function destroy(Service $service): RedirectResponse
     {
         return $this->destroyItem($service);
+    }
+
+    public function toggle(Service $service): RedirectResponse
+    {
+        return $this->toggleItem($service);
     }
 
     public function restore(Service $service): RedirectResponse
