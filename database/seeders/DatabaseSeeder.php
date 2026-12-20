@@ -29,15 +29,19 @@ class DatabaseSeeder extends Seeder
         $this->assign($admin, $solo, OutletRole::Admin);
         $this->assign($cashierKemuning, $kemuning, OutletRole::Cashier);
         $this->assign($cashierSolo, $solo, OutletRole::Cashier);
+
+        // Akun utama: owner di SEMUA outlet (username: superadmin, password: 123123123).
+        $superadmin = $this->user('Super Admin', 'superadmin', 'superadmin@barberpos.local', '123123123');
+        Outlet::all()->each(fn (Outlet $outlet) => $this->assign($superadmin, $outlet, OutletRole::Owner));
     }
 
-    private function user(string $name, string $username, string $email): User
+    private function user(string $name, string $username, string $email, string $password = 'password123'): User
     {
         $user = User::firstOrNew(['username' => $username]);
         $user->forceFill([
             'name' => $name,
             'email' => $email,
-            'password' => 'password123',
+            'password' => $password,
             'email_verified_at' => now(),
         ])->save();
 

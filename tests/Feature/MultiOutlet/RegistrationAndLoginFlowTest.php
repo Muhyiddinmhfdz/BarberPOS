@@ -152,3 +152,14 @@ test('the most recently selected outlet wins even when switching within the same
     $this->post('/login', ['username' => $user->username, 'password' => 'password123']);
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('outlet.id', $b->id));
 });
+
+test('seeded superadmin logs in with 123123123 and owns every outlet', function () {
+    $this->seed();
+
+    $this->post('/login', ['username' => 'superadmin', 'password' => '123123123']);
+
+    $user = User::where('username', 'superadmin')->firstOrFail();
+    $this->assertAuthenticatedAs($user);
+    expect($user->ownedOutlets()->count())->toBe(Outlet::count())
+        ->and(Outlet::count())->toBeGreaterThan(0);
+});
