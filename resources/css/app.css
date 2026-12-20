@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Root Inertia (#app) mengisi tinggi layar penuh. */
+#app {
+    height: 100%;
+}

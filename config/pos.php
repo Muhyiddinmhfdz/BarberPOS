@@ -1,0 +1,24 @@
+<?php
+
+use App\Http\Controllers\Pos\PosController;
+
+/*
+| Modul POS (masih placeholder). Dipakai untuk route & sidebar sekaligus.
+| 'ability' = nilai App\Enums\Ability yang wajib dimiliki role di outlet aktif.
+| 'action'  = controller khusus (opsional); default ModuleController (placeholder).
+*/
+
+return [
+    'modules' => [
+        'pos' => ['label' => 'POS', 'path' => 'pos', 'ability' => 'pos', 'icon' => 'pos', 'section' => 'main', 'action' => PosController::class, 'description' => 'Layar kasir untuk transaksi layanan dan produk.'],
+        'transactions' => ['label' => 'Transaksi', 'path' => 'transactions', 'ability' => 'transactions', 'icon' => 'receipt', 'section' => 'main', 'description' => 'Riwayat transaksi outlet.'],
+        'customers' => ['label' => 'Pelanggan', 'path' => 'customers', 'ability' => 'customers', 'icon' => 'users', 'section' => 'main', 'description' => 'Data pelanggan dan riwayat kunjungan.'],
+        'barbers' => ['label' => 'Barber', 'path' => 'barbers', 'ability' => 'barbers', 'icon' => 'scissors', 'section' => 'main', 'description' => 'Data barber dan komisi.'],
+        'services' => ['label' => 'Layanan', 'path' => 'services', 'ability' => 'services', 'icon' => 'tag', 'section' => 'main', 'description' => 'Daftar layanan dan harga.'],
+        'products' => ['label' => 'Produk', 'path' => 'products', 'ability' => 'products', 'icon' => 'cube', 'section' => 'main', 'description' => 'Produk yang dijual (pomade, shampoo, dll).'],
+        'stocks' => ['label' => 'Stok', 'path' => 'stocks', 'ability' => 'stocks', 'icon' => 'layers', 'section' => 'main', 'description' => 'Pergerakan dan penyesuaian stok.'],
+        'expenses' => ['label' => 'Pengeluaran', 'path' => 'expenses', 'ability' => 'expenses', 'icon' => 'wallet', 'section' => 'main', 'description' => 'Pencatatan biaya operasional.'],
+        'reports' => ['label' => 'Laporan', 'path' => 'reports', 'ability' => 'reports', 'icon' => 'chart', 'section' => 'main', 'description' => 'Laporan penjualan dan kinerja.'],
+        'settings' => ['label' => 'Setting', 'path' => 'settings', 'ability' => 'settings', 'icon' => 'cog', 'section' => 'system', 'description' => 'Pengaturan outlet dan aplikasi (khusus owner).'],
+    ],
+];

@@ -1,0 +1,63 @@
+<?php
+
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FirstOutletController;
+use App\Http\Controllers\Management;
+use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\OutletSelectionController;
+use App\Http\Controllers\Pos;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'))->name('home');
+
+/*
+| Authenticated, belum butuh outlet aktif.
+*/
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::prefix('outlets')->name('outlets.')->group(function () {
+        Route::get('/', [OutletSelectionController::class, 'index'])->name('index');
+        Route::get('/select', [OutletSelectionController::class, 'select'])->name('select');
+        Route::post('/switch/{outlet}', [OutletSelectionController::class, 'switch'])->name('switch');
+        Route::get('/create-first', [FirstOutletController::class, 'create'])->name('create-first');
+        Route::post('/create-first', [FirstOutletController::class, 'store'])->name('store-first');
+    });
+});
+
+/*
+| Authenticated + outlet aktif wajib (middleware "outlet" = EnsureOutletSelected).
+*/
+Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // Placeholder modul POS, masing-masing dilindungi Gate sesuai role outlet aktif.
+    foreach (config('pos.modules') as $key => $module) {
+        Route::get($module['path'], $module['action'] ?? ModuleController::class)
+            ->defaults('module', $key)
+            ->middleware('can:'.$module['ability'])
+            ->name("modules.{$key}");
+    }
+
+    // API JSON untuk layar POS (React). Auth via session cookie yang sama.
+    Route::prefix('pos/api')->name('pos.api.')->middleware('can:pos')->group(function () {
+        Route::get('/bootstrap', Pos\BootstrapController::class)->name('bootstrap');
+    });
+
+    Route::prefix('management')->name('management.')->group(function () {
+        Route::middleware('can:manage.outlets')->group(function () {
+            Route::resource('outlets', Management\OutletController::class)->except(['show', 'destroy']);
+            Route::patch('outlets/{outlet}/toggle', [Management\OutletController::class, 'toggle'])->name('outlets.toggle');
+        });
+
+        Route::middleware('can:manage.users')->group(function () {
+            Route::resource('users', Management\UserController::class)->except(['show']);
+            Route::patch('users/{user}/toggle', [Management\UserController::class, 'toggle'])->name('users.toggle');
+        });
+    });
+});
+
+require __DIR__.'/auth.php';

@@ -1,0 +1,179 @@
+# Barber POS — Arsitektur Multi-Outlet
+
+Laravel 13 · PHP 8.4 · MySQL 9 · Inertia v3 + React 19 · Tailwind · Vite · Pest (test)
+
+## Menjalankan
+
+```bash
+composer install && npm install && npm run build
+cp .env.example .env && php artisan key:generate   # lalu isi DB_* di .env
+php artisan migrate --seed
+php artisan serve        # http://127.0.0.1:8000
+npm run dev              # terminal kedua saat development (hot reload React)
+php artisan test         # seluruh test (SQLite in-memory, tidak menyentuh MySQL)
+```
+
+Login memakai **username** + password. Email tetap disimpan untuk reset password.
+Username: huruf kecil, angka, titik, underscore (3–30), unik, tidak peka huruf besar/kecil saat login.
+
+Akun seeder (password semua: `password123`):
+
+| Username | Email | Akses |
+|---|---|---|
+| owner | owner@barberpos.local | Kemuning (owner), Solo (owner) |
+| admin | admin@barberpos.local | Kemuning (admin), Solo (admin) |
+| kasir.kemuning | kasir.kemuning@barberpos.local | Kemuning (cashier) |
+| kasir.solo | kasir.solo@barberpos.local | Solo (cashier) |
+
+## Struktur data
+
+```
+users ──< outlet_user >── outlets ──< (semua tabel bisnis: outlet_id)
+           role: owner|admin|cashier
+           is_active
+           last_selected_at
+```
+
+- `users` **tidak** punya `outlet_id` / role global. Role ada di `outlet_user.role`.
+- `outlet_user.is_active = false` → akses dibekukan tanpa menghapus histori.
+- `outlets.is_active = false` → outlet tidak bisa dipilih siapa pun, tapi tetap
+  terlihat di Management > Outlet milik owner.
+
+## Frontend: Laravel + Inertia + React
+
+```
+Browser ──GET /dashboard──▶ Laravel (auth, outlet, can:...) ──▶ Inertia::render('Dashboard', props)
+   ▲                                                          │
+   └──── halaman pertama: HTML + JSON props; berikutnya: JSON saja ◀┘
+React memuat resources/js/pages/Dashboard.jsx dan merendernya dengan props tsb.
+```
+
+- Tidak ada API terpisah untuk halaman admin: controller langsung mengirim props.
+- Form memakai `useForm()` Inertia; error validasi Laravel otomatis masuk ke `errors`.
+- `route('nama.route')` di React disediakan Ziggy (`@routes` di `resources/views/app.blade.php`).
+- Prop global (`HandleInertiaRequests::share`): `auth.user`, `outlet`, `role`, `outlets`,
+  `can` (hak akses di outlet aktif), `menu`, `flash.status`.
+- Layar POS (`pages/Pos/Index.jsx` → `features/pos/`) mengambil data lewat
+  `GET /pos/api/bootstrap` (JSON) agar nanti bisa disimpan di perangkat untuk mode offline.
+- Error 403/404 dirender oleh `pages/Error.jsx`.
+
+```
+resources/js/
+├── app.jsx                 entry Inertia
+├── layouts/                AppLayout (sidebar, pemilih outlet), GuestLayout
+├── components/             ui.jsx (Input, Button, Badge...), Icon, Dropdown, Modal, Flash
+├── pages/                  1 file = 1 halaman (nama = Inertia::render('...'))
+└── features/pos/           logika layar kasir (API client, hooks, komponen)
+```
+
+## Alur request
+
+```
+auth → verified → outlet (EnsureOutletSelected) → can:<ability> → Controller
+```
+
+1. `EnsureOutletSelected` memanggil `CurrentOutletService::resolve()`:
+   session yang valid → satu-satunya outlet → outlet terakhir dipilih → kalau
+   tidak ada: `/outlets/select` (atau `/outlets/create-first` jika belum punya outlet).
+2. `current_outlet_id` di session **selalu divalidasi ulang** ke daftar outlet
+   yang boleh diakses. Nilai palsu/kedaluwarsa dibuang.
+3. Gate `can:<ability>` dievaluasi terhadap role user di **outlet aktif**
+   (`App\Enums\OutletRole::abilities()`).
+
+## File penting
+
+| Lokasi | Fungsi |
+|---|---|
+| `app/Services/CurrentOutletService.php` | Outlet aktif: get, switchTo, resolve, role, allows |
+| `app/Support/helpers.php` | `currentOutlet()` |
+| `app/Http/Middleware/EnsureOutletSelected.php` | Middleware alias `outlet` |
+| `app/Enums/OutletRole.php`, `app/Enums/Ability.php` | Matriks role → hak akses |
+| `app/Providers/AppServiceProvider.php` | Registrasi Gate per Ability |
+| `app/Policies/OutletPolicy.php`, `UserPolicy.php` | Otorisasi per record |
+| `app/Services/OutletService.php` | Buat outlet (DB transaction) |
+| `app/Services/OutletMembershipService.php` | Assign/ubah role/cabut akses + guard "minimal 1 owner" |
+| `app/Models/Concerns/BelongsToOutlet.php` | Trait isolasi data untuk model bisnis |
+| `config/pos.php` | Daftar modul (route + sidebar + ability) |
+| `app/Http/Middleware/HandleInertiaRequests.php` | Prop global untuk semua halaman React |
+| `app/Http/Controllers/Pos/BootstrapController.php` | API JSON data awal POS |
+
+## Matriks hak akses
+
+| Ability | Owner | Admin | Cashier |
+|---|:-:|:-:|:-:|
+| pos, transactions, customers | ✓ | ✓ | ✓ |
+| barbers, services, products, stocks, expenses, reports | ✓ | ✓ | – |
+| reports.sensitive, settings, manage.outlets, manage.users | ✓ | – | – |
+
+Ubah matriks di `OutletRole::abilities()`; route, sidebar (prop `menu`) dan prop `can` di React ikut otomatis.
+
+## Menambah tabel bisnis (contoh: transactions)
+
+Migration:
+
+```php
+Schema::create('transactions', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('outlet_id')->constrained()->restrictOnDelete();
+    $table->string('number', 30);
+    // ...
+    $table->timestamps();
+
+    $table->unique(['outlet_id', 'number']);           // nomor unik per outlet
+    $table->index(['outlet_id', 'created_at']);        // dashboard & laporan per periode
+});
+```
+
+Model:
+
+```php
+#[Fillable(['number', /* ... */])]   // JANGAN masukkan outlet_id
+class Transaction extends Model
+{
+    use BelongsToOutlet;
+}
+```
+
+Hasilnya:
+
+- `Transaction::all()` / `::where(...)` otomatis hanya outlet aktif.
+- Route model binding `{transaction}` milik outlet lain → 404.
+- `outlet_id` terisi otomatis dari outlet aktif; memaksa outlet lain → `LogicException`.
+- Tanpa outlet aktif (queue/console) query mengembalikan kosong (fail-closed).
+  Gunakan `Transaction::forOutlet($outlet)` secara eksplisit setelah otorisasi.
+- Validasi `exists`/`unique` di Form Request **harus** dibatasi outlet, misalnya
+  `Rule::exists('customers', 'id')->where('outlet_id', currentOutlet()->id)`.
+
+Index yang disarankan nanti:
+
+| Tabel | Index |
+|---|---|
+| transactions | `(outlet_id, created_at)`, `(outlet_id, status, created_at)`, unique `(outlet_id, number)` |
+| transaction_items | `transaction_id`, `(outlet_id, product_id)` |
+| customers | `(outlet_id, phone)`, `(outlet_id, name)` |
+| barbers, services, products | `(outlet_id, is_active)` |
+| stocks / stock_movements | `(outlet_id, product_id, created_at)` |
+| expenses | `(outlet_id, date)` |
+| cash_registers | `(outlet_id, opened_at)` |
+
+## Soft delete — kapan dipakai
+
+| Tabel | Soft delete? | Alasan |
+|---|---|---|
+| outlets | **Ya** (sudah) | Direferensikan transaksi & laporan historis. Kode outlet tetap unik walau di-trash. |
+| products, services, barbers, customers | **Ya** (nanti) | Master data yang dirujuk transaksi lama; struk/laporan lama harus tetap bisa menampilkan namanya. |
+| users | Tidak (untuk sekarang) | Staf yang keluar cukup dicabut/dinonaktifkan aksesnya di `outlet_user`. Soft delete user membuat email tidak bisa dipakai ulang dan menambah kompleksitas login. FK transaksi → user pakai `nullOnDelete()`. |
+| outlet_user | Tidak | Pakai `is_active`. |
+| transactions | Tidak | Data keuangan tidak dihapus; pakai status `void`/`refund` dengan alasan + user. |
+| stock_movements, expenses, cash_registers | Tidak | Koreksi lewat entri pembalik (reversal), bukan penghapusan, agar audit trail utuh. |
+
+## Keamanan yang sudah diterapkan
+
+- Password di-hash (cast `hashed`), CSRF di semua form (switch outlet = POST).
+- Validasi via Form Request; mass assignment dibatasi `#[Fillable]`.
+- Eloquent/query builder saja (tanpa raw input) → aman dari SQL injection.
+- Otorisasi di backend (Gate + Policy + middleware), menu hanya disembunyikan sebagai UX.
+- `outlet_id` dari query string/form tidak pernah dipercaya.
+- Owner hanya mengelola outlet miliknya; identitas user yang juga bekerja di
+  bisnis lain dikunci (mencegah pengambilalihan akun).
+- Setiap outlet wajib punya minimal 1 owner aktif; owner tunggal tidak bisa menghapus akunnya.
