@@ -32,6 +32,7 @@ enum OutletRole: string
                 Ability::Pos,
                 Ability::Transactions,
                 Ability::Customers,
+                Ability::DeleteCustomers,
                 Ability::Barbers,
                 Ability::Services,
                 Ability::Products,

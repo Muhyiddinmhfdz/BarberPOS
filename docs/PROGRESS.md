@@ -17,7 +17,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | Management Outlet & User | ✅ |
 | Tampilan (Inertia + React + Tailwind) | ✅ |
 | Layar POS | 🟡 kerangka saja |
-| Data master (Layanan, Produk, Barber, Pelanggan) | ⬜ |
+| Data master (Layanan, Produk, Barber, Pelanggan) | ✅ |
 | Transaksi, pembayaran, struk | ⬜ |
 | Mode offline + Sync | ⬜ |
 | Stok, Pengeluaran, Laporan, Setting | ⬜ |
@@ -82,7 +82,18 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Pengaman: owner tidak bisa mengubah data akun milik bisnis lain
 - [x] Pengaman: owner tunggal tidak bisa menghapus akunnya
 
-### 6. Tampilan
+### 6. Data master (per outlet)
+- [x] Layanan: nama, harga, durasi (menit), deskripsi, aktif/nonaktif
+- [x] Produk: nama, harga jual, deskripsi, aktif/nonaktif (tanpa SKU)
+- [x] Barber: nama, telepon, komisi (%), aktif/nonaktif
+- [x] Pelanggan: nama, telepon, email, member/umum, catatan
+- [x] Daftar dengan pencarian & halaman (20 per halaman), harga format Rupiah
+- [x] Hapus = soft delete: data pindah ke tab **Terhapus** dan bisa **Pulihkan**
+- [x] Nama layanan/produk/barber dan nomor telepon pelanggan unik per outlet (boleh dipakai lagi setelah dihapus)
+- [x] Data tiap outlet terpisah; ID milik outlet lain → 404
+- [x] Kasir boleh tambah/edit pelanggan, tapi hapus/pulihkan pelanggan hanya owner & admin
+
+### 7. Tampilan
 - [x] Laravel + Inertia + React 19 + Tailwind
 - [x] Desktop: sidebar kiri; HP/tablet: sidebar jadi drawer
 - [x] Header: pemilih outlet aktif, nama user, Profile, Logout
@@ -90,7 +101,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Halaman error 403 / 404
 - [x] Pesan sukses (flash) setelah simpan / pindah outlet
 
-### 7. Data contoh (seeder)
+### 8. Data contoh (seeder)
 
 | Username | Password | Akses |
 |---|---|---|
@@ -100,8 +111,10 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | kasir.kemuning | password123 | Kasir Kemuning |
 | kasir.solo | password123 | Kasir Solo |
 
-### 8. Pengujian & dokumentasi
-- [x] 107 test otomatis, semua lulus
+Tiap outlet juga diisi contoh: 5 layanan, 4 produk, 3 barber, 2 pelanggan.
+
+### 9. Pengujian & dokumentasi
+- [x] 137 test otomatis, semua lulus
 - [x] Diuji di Chrome (desktop & tampilan HP), tanpa error
 - [x] Dokumentasi arsitektur: [docs/ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -120,7 +133,8 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 
 ### Menu modul
 - [x] Menu & halaman tersedia, dilindungi hak akses
-- [ ] Isi modul (masih halaman "segera hadir")
+- [x] Layanan, Produk, Barber, Pelanggan sudah berisi
+- [ ] Transaksi, Stok, Pengeluaran, Laporan, Setting (masih halaman "segera hadir")
 
 ### Dashboard
 - [x] Kartu statistik
@@ -129,12 +143,6 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 ---
 
 ## ⬜ Belum dibuat
-
-### Data master
-- [ ] Layanan (nama, harga, durasi, aktif/nonaktif)
-- [ ] Produk (nama, harga, SKU, aktif/nonaktif)
-- [ ] Barber (nama, komisi, aktif/nonaktif)
-- [ ] Pelanggan / member
 
 ### Transaksi
 - [ ] Simpan transaksi (layanan + produk)

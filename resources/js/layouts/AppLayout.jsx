@@ -88,7 +88,7 @@ function Sidebar({ onClose }) {
                 </Link>
 
                 {mainMenu.map((m) => (
-                    <Link key={m.key} href={route(m.route)} className={link(route().current(m.route))}>
+                    <Link key={m.key} href={route(m.route)} className={link(route().current(m.active))}>
                         <Icon name={m.icon} /> {m.label}
                     </Link>
                 ))}
@@ -112,7 +112,7 @@ function Sidebar({ onClose }) {
                 {systemMenu.length > 0 && (
                     <div className="pt-4">
                         {systemMenu.map((m) => (
-                            <Link key={m.key} href={route(m.route)} className={link(route().current(m.route))}>
+                            <Link key={m.key} href={route(m.route)} className={link(route().current(m.active))}>
                                 <Icon name={m.icon} /> {m.label}
                             </Link>
                         ))}

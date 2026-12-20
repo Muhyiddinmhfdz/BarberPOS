@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Http\Requests\MasterData;
+
+class ProductRequest extends MasterDataRequest
+{
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['is_active' => $this->boolean('is_active')]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:100', $this->uniqueInOutlet('products', 'name', $this->route('product'))],
+            'price' => ['required', 'integer', 'min:0', 'max:100000000'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'is_active' => ['boolean'],
+        ];
+    }
+}

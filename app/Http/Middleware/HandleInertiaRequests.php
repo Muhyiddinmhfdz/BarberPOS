@@ -71,7 +71,9 @@ class HandleInertiaRequests extends Middleware
                         'label' => $m['label'],
                         'icon' => $m['icon'],
                         'section' => $m['section'],
-                        'route' => "modules.{$key}",
+                        'route' => $m['route'] ?? "modules.{$key}",
+                        // pola untuk menandai menu aktif (mis. services.* mencakup create/edit)
+                        'active' => isset($m['route']) ? "{$key}.*" : "modules.{$key}",
                     ])->values()
                 : [],
 

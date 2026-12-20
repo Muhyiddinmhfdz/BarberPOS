@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FirstOutletController;
 use App\Http\Controllers\Management;
+use App\Http\Controllers\MasterData;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OutletSelectionController;
 use App\Http\Controllers\Pos;
@@ -34,8 +35,32 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
-    // Placeholder modul POS, masing-masing dilindungi Gate sesuai role outlet aktif.
-    foreach (config('pos.modules') as $key => $module) {
+    // Data master per outlet (soft delete + pulihkan).
+    $masterData = [
+        'services' => [MasterData\ServiceController::class, 'service'],
+        'products' => [MasterData\ProductController::class, 'product'],
+        'barbers' => [MasterData\BarberController::class, 'barber'],
+        'customers' => [MasterData\CustomerController::class, 'customer'],
+    ];
+
+    foreach ($masterData as $name => [$controller, $param]) {
+        Route::middleware("can:{$name}")->group(function () use ($name, $controller, $param) {
+            Route::resource($name, $controller)->except(['show', 'destroy']);
+
+            // Hapus & pulihkan pelanggan hanya owner/admin; modul lain cukup ability modulnya.
+            Route::delete("{$name}/{{$param}}", [$controller, 'destroy'])
+                ->name("{$name}.destroy")
+                ->middleware($name === 'customers' ? 'can:customers.delete' : []);
+
+            Route::patch("{$name}/{{$param}}/restore", [$controller, 'restore'])
+                ->name("{$name}.restore")
+                ->middleware($name === 'customers' ? 'can:customers.delete' : [])
+                ->withTrashed();
+        });
+    }
+
+    // Placeholder modul POS yang belum dibuat, dilindungi Gate sesuai role outlet aktif.
+    foreach (collect(config('pos.modules'))->whereNull('route') as $key => $module) {
         Route::get($module['path'], $module['action'] ?? ModuleController::class)
             ->defaults('module', $key)
             ->middleware('can:'.$module['ability'])

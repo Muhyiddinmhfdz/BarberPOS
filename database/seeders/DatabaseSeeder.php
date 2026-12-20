@@ -3,8 +3,13 @@
 namespace Database\Seeders;
 
 use App\Enums\OutletRole;
+use App\Models\Barber;
+use App\Models\Customer;
 use App\Models\Outlet;
+use App\Models\Product;
+use App\Models\Service;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -33,6 +38,55 @@ class DatabaseSeeder extends Seeder
         // Akun utama: owner di SEMUA outlet (username: superadmin, password: 123123123).
         $superadmin = $this->user('Super Admin', 'superadmin', 'superadmin@barberpos.local', '123123123');
         Outlet::all()->each(fn (Outlet $outlet) => $this->assign($superadmin, $outlet, OutletRole::Owner));
+
+        // Contoh data master per outlet (harga Solo sedikit beda supaya terlihat terpisah).
+        foreach ([[$kemuning, 0], [$solo, 5000]] as [$outlet, $extra]) {
+            $this->masterData($outlet, $extra);
+        }
+    }
+
+    private function masterData(Outlet $outlet, int $extra): void
+    {
+        foreach ([
+            ['Potong Rambut', 35000, 30, 'Potong + keramas + styling'],
+            ['Potong Anak', 25000, 20, 'Usia di bawah 12 tahun'],
+            ['Cukur Jenggot', 15000, 15, null],
+            ['Hair Coloring', 120000, 90, 'Termasuk cat rambut'],
+            ['Creambath', 50000, 45, null],
+        ] as [$name, $price, $duration, $description]) {
+            $this->seedFor($outlet, Service::class, ['name' => $name], [
+                'price' => $price + $extra, 'duration_minutes' => $duration, 'description' => $description, 'is_active' => true,
+            ]);
+        }
+
+        foreach ([['Pomade Waterbased', 85000], ['Hair Powder', 65000], ['Shampoo Pria 200ml', 45000], ['Hair Tonic', 55000]] as [$name, $price]) {
+            $this->seedFor($outlet, Product::class, ['name' => $name], ['price' => $price + $extra, 'is_active' => true]);
+        }
+
+        $prefix = $outlet->code === 'KMN001' ? ['Andi', 'Bagus', 'Candra'] : ['Dimas', 'Eko', 'Fajar'];
+        foreach ($prefix as $i => $name) {
+            $this->seedFor($outlet, Barber::class, ['name' => $name], [
+                'phone' => '0812000'.$outlet->id.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 'commission_percent' => 40, 'is_active' => true,
+            ]);
+        }
+
+        foreach ([['Budi Santoso', true], ['Rudi Hartono', false]] as $i => [$name, $member]) {
+            $this->seedFor($outlet, Customer::class, ['name' => $name], [
+                'phone' => '0857000'.$outlet->id.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 'is_member' => $member,
+            ]);
+        }
+    }
+
+    /**
+     * Upsert idempotent untuk model ber-outlet. Di console tidak ada outlet aktif,
+     * jadi global scope dilewati dan outlet_id diisi eksplisit.
+     *
+     * @param  class-string<Model>  $model
+     */
+    private function seedFor(Outlet $outlet, string $model, array $keys, array $values): void
+    {
+        $item = $model::forOutlet($outlet)->withTrashed()->firstOrNew($keys);
+        $item->forceFill([...$keys, ...$values, 'outlet_id' => $outlet->id, 'deleted_at' => null])->save();
     }
 
     private function user(string $name, string $username, string $email, string $password = 'password123'): User

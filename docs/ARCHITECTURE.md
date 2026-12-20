@@ -97,11 +97,27 @@ auth → verified → outlet (EnsureOutletSelected) → can:<ability> → Contro
 | `app/Http/Middleware/HandleInertiaRequests.php` | Prop global untuk semua halaman React |
 | `app/Http/Controllers/Pos/BootstrapController.php` | API JSON data awal POS |
 
+## Data master (Layanan, Produk, Barber, Pelanggan)
+
+- Tabel `services`, `products`, `barbers`, `customers`: semua punya `outlet_id`
+  (FK `restrictOnDelete`), trait `BelongsToOutlet`, dan `SoftDeletes`.
+- Harga disimpan sebagai **bilangan bulat Rupiah** (`unsignedBigInteger`), bukan float.
+- Controller memakai pola bersama `app/Http/Controllers/MasterData/MasterDataController.php`
+  (daftar + cari + tab Terhapus, simpan, ubah, soft delete, pulihkan). Modul baru yang
+  polanya sama cukup membuat subclass + FormRequest + 2 halaman React.
+- Validasi unik per outlet lewat `MasterDataRequest::uniqueInOutlet()`
+  (mengabaikan data yang sudah dihapus, jadi nama boleh dipakai lagi).
+- Route didaftarkan dalam loop di `routes/web.php`; restore memakai `->withTrashed()`
+  sehingga binding tetap dibatasi outlet aktif (ID outlet lain → 404).
+- Frontend: `resources/js/components/crud/{CrudIndex,CrudForm,MoneyInput}.jsx`,
+  halaman di `resources/js/pages/{Services,Products,Barbers,Customers}/{Index,Form}.jsx`.
+
 ## Matriks hak akses
 
 | Ability | Owner | Admin | Cashier |
 |---|:-:|:-:|:-:|
 | pos, transactions, customers | ✓ | ✓ | ✓ |
+| customers.delete (hapus & pulihkan pelanggan) | ✓ | ✓ | – |
 | barbers, services, products, stocks, expenses, reports | ✓ | ✓ | – |
 | reports.sensitive, settings, manage.outlets, manage.users | ✓ | – | – |
 
@@ -161,7 +177,7 @@ Index yang disarankan nanti:
 | Tabel | Soft delete? | Alasan |
 |---|---|---|
 | outlets | **Ya** (sudah) | Direferensikan transaksi & laporan historis. Kode outlet tetap unik walau di-trash. |
-| products, services, barbers, customers | **Ya** (nanti) | Master data yang dirujuk transaksi lama; struk/laporan lama harus tetap bisa menampilkan namanya. |
+| products, services, barbers, customers | **Ya** (sudah) | Master data yang dirujuk transaksi lama; struk/laporan lama harus tetap bisa menampilkan namanya. |
 | users | Tidak (untuk sekarang) | Staf yang keluar cukup dicabut/dinonaktifkan aksesnya di `outlet_user`. Soft delete user membuat email tidak bisa dipakai ulang dan menambah kompleksitas login. FK transaksi → user pakai `nullOnDelete()`. |
 | outlet_user | Tidak | Pakai `is_active`. |
 | transactions | Tidak | Data keuangan tidak dihapus; pakai status `void`/`refund` dengan alasan + user. |
