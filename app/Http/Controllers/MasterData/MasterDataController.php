@@ -149,23 +149,13 @@ abstract class MasterDataController extends Controller
         ]);
     }
 
-    public function create(): Response
-    {
-        return Inertia::render("{$this->page()}/Form", ['item' => null]);
-    }
-
-    protected function editItem(Model $item): Response
-    {
-        return Inertia::render("{$this->page()}/Form", ['item' => $this->present($item)]);
-    }
-
     /** @param  array<string, mixed>  $data */
     protected function storeItem(array $data): RedirectResponse
     {
         $item = $this->model()::create($data); // outlet_id diisi otomatis dari outlet aktif
 
-        return redirect()->route("{$this->routeName()}.index")
-            ->with('status', "{$this->label()} {$item->name} berhasil ditambahkan.");
+        // Form ada di modal halaman daftar: kembali ke tabel dengan cari/filter/halaman yang sama.
+        return back()->with('status', "{$this->label()} {$item->name} berhasil ditambahkan.");
     }
 
     /** @param  array<string, mixed>  $data */
@@ -173,8 +163,7 @@ abstract class MasterDataController extends Controller
     {
         $item->update($data);
 
-        return redirect()->route("{$this->routeName()}.index")
-            ->with('status', "{$this->label()} {$item->name} berhasil diperbarui.");
+        return back()->with('status', "{$this->label()} {$item->name} berhasil diperbarui.");
     }
 
     /** Soft delete: data dipindah ke tab "Terhapus", bisa dipulihkan. */

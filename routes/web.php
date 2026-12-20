@@ -45,7 +45,8 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
 
     foreach ($masterData as $name => [$controller, $param]) {
         Route::middleware("can:{$name}")->group(function () use ($name, $controller, $param) {
-            Route::resource($name, $controller)->except(['show', 'destroy']);
+            // Tambah/edit lewat modal di halaman daftar, jadi tidak ada halaman create/edit.
+            Route::resource($name, $controller)->only(['index', 'store', 'update']);
 
             // Hapus & pulihkan pelanggan hanya owner/admin; modul lain cukup ability modulnya.
             Route::delete("{$name}/{{$param}}", [$controller, 'destroy'])

@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../Icon';
 import Modal from '../Modal';
@@ -26,6 +26,8 @@ export default function DataTable({
     filterControls = [],
     canDelete = true,
     canToggle = false,
+    onCreate,
+    onEdit,
     searchPlaceholder = 'Cari...',
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
@@ -257,14 +259,14 @@ export default function DataTable({
                                     ))}
                                     {filters.trashed && <td className="whitespace-nowrap px-4 py-3 text-xs">{formatDateTime(item.deleted_at)}</td>}
                                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                                        <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} />
+                                        <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onEdit={onEdit} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} />
                                     </td>
                                 </tr>
                             ))}
                             {items.data.length === 0 && (
                                 <tr>
                                     <td colSpan={colSpan}>
-                                        <EmptyState resource={resource} singular={singular} filters={filters} filtered={activeFilters.length > 0} onReset={resetAll} />
+                                        <EmptyState onCreate={onCreate} singular={singular} filters={filters} filtered={activeFilters.length > 0} onReset={resetAll} />
                                     </td>
                                 </tr>
                             )}
@@ -280,7 +282,7 @@ export default function DataTable({
                             <div key={item.id} className="p-4">
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">{first.render(item, ctx)}</div>
-                                    <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} />
+                                    <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onEdit={onEdit} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} />
                                 </div>
                                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                                     {rest
@@ -301,7 +303,7 @@ export default function DataTable({
                             </div>
                         );
                     })}
-                    {items.data.length === 0 && <EmptyState resource={resource} singular={singular} filters={filters} filtered={activeFilters.length > 0} onReset={resetAll} />}
+                    {items.data.length === 0 && <EmptyState onCreate={onCreate} singular={singular} filters={filters} filtered={activeFilters.length > 0} onReset={resetAll} />}
                 </div>
             </div>
 
@@ -374,7 +376,7 @@ function SortButton({ active, direction, onClick, align, children }) {
     );
 }
 
-function RowActions({ resource, item, trashed, canDelete, onDelete, onRestore }) {
+function RowActions({ item, trashed, canDelete, onEdit, onDelete, onRestore }) {
     const btn = 'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition';
 
     if (trashed) {
@@ -393,9 +395,9 @@ function RowActions({ resource, item, trashed, canDelete, onDelete, onRestore })
 
     return (
         <div className="inline-flex items-center gap-1">
-            <Link href={route(`${resource}.edit`, item.id)} className={cx(btn, 'hover:bg-slate-100 hover:text-slate-900')} title="Edit" aria-label={`Edit ${item.name}`}>
+            <button type="button" onClick={() => onEdit(item)} className={cx(btn, 'hover:bg-slate-100 hover:text-slate-900')} title="Edit" aria-label={`Edit ${item.name}`}>
                 <Icon name="pencil" className="h-4 w-4" />
-            </Link>
+            </button>
             {canDelete && (
                 <button type="button" onClick={() => onDelete(item)} className={cx(btn, 'hover:bg-red-50 hover:text-red-600')} title="Hapus" aria-label={`Hapus ${item.name}`}>
                     <Icon name="trash" className="h-4 w-4" />
@@ -443,7 +445,7 @@ function Paginator({ items, onGo }) {
     );
 }
 
-function EmptyState({ resource, singular, filters, filtered, onReset }) {
+function EmptyState({ onCreate, singular, filters, filtered, onReset }) {
     return (
         <div className="flex flex-col items-center px-4 py-14 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
@@ -466,12 +468,13 @@ function EmptyState({ resource, singular, filters, filtered, onReset }) {
                 <>
                     <p className="mt-3 font-medium text-slate-900">Belum ada {singular.toLowerCase()}</p>
                     <p className="mt-1 text-sm text-slate-500">Mulai dengan menambahkan {singular.toLowerCase()} pertama untuk outlet ini.</p>
-                    <Link
-                        href={route(`${resource}.create`)}
+                    <button
+                        type="button"
+                        onClick={onCreate}
                         className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
                     >
                         <Icon name="plus" className="h-4 w-4" /> Tambah {singular}
-                    </Link>
+                    </button>
                 </>
             )}
         </div>

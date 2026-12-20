@@ -113,9 +113,12 @@ auth → verified → outlet (EnsureOutletSelected) → can:<ability> → Contro
   `direction`, `per_page`, `page`, `trashed` diproses di `MasterDataController::index()`.
   Kolom sort di-whitelist lewat `sortable()`, `per_page` hanya 10/20/50/100, wildcard
   LIKE di-escape. Ringkasan angka dari `stats()`.
-- Frontend: `resources/js/components/datatable/{DataTable,MasterIndex,StatCards,cells}.jsx`
-  dan `resources/js/components/crud/{CrudForm,MoneyInput}.jsx`,
-  halaman di `resources/js/pages/{Services,Products,Barbers,Customers}/{Index,Form}.jsx`.
+- Tambah/edit lewat modal (`FormModal.jsx`), jadi route hanya index, store, update,
+  destroy, restore, toggle (tanpa create/edit). Store/update `redirect()->back()` agar
+  query string tabel tetap; error validasi tampil di dalam modal.
+- Frontend: `resources/js/components/datatable/{DataTable,MasterIndex,FormModal,StatCards,cells}.jsx`
+  dan `resources/js/components/crud/MoneyInput.jsx`,
+  halaman di `resources/js/pages/{Services,Products,Barbers,Customers}/Index.jsx` (kolom tabel + isian form).
 
 ## Matriks hak akses
 

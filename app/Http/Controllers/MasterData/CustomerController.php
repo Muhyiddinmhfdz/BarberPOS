@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Response;
 
 class CustomerController extends MasterDataController
 {
@@ -79,11 +78,6 @@ class CustomerController extends MasterDataController
     public function store(CustomerRequest $request): RedirectResponse
     {
         return $this->storeItem($request->validated());
-    }
-
-    public function edit(Customer $customer): Response
-    {
-        return $this->editItem($customer);
     }
 
     public function update(CustomerRequest $request, Customer $customer): RedirectResponse

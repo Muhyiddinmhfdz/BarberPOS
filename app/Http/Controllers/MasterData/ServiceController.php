@@ -6,7 +6,6 @@ use App\Http\Requests\MasterData\ServiceRequest;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
-use Inertia\Response;
 
 class ServiceController extends MasterDataController
 {
@@ -56,11 +55,6 @@ class ServiceController extends MasterDataController
     public function store(ServiceRequest $request): RedirectResponse
     {
         return $this->storeItem($request->validated());
-    }
-
-    public function edit(Service $service): Response
-    {
-        return $this->editItem($service);
     }
 
     public function update(ServiceRequest $request, Service $service): RedirectResponse

@@ -95,3 +95,22 @@ export const statusFilter = {
         { value: 'inactive', label: 'Nonaktif' },
     ],
 };
+
+/** Isian aktif/nonaktif di form modal. */
+export function ActiveSwitch({ data, setData, errors, label = 'Aktif (tampil di POS)' }) {
+    return (
+        <div className="sm:col-span-2">
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-slate-200 px-4 py-3 hover:bg-slate-50">
+                <span>
+                    <span className="block text-sm font-medium text-slate-900">{label}</span>
+                    <span className="text-xs text-slate-500">{data.is_active ? 'Saat ini aktif.' : 'Saat ini nonaktif, disembunyikan dari POS.'}</span>
+                </span>
+                <span className={cx('relative inline-flex h-6 w-11 shrink-0 rounded-full transition', data.is_active ? 'bg-emerald-500' : 'bg-slate-300')}>
+                    <input type="checkbox" className="sr-only" checked={data.is_active} onChange={(e) => setData('is_active', e.target.checked)} />
+                    <span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all', data.is_active ? 'left-[22px]' : 'left-0.5')} />
+                </span>
+            </label>
+            {errors.is_active && <p className="mt-1.5 text-sm text-red-600">{errors.is_active}</p>}
+        </div>
+    );
+}

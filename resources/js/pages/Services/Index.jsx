@@ -1,11 +1,41 @@
-import { StatusToggle, TitleCell, statusFilter, updatedColumn } from '../../components/datatable/cells';
+import { ActiveSwitch, StatusToggle, TitleCell, statusFilter, updatedColumn } from '../../components/datatable/cells';
 import MasterIndex from '../../components/datatable/MasterIndex';
+import MoneyInput from '../../components/crud/MoneyInput';
+import { Field, Input, Textarea } from '../../components/ui';
 import { formatRupiah } from '../../lib/format';
+
+const form = {
+    defaults: (s) => ({
+        name: s?.name ?? '',
+        price: s?.price ?? '',
+        duration_minutes: s?.duration_minutes ?? '',
+        description: s?.description ?? '',
+        is_active: s?.is_active ?? true,
+    }),
+    fields: ({ data, setData, errors, firstInput }) => (
+        <>
+            <Field label="Nama Layanan" error={errors.name} className="sm:col-span-2">
+                <Input ref={firstInput} value={data.name} onChange={(e) => setData('name', e.target.value)} maxLength={100} placeholder="Mis. Potong Rambut" required />
+            </Field>
+            <Field label="Harga" error={errors.price}>
+                <MoneyInput value={data.price} onChange={(v) => setData('price', v)} placeholder="0" required />
+            </Field>
+            <Field label="Durasi (menit)" error={errors.duration_minutes} hint="Opsional, untuk estimasi antrian.">
+                <Input type="number" min={1} max={600} value={data.duration_minutes} onChange={(e) => setData('duration_minutes', e.target.value)} placeholder="30" />
+            </Field>
+            <Field label="Deskripsi" error={errors.description} className="sm:col-span-2">
+                <Textarea rows={2} value={data.description} onChange={(e) => setData('description', e.target.value)} placeholder="Opsional, mis. termasuk keramas & styling" />
+            </Field>
+            <ActiveSwitch data={data} setData={setData} errors={errors} />
+        </>
+    ),
+};
 
 export default function Index(props) {
     return (
         <MasterIndex
             {...props}
+            form={form}
             title="Layanan"
             description="Jasa yang dijual di outlet ini. Hanya layanan aktif yang tampil di POS."
             icon="tag"

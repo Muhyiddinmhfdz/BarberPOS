@@ -89,6 +89,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Pelanggan: nama, telepon, email, member/umum, catatan
 - [x] DataTable server-side: cari, sort per kolom, filter (status / tipe member), pilih 10/20/50/100 baris, paging — semua diproses di database, URL ikut tersimpan (bisa di-bookmark / refresh)
 - [x] Kartu ringkasan di atas tabel (total, aktif, nonaktif, rata-rata harga/komisi, member, pelanggan baru bulan ini)
+- [x] Tambah & edit lewat **modal** di halaman daftar (tanpa pindah halaman; cari/filter/halaman tetap), tombol "Simpan & tambah lagi", tekan "n" untuk tambah, peringatan kalau menutup form yang belum disimpan
 - [x] Saklar aktif/nonaktif langsung dari tabel, konfirmasi hapus pakai dialog, kata kunci pencarian ditandai
 - [x] Tampilan HP: tabel berubah jadi kartu; tekan "/" untuk langsung ke kolom cari
 - [x] Harga format Rupiah, kolom "Diperbarui" (mis. "3 hari lalu")

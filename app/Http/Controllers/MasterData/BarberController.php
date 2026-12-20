@@ -6,7 +6,6 @@ use App\Http\Requests\MasterData\BarberRequest;
 use App\Models\Barber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
-use Inertia\Response;
 
 class BarberController extends MasterDataController
 {
@@ -56,11 +55,6 @@ class BarberController extends MasterDataController
     public function store(BarberRequest $request): RedirectResponse
     {
         return $this->storeItem($request->validated());
-    }
-
-    public function edit(Barber $barber): Response
-    {
-        return $this->editItem($barber);
     }
 
     public function update(BarberRequest $request, Barber $barber): RedirectResponse

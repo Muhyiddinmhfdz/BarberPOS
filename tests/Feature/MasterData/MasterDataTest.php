@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\User;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -24,7 +25,7 @@ dataset('modules', [
     'pelanggan' => ['customers', Customer::class, ['name' => 'Budi', 'phone' => '081234567890', 'is_member' => true]],
 ]);
 
-test('index and create pages render', function (string $route, string $model) {
+test('index page renders only current outlet data', function (string $route, string $model) {
     $model::factory()->create(['outlet_id' => $this->outletA->id, 'name' => 'Data A']);
     $model::factory()->create(['outlet_id' => $this->outletB->id, 'name' => 'Data B']);
 
@@ -39,16 +40,16 @@ test('index and create pages render', function (string $route, string $model) {
             ->where('items.data.0.name', 'Data A')
             ->where('trashedCount', 0));
 
-    actingInOutlet($this->owner, $this->outletA)
-        ->get(route("{$route}.create"))
-        ->assertOk()
-        ->assertInertia(fn (Assert $p) => $p->component("{$page}/Form")->where('item', null));
+    // Tambah/edit lewat modal: tidak ada halaman create/edit terpisah.
+    expect(Route::has("{$route}.create"))->toBeFalse()
+        ->and(Route::has("{$route}.edit"))->toBeFalse();
 })->with('modules');
 
 test('store saves into the current outlet and ignores a forged outlet_id', function (string $route, string $model, array $payload) {
     actingInOutlet($this->owner, $this->outletA)
+        ->from(route("{$route}.index", ['search' => 'x', 'page' => 2]))
         ->post(route("{$route}.store"), [...$payload, 'outlet_id' => $this->outletB->id])
-        ->assertRedirect(route("{$route}.index"))
+        ->assertRedirect(route("{$route}.index", ['search' => 'x', 'page' => 2]))
         ->assertSessionHasNoErrors();
 
     $item = $model::withoutGlobalScopes()->sole();
@@ -60,11 +61,7 @@ test('update changes the record', function (string $route, string $model, array 
     $item = $model::factory()->create(['outlet_id' => $this->outletA->id]);
 
     actingInOutlet($this->owner, $this->outletA)
-        ->get(route("{$route}.edit", $item))
-        ->assertOk()
-        ->assertInertia(fn (Assert $p) => $p->where('item.id', $item->id));
-
-    actingInOutlet($this->owner, $this->outletA)
+        ->from(route("{$route}.index"))
         ->put(route("{$route}.update", $item), [...$payload, 'name' => 'Nama Baru'])
         ->assertRedirect(route("{$route}.index"))
         ->assertSessionHasNoErrors();
@@ -104,7 +101,6 @@ test('records of another outlet return 404', function (string $route, string $mo
 
     $as = fn () => actingInOutlet($this->owner, $this->outletA);
 
-    $as()->get(route("{$route}.edit", $foreign))->assertNotFound();
     $as()->put(route("{$route}.update", $foreign), $payload)->assertNotFound();
     $as()->delete(route("{$route}.destroy", $foreign))->assertNotFound();
 

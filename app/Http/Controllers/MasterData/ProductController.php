@@ -6,7 +6,6 @@ use App\Http\Requests\MasterData\ProductRequest;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
-use Inertia\Response;
 
 class ProductController extends MasterDataController
 {
@@ -56,11 +55,6 @@ class ProductController extends MasterDataController
     public function store(ProductRequest $request): RedirectResponse
     {
         return $this->storeItem($request->validated());
-    }
-
-    public function edit(Product $product): Response
-    {
-        return $this->editItem($product);
     }
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
