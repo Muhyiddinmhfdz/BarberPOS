@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Outlet;
+use App\Support\Sanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,10 +20,17 @@ class OutletRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'code' => strtoupper(trim((string) $this->input('code'))),
-            'is_active' => $this->boolean('is_active'),
+        $clean = Sanitizer::apply($this->all(), [
+            'name' => 'text',
+            'code' => 'text',
+            'address' => 'multiline',
+            'phone' => 'text',
+            'email' => 'email',
+            'is_active' => 'boolean',
         ]);
+        $clean['code'] = strtoupper(str_replace(' ', '', (string) ($clean['code'] ?? '')));
+
+        $this->merge($clean);
     }
 
     /**

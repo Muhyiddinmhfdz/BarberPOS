@@ -4,12 +4,9 @@ namespace App\Http\Requests\MasterData;
 
 class CustomerRequest extends MasterDataRequest
 {
-    protected function prepareForValidation(): void
+    protected function sanitizers(): array
     {
-        $this->merge([
-            'is_member' => $this->boolean('is_member'),
-            'phone' => $this->normalizePhone($this->input('phone')),
-        ]);
+        return ['name' => 'text', 'phone' => 'phone', 'email' => 'email', 'is_member' => 'boolean', 'notes' => 'multiline'];
     }
 
     /**

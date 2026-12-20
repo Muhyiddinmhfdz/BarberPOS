@@ -90,6 +90,10 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] DataTable server-side: cari, sort per kolom, filter (status / tipe member), pilih 10/20/50/100 baris, paging — semua diproses di database, URL ikut tersimpan (bisa di-bookmark / refresh)
 - [x] Kartu ringkasan di atas tabel (total, aktif, nonaktif, rata-rata harga/komisi, member, pelanggan baru bulan ini)
 - [x] Tambah & edit lewat **modal** di halaman daftar (tanpa pindah halaman; cari/filter/halaman tetap), tombol "Simpan & tambah lagi", tekan "n" untuk tambah, peringatan kalau menutup form yang belum disimpan
+- [x] Simpan / ubah / hapus / pulihkan / aktif-nonaktif dikirim pakai **JavaScript (fetch JSON)**; hasil tampil sebagai notifikasi, tabel dimuat ulang dari server tanpa pindah halaman
+- [x] Semua aksi CRUD dibungkus **try/catch** (server & browser): error dicatat di log, user melihat pesan yang aman; koneksi putus/timeout/sesi habis diberi pesan jelas
+- [x] Semua input CRUD melewati **sanitizer** sebelum validasi (buang tag HTML/script & karakter tersembunyi, rapikan spasi, "Rp 35.000" → 35000, "+62 812…" → "0812…", email huruf kecil) — juga untuk form Outlet, User, Profil
+- [x] Pesan validasi Bahasa Indonesia
 - [x] Saklar aktif/nonaktif langsung dari tabel, konfirmasi hapus pakai dialog, kata kunci pencarian ditandai
 - [x] Tampilan HP: tabel berubah jadi kartu; tekan "/" untuk langsung ke kolom cari
 - [x] Harga format Rupiah, kolom "Diperbarui" (mis. "3 hari lalu")
@@ -119,7 +123,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 Tiap outlet juga diisi contoh: 5 layanan, 4 produk, 3 barber, 2 pelanggan.
 
 ### 9. Pengujian & dokumentasi
-- [x] 145 test otomatis, semua lulus
+- [x] 159 test otomatis, semua lulus
 - [x] Diuji di Chrome (desktop & tampilan HP), tanpa error
 - [x] Dokumentasi arsitektur: [docs/ARCHITECTURE.md](ARCHITECTURE.md)
 

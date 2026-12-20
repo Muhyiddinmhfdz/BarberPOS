@@ -5,7 +5,7 @@ namespace App\Http\Controllers\MasterData;
 use App\Http\Requests\MasterData\ServiceRequest;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 
 class ServiceController extends MasterDataController
 {
@@ -52,27 +52,27 @@ class ServiceController extends MasterDataController
         return $item->only(['id', 'name', 'price', 'duration_minutes', 'description', 'is_active']);
     }
 
-    public function store(ServiceRequest $request): RedirectResponse
+    public function store(ServiceRequest $request): JsonResponse
     {
         return $this->storeItem($request->validated());
     }
 
-    public function update(ServiceRequest $request, Service $service): RedirectResponse
+    public function update(ServiceRequest $request, Service $service): JsonResponse
     {
         return $this->updateItem($service, $request->validated());
     }
 
-    public function destroy(Service $service): RedirectResponse
+    public function destroy(Service $service): JsonResponse
     {
         return $this->destroyItem($service);
     }
 
-    public function toggle(Service $service): RedirectResponse
+    public function toggle(Service $service): JsonResponse
     {
         return $this->toggleItem($service);
     }
 
-    public function restore(Service $service): RedirectResponse
+    public function restore(Service $service): JsonResponse
     {
         return $this->restoreItem($service);
     }

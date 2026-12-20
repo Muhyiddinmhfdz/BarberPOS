@@ -4,6 +4,7 @@ namespace App\Http\Requests\Management;
 
 use App\Enums\OutletRole;
 use App\Models\User;
+use App\Support\Sanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -20,9 +21,13 @@ class OutletUserRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
-        if ($this->has('username')) {
-            $this->merge(['username' => User::normalizeUsername($this->input('username'))]);
+        $clean = Sanitizer::apply($this->all(), ['name' => 'text', 'email' => 'email', 'username' => 'text']);
+
+        if (array_key_exists('username', $clean)) {
+            $clean['username'] = User::normalizeUsername($clean['username']);
         }
+
+        $this->merge($clean);
     }
 
     /**

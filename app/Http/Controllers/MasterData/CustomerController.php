@@ -6,7 +6,7 @@ use App\Http\Requests\MasterData\CustomerRequest;
 use App\Models\Customer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CustomerController extends MasterDataController
@@ -75,22 +75,22 @@ class CustomerController extends MasterDataController
         return $item->only(['id', 'name', 'phone', 'email', 'is_member', 'notes']);
     }
 
-    public function store(CustomerRequest $request): RedirectResponse
+    public function store(CustomerRequest $request): JsonResponse
     {
         return $this->storeItem($request->validated());
     }
 
-    public function update(CustomerRequest $request, Customer $customer): RedirectResponse
+    public function update(CustomerRequest $request, Customer $customer): JsonResponse
     {
         return $this->updateItem($customer, $request->validated());
     }
 
-    public function destroy(Customer $customer): RedirectResponse
+    public function destroy(Customer $customer): JsonResponse
     {
         return $this->destroyItem($customer);
     }
 
-    public function restore(Customer $customer): RedirectResponse
+    public function restore(Customer $customer): JsonResponse
     {
         return $this->restoreItem($customer);
     }

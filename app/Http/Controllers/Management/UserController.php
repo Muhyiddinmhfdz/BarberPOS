@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Management;
 
 use App\Enums\OutletRole;
+use App\Http\Controllers\Concerns\HandlesFailures;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Management\OutletUserRequest;
 use App\Models\Outlet;
@@ -18,6 +19,8 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
+    use HandlesFailures;
+
     public function __construct(
         private readonly CurrentOutletService $currentOutlet,
         private readonly OutletMembershipService $memberships,
@@ -64,10 +67,12 @@ class UserController extends Controller
 
     public function store(OutletUserRequest $request): RedirectResponse
     {
-        $user = $this->memberships->createUser($request->user(), $request->identity(), $request->assignments());
+        return $this->rescue(function () use ($request) {
+            $user = $this->memberships->createUser($request->user(), $request->identity(), $request->assignments());
 
-        return redirect()->route('management.users.index')
-            ->with('status', "User {$user->name} berhasil ditambahkan.");
+            return redirect()->route('management.users.index')
+                ->with('status', "User {$user->name} berhasil ditambahkan.");
+        }, 'User gagal ditambahkan. Silakan coba lagi.');
     }
 
     public function edit(Request $request, User $user): Response
@@ -91,16 +96,18 @@ class UserController extends Controller
 
     public function update(OutletUserRequest $request, User $user): RedirectResponse
     {
-        DB::transaction(function () use ($request, $user) {
-            if ($request->user()->can('updateIdentity', $user)) {
-                $user->update($request->identity());
-            }
+        return $this->rescue(function () use ($request, $user) {
+            DB::transaction(function () use ($request, $user) {
+                if ($request->user()->can('updateIdentity', $user)) {
+                    $user->update($request->identity());
+                }
 
-            $this->memberships->syncAccess($request->user(), $user, $request->assignments());
-        });
+                $this->memberships->syncAccess($request->user(), $user, $request->assignments());
+            });
 
-        return redirect()->route('management.users.index')
-            ->with('status', "Akses {$user->name} berhasil diperbarui.");
+            return redirect()->route('management.users.index')
+                ->with('status', "Akses {$user->name} berhasil diperbarui.");
+        }, 'Perubahan user gagal disimpan. Silakan coba lagi.');
     }
 
     /** Hapus akses user dari outlet aktif (akun user tidak dihapus). */
@@ -108,11 +115,13 @@ class UserController extends Controller
     {
         Gate::authorize('delete', $user);
 
-        $outlet = $this->currentOutlet->get();
-        $this->memberships->removeFromOutlet($outlet, $user);
+        return $this->rescue(function () use ($user) {
+            $outlet = $this->currentOutlet->get();
+            $this->memberships->removeFromOutlet($outlet, $user);
 
-        return redirect()->route('management.users.index')
-            ->with('status', "Akses {$user->name} ke {$outlet->name} telah dihapus.");
+            return redirect()->route('management.users.index')
+                ->with('status', "Akses {$user->name} ke {$outlet->name} telah dihapus.");
+        }, 'Akses user gagal dihapus. Silakan coba lagi.');
     }
 
     /** Aktifkan / nonaktifkan akses user di outlet aktif. */
@@ -120,9 +129,11 @@ class UserController extends Controller
     {
         Gate::authorize('update', $user);
 
-        $active = $this->memberships->toggleActive($this->currentOutlet->get(), $user);
+        return $this->rescue(function () use ($user) {
+            $active = $this->memberships->toggleActive($this->currentOutlet->get(), $user);
 
-        return back()->with('status', "Akses {$user->name} ".($active ? 'diaktifkan.' : 'dinonaktifkan.'));
+            return back()->with('status', "Akses {$user->name} ".($active ? 'diaktifkan.' : 'dinonaktifkan.'));
+        }, 'Status akses user gagal diubah. Silakan coba lagi.');
     }
 
     /**

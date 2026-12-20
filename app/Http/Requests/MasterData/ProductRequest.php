@@ -4,9 +4,9 @@ namespace App\Http\Requests\MasterData;
 
 class ProductRequest extends MasterDataRequest
 {
-    protected function prepareForValidation(): void
+    protected function sanitizers(): array
     {
-        $this->merge(['is_active' => $this->boolean('is_active')]);
+        return ['name' => 'text', 'price' => 'integer', 'description' => 'multiline', 'is_active' => 'boolean'];
     }
 
     /**

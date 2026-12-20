@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\HandlesFailures;
 use App\Http\Requests\OutletRequest;
 use App\Services\CurrentOutletService;
 use App\Services\OutletService;
@@ -15,6 +16,8 @@ use Inertia\Response;
  */
 class FirstOutletController extends Controller
 {
+    use HandlesFailures;
+
     public function __construct(
         private readonly CurrentOutletService $currentOutlet,
         private readonly OutletService $outlets,
@@ -31,16 +34,18 @@ class FirstOutletController extends Controller
 
     public function store(OutletRequest $request): RedirectResponse
     {
-        if ($this->currentOutlet->accessibleOutlets()->isNotEmpty()) {
-            return redirect()->route('dashboard');
-        }
+        return $this->rescue(function () use ($request) {
+            if ($this->currentOutlet->accessibleOutlets()->isNotEmpty()) {
+                return redirect()->route('dashboard');
+            }
 
-        $outlet = $this->outlets->createFirstOutlet(
-            $request->user(),
-            $request->safe()->only(['name', 'code', 'address', 'phone']) + ['is_active' => true],
-        );
+            $outlet = $this->outlets->createFirstOutlet(
+                $request->user(),
+                $request->safe()->only(['name', 'code', 'address', 'phone']) + ['is_active' => true],
+            );
 
-        return redirect()->route('dashboard')
-            ->with('status', "Outlet {$outlet->name} berhasil dibuat. Selamat datang!");
+            return redirect()->route('dashboard')
+                ->with('status', "Outlet {$outlet->name} berhasil dibuat. Selamat datang!");
+        }, 'Outlet gagal dibuat. Silakan coba lagi.');
     }
 }

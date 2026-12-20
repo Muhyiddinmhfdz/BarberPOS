@@ -120,6 +120,21 @@ auth → verified → outlet (EnsureOutletSelected) → can:<ability> → Contro
   dan `resources/js/components/crud/MoneyInput.jsx`,
   halaman di `resources/js/pages/{Services,Products,Barbers,Customers}/Index.jsx` (kolom tabel + isian form).
 
+## Input: sanitizer, try/catch, kirim via JavaScript
+
+- **Sanitizer** (`app/Support/Sanitizer.php`): dipanggil di `prepareForValidation()` FormRequest.
+  Data master mendefinisikan `sanitizers()` per field (text, multiline, email, phone,
+  integer, decimal, boolean). Urutannya: bersihkan → validasi → simpan. React juga
+  meng-escape semua output, jadi teks dari database tidak bisa menjalankan script.
+- **try/catch server**: data master lewat `MasterDataController::attempt()` (transaksi DB,
+  balasan JSON `{message, data}`; error tak terduga → `report()` + 500 dengan pesan aman).
+  Form Inertia (Outlet, User, Profil, outlet pertama) lewat trait
+  `App\Http\Controllers\Concerns\HandlesFailures::rescue()` → kembali ke form dengan
+  isian tetap + `flash.error`. Validasi/403/404 tidak ditangkap (diteruskan ke Laravel).
+- **try/catch browser**: `resources/js/lib/http.js` (fetch + CSRF + timeout 20 dtk,
+  `HttpError` dengan pesan ramah per status). Notifikasi: `components/Toast.jsx`.
+  Navigasi Inertia yang gagal karena offline ditangani global di `app.jsx` (`networkError`).
+
 ## Matriks hak akses
 
 | Ability | Owner | Admin | Cashier |

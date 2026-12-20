@@ -88,9 +88,10 @@ test('status can be toggled from the table', function () {
     $service = Service::withoutGlobalScopes()->where('name', 'Creambath')->first();
 
     actingInOutlet($this->owner, $this->outlet)
-        ->patch(route('services.toggle', $service))
-        ->assertRedirect()
-        ->assertSessionHas('status');
+        ->patchJson(route('services.toggle', $service))
+        ->assertOk()
+        ->assertJsonPath('message', 'Layanan Creambath diaktifkan.')
+        ->assertJsonPath('data.is_active', true);
 
     expect($service->fresh()->is_active)->toBeTrue();
 });
@@ -98,13 +99,13 @@ test('status can be toggled from the table', function () {
 test('toggle is scoped to the current outlet and blocked for cashiers', function () {
     $foreign = Service::withoutGlobalScopes()->where('name', 'Outlet lain')->first();
 
-    actingInOutlet($this->owner, $this->outlet)->patch(route('services.toggle', $foreign))->assertNotFound();
+    actingInOutlet($this->owner, $this->outlet)->patchJson(route('services.toggle', $foreign))->assertNotFound();
 
     $cashier = User::factory()->create();
     $this->outlet->users()->attach($cashier, ['role' => OutletRole::Cashier->value, 'is_active' => true]);
     $barber = Barber::factory()->create(['outlet_id' => $this->outlet->id]);
 
-    actingInOutlet($cashier, $this->outlet)->patch(route('barbers.toggle', $barber))->assertForbidden();
+    actingInOutlet($cashier, $this->outlet)->patchJson(route('barbers.toggle', $barber))->assertForbidden();
 });
 
 test('customers can be filtered by member type', function () {

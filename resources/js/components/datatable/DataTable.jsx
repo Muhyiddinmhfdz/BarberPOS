@@ -4,6 +4,9 @@ import Icon from '../Icon';
 import Modal from '../Modal';
 import { Button, cx } from '../ui';
 import { formatDateTime } from '../../lib/format';
+import { http } from '../../lib/http';
+import { toast } from '../Toast';
+import { TABLE_PROPS } from './FormModal';
 
 /**
  * DataTable server-side untuk Inertia.
@@ -91,13 +94,35 @@ export default function DataTable({
         url &&
         router.get(url, {}, { preserveState: true, preserveScroll: false, onStart: () => setLoading(true), onFinish: () => setLoading(false) });
 
-    const action = (method, name, item) =>
-        router[method](route(`${resource}.${name}`, item.id), {}, { preserveScroll: true, onStart: () => setLoading(true), onFinish: () => setLoading(false) });
+    const [busyId, setBusyId] = useState(null); // baris yang sedang diproses (cegah klik ganda)
+
+    /** Hapus / pulihkan / aktif-nonaktif: kirim pakai JavaScript, lalu muat ulang tabel dari server. */
+    const action = async (method, name, item) => {
+        if (busyId !== null) return false;
+        setBusyId(item.id);
+        setLoading(true);
+
+        try {
+            const result = await http[method](route(`${resource}.${name}`, item.id));
+            toast.success(result.message);
+            router.reload({ only: TABLE_PROPS, onFinish: () => setLoading(false) });
+            return true;
+        } catch (error) {
+            toast.error(error.message ?? 'Terjadi kesalahan. Silakan coba lagi.');
+            setLoading(false);
+            // Data sudah tidak ada (dihapus user lain dsb.) -> segarkan tabel.
+            if (error.status === 404) router.reload({ only: TABLE_PROPS });
+            return false;
+        } finally {
+            setBusyId(null);
+        }
+    };
 
     const ctx = {
         trashed: filters.trashed,
         search: filters.search,
         canToggle: canToggle && !filters.trashed,
+        busyId,
         toggle: (item) => action('patch', 'toggle', item),
     };
 
@@ -259,7 +284,7 @@ export default function DataTable({
                                     ))}
                                     {filters.trashed && <td className="whitespace-nowrap px-4 py-3 text-xs">{formatDateTime(item.deleted_at)}</td>}
                                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                                        <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onEdit={onEdit} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} />
+                                        <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onEdit={onEdit} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} busy={busyId === item.id} />
                                     </td>
                                 </tr>
                             ))}
@@ -282,7 +307,7 @@ export default function DataTable({
                             <div key={item.id} className="p-4">
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">{first.render(item, ctx)}</div>
-                                    <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onEdit={onEdit} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} />
+                                    <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onEdit={onEdit} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} busy={busyId === item.id} />
                                 </div>
                                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                                     {rest
@@ -345,12 +370,12 @@ export default function DataTable({
                             </Button>
                             <Button
                                 variant="danger"
-                                onClick={() => {
-                                    router.delete(route(`${resource}.destroy`, confirm.id), { preserveScroll: true });
-                                    setConfirm(null);
+                                disabled={busyId !== null}
+                                onClick={async () => {
+                                    if (await action('delete', 'destroy', confirm)) setConfirm(null);
                                 }}
                             >
-                                Ya, hapus
+                                {busyId !== null ? 'Menghapus…' : 'Ya, hapus'}
                             </Button>
                         </div>
                     </div>
@@ -376,7 +401,7 @@ function SortButton({ active, direction, onClick, align, children }) {
     );
 }
 
-function RowActions({ item, trashed, canDelete, onEdit, onDelete, onRestore }) {
+function RowActions({ item, trashed, canDelete, onEdit, onDelete, onRestore, busy }) {
     const btn = 'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition';
 
     if (trashed) {
@@ -384,9 +409,10 @@ function RowActions({ item, trashed, canDelete, onEdit, onDelete, onRestore }) {
             <button
                 type="button"
                 onClick={() => onRestore(item)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 disabled:opacity-50 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
             >
-                <Icon name="restore" className="h-3.5 w-3.5" /> Pulihkan
+                <Icon name="restore" className="h-3.5 w-3.5" /> {busy ? 'Memulihkan…' : 'Pulihkan'}
             </button>
         ) : (
             <span className="text-xs text-slate-400">—</span>

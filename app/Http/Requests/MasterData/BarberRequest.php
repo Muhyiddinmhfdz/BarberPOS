@@ -4,12 +4,9 @@ namespace App\Http\Requests\MasterData;
 
 class BarberRequest extends MasterDataRequest
 {
-    protected function prepareForValidation(): void
+    protected function sanitizers(): array
     {
-        $this->merge([
-            'is_active' => $this->boolean('is_active'),
-            'phone' => $this->normalizePhone($this->input('phone')),
-        ]);
+        return ['name' => 'text', 'phone' => 'phone', 'commission_percent' => 'decimal', 'is_active' => 'boolean'];
     }
 
     /**

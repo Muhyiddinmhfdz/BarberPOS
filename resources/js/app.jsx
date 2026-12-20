@@ -7,10 +7,11 @@
  */
 import '../css/app.css';
 
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { toast } from './components/Toast';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Barber POS';
 
@@ -25,4 +26,10 @@ createInertiaApp({
         );
     },
     progress: { color: '#f59e0b' },
+});
+
+// Pindah halaman / filter tabel gagal karena koneksi putus: tampilkan pesan, jangan crash.
+router.on('networkError', (event) => {
+    event.preventDefault();
+    toast.error('Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.');
 });

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\MasterData;
 
+use App\Support\Sanitizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -18,6 +19,19 @@ abstract class MasterDataRequest extends FormRequest
     }
 
     /**
+     * Aturan sanitasi per field, dijalankan sebelum validasi.
+     *
+     * @return array<string, string> field => text|multiline|email|phone|integer|decimal|boolean
+     */
+    abstract protected function sanitizers(): array;
+
+    /** Semua input dibersihkan dulu (lihat App\Support\Sanitizer), baru divalidasi. */
+    final protected function prepareForValidation(): void
+    {
+        $this->merge(Sanitizer::apply($this->all(), $this->sanitizers()));
+    }
+
+    /**
      * Nilai harus unik DI OUTLET AKTIF saja (outlet lain boleh sama),
      * dan data yang sudah dihapus (soft delete) tidak dihitung.
      */
@@ -27,14 +41,6 @@ abstract class MasterDataRequest extends FormRequest
             ->where('outlet_id', currentOutlet()->id)
             ->whereNull('deleted_at')
             ->ignore($ignore);
-    }
-
-    /** Nomor HP: buang spasi/tanda baca kecuali "+" di depan. */
-    protected function normalizePhone(mixed $phone): ?string
-    {
-        $phone = preg_replace('/(?!^\+)[^\d]/', '', trim((string) $phone));
-
-        return $phone === '' ? null : $phone;
     }
 
     /**

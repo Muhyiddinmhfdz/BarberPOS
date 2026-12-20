@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\HandlesFailures;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -14,6 +15,8 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
+    use HandlesFailures;
+
     /**
      * Display the user's profile form.
      */
@@ -30,15 +33,17 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        return $this->rescue(function () use ($request) {
+            $request->user()->fill($request->validated());
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
+            if ($request->user()->isDirty('email')) {
+                $request->user()->email_verified_at = null;
+            }
 
-        $request->user()->save();
+            $request->user()->save();
 
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+            return Redirect::route('profile.edit')->with('status', 'profile-updated');
+        }, 'Profil gagal disimpan. Silakan coba lagi.');
     }
 
     /**

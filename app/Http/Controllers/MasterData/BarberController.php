@@ -5,7 +5,7 @@ namespace App\Http\Controllers\MasterData;
 use App\Http\Requests\MasterData\BarberRequest;
 use App\Models\Barber;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 
 class BarberController extends MasterDataController
 {
@@ -52,27 +52,27 @@ class BarberController extends MasterDataController
         return $item->only(['id', 'name', 'phone', 'commission_percent', 'is_active']);
     }
 
-    public function store(BarberRequest $request): RedirectResponse
+    public function store(BarberRequest $request): JsonResponse
     {
         return $this->storeItem($request->validated());
     }
 
-    public function update(BarberRequest $request, Barber $barber): RedirectResponse
+    public function update(BarberRequest $request, Barber $barber): JsonResponse
     {
         return $this->updateItem($barber, $request->validated());
     }
 
-    public function destroy(Barber $barber): RedirectResponse
+    public function destroy(Barber $barber): JsonResponse
     {
         return $this->destroyItem($barber);
     }
 
-    public function toggle(Barber $barber): RedirectResponse
+    public function toggle(Barber $barber): JsonResponse
     {
         return $this->toggleItem($barber);
     }
 
-    public function restore(Barber $barber): RedirectResponse
+    public function restore(Barber $barber): JsonResponse
     {
         return $this->restoreItem($barber);
     }

@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import Dropdown from '../components/Dropdown';
 import Flash from '../components/Flash';
+import { Toaster } from '../components/Toast';
 import Icon from '../components/Icon';
 
 /**
@@ -17,6 +18,7 @@ export default function AppLayout({ title, header, children }) {
 
     return (
         <div className="min-h-full bg-slate-50">
+            <Toaster />
             <Head title={title} />
 
             {drawerOpen && <div className="fixed inset-0 z-40 bg-slate-900/60 lg:hidden" onClick={() => setDrawerOpen(false)} />}

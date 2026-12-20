@@ -5,10 +5,15 @@ namespace App\Http\Controllers\MasterData;
 use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 /**
  * Pola bersama data master (Layanan, Produk, Barber, Pelanggan):
@@ -149,45 +154,88 @@ abstract class MasterDataController extends Controller
         ]);
     }
 
-    /** @param  array<string, mixed>  $data */
-    protected function storeItem(array $data): RedirectResponse
+    /**
+     * Semua perubahan data (simpan, ubah, hapus, pulihkan, aktif/nonaktif) lewat sini:
+     * dijalankan dalam transaksi DB dan dibungkus try/catch, lalu dibalas JSON
+     * untuk JavaScript di halaman daftar.
+     *
+     * Validasi (422), hak akses (403) dan data tidak ditemukan (404) sudah ditangani
+     * sebelum masuk ke sini dan diteruskan apa adanya.
+     *
+     * @param  callable(): array{0: string, 1?: Model|null, 2?: int}  $action  [pesan, data, status HTTP]
+     */
+    protected function attempt(callable $action, string $failure): JsonResponse
     {
-        $item = $this->model()::create($data); // outlet_id diisi otomatis dari outlet aktif
+        try {
+            [$message, $item, $status] = DB::transaction($action) + [1 => null, 2 => 200];
 
-        // Form ada di modal halaman daftar: kembali ke tabel dengan cari/filter/halaman yang sama.
-        return back()->with('status', "{$this->label()} {$item->name} berhasil ditambahkan.");
+            return response()->json([
+                'message' => $message,
+                'data' => $item ? $this->present($item) : null,
+            ], $status);
+        } catch (HttpExceptionInterface|ValidationException $e) {
+            throw $e;
+        } catch (UniqueConstraintViolationException $e) {
+            report($e);
+
+            return response()->json([
+                'message' => 'Data yang sama baru saja disimpan. Muat ulang halaman lalu periksa kembali.',
+            ], 409);
+        } catch (Throwable $e) {
+            report($e); // detail error masuk ke storage/logs, user hanya melihat pesan aman
+
+            return response()->json(['message' => $failure], 500);
+        }
     }
 
     /** @param  array<string, mixed>  $data */
-    protected function updateItem(Model $item, array $data): RedirectResponse
+    protected function storeItem(array $data): JsonResponse
     {
-        $item->update($data);
+        return $this->attempt(function () use ($data) {
+            $item = $this->model()::create($data); // outlet_id diisi otomatis dari outlet aktif
 
-        return back()->with('status', "{$this->label()} {$item->name} berhasil diperbarui.");
+            return ["{$this->label()} {$item->name} berhasil ditambahkan.", $item, 201];
+        }, "{$this->label()} gagal disimpan. Silakan coba lagi.");
     }
 
-    /** Soft delete: data dipindah ke tab "Terhapus", bisa dipulihkan. */
-    protected function destroyItem(Model $item): RedirectResponse
+    /** @param  array<string, mixed>  $data */
+    protected function updateItem(Model $item, array $data): JsonResponse
     {
-        $item->delete();
+        return $this->attempt(function () use ($item, $data) {
+            $item->update($data);
 
-        return back()->with('status', "{$this->label()} {$item->name} dihapus. Data masih bisa dipulihkan dari tab Terhapus.");
+            return ["{$this->label()} {$item->name} berhasil diperbarui.", $item];
+        }, "Perubahan {$this->label()} gagal disimpan. Silakan coba lagi.");
+    }
+
+    /** Soft delete: data pindah ke tab "Terhapus", bisa dipulihkan. */
+    protected function destroyItem(Model $item): JsonResponse
+    {
+        return $this->attempt(function () use ($item) {
+            $item->delete();
+
+            return ["{$this->label()} {$item->name} dihapus. Data masih bisa dipulihkan dari tab Terhapus.", $item];
+        }, "{$this->label()} gagal dihapus. Silakan coba lagi.");
     }
 
     /** Aktif/nonaktif langsung dari tabel. */
-    protected function toggleItem(Model $item): RedirectResponse
+    protected function toggleItem(Model $item): JsonResponse
     {
         abort_unless($this->hasStatus(), 404);
 
-        $item->update(['is_active' => ! $item->is_active]);
+        return $this->attempt(function () use ($item) {
+            $item->update(['is_active' => ! $item->is_active]);
 
-        return back()->with('status', "{$this->label()} {$item->name} ".($item->is_active ? 'diaktifkan.' : 'dinonaktifkan.'));
+            return ["{$this->label()} {$item->name} ".($item->is_active ? 'diaktifkan.' : 'dinonaktifkan.'), $item];
+        }, "Status {$this->label()} gagal diubah. Silakan coba lagi.");
     }
 
-    protected function restoreItem(Model $item): RedirectResponse
+    protected function restoreItem(Model $item): JsonResponse
     {
-        $item->restore();
+        return $this->attempt(function () use ($item) {
+            $item->restore();
 
-        return back()->with('status', "{$this->label()} {$item->name} berhasil dipulihkan.");
+            return ["{$this->label()} {$item->name} berhasil dipulihkan.", $item];
+        }, "{$this->label()} gagal dipulihkan. Silakan coba lagi.");
     }
 }

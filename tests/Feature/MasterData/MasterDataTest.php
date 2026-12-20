@@ -47,10 +47,10 @@ test('index page renders only current outlet data', function (string $route, str
 
 test('store saves into the current outlet and ignores a forged outlet_id', function (string $route, string $model, array $payload) {
     actingInOutlet($this->owner, $this->outletA)
-        ->from(route("{$route}.index", ['search' => 'x', 'page' => 2]))
-        ->post(route("{$route}.store"), [...$payload, 'outlet_id' => $this->outletB->id])
-        ->assertRedirect(route("{$route}.index", ['search' => 'x', 'page' => 2]))
-        ->assertSessionHasNoErrors();
+        ->postJson(route("{$route}.store"), [...$payload, 'outlet_id' => $this->outletB->id])
+        ->assertCreated()
+        ->assertJsonPath('data.name', $payload['name'])
+        ->assertJsonStructure(['message', 'data' => ['id', 'name']]);
 
     $item = $model::withoutGlobalScopes()->sole();
     expect($item->outlet_id)->toBe($this->outletA->id)
@@ -61,10 +61,9 @@ test('update changes the record', function (string $route, string $model, array 
     $item = $model::factory()->create(['outlet_id' => $this->outletA->id]);
 
     actingInOutlet($this->owner, $this->outletA)
-        ->from(route("{$route}.index"))
-        ->put(route("{$route}.update", $item), [...$payload, 'name' => 'Nama Baru'])
-        ->assertRedirect(route("{$route}.index"))
-        ->assertSessionHasNoErrors();
+        ->putJson(route("{$route}.update", $item), [...$payload, 'name' => 'Nama Baru'])
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Nama Baru');
 
     expect($item->fresh()->name)->toBe('Nama Baru');
 })->with('modules');
@@ -73,8 +72,9 @@ test('delete is a soft delete and can be restored', function (string $route, str
     $item = $model::factory()->create(['outlet_id' => $this->outletA->id]);
 
     actingInOutlet($this->owner, $this->outletA)
-        ->delete(route("{$route}.destroy", $item))
-        ->assertRedirect();
+        ->deleteJson(route("{$route}.destroy", $item))
+        ->assertOk()
+        ->assertJsonPath('message', fn (string $m) => str_contains($m, 'dipulihkan'));
 
     $this->assertSoftDeleted($item);
 
@@ -90,8 +90,8 @@ test('delete is a soft delete and can be restored', function (string $route, str
             ->where('filters.trashed', true));
 
     actingInOutlet($this->owner, $this->outletA)
-        ->patch(route("{$route}.restore", $item))
-        ->assertRedirect();
+        ->patchJson(route("{$route}.restore", $item))
+        ->assertOk();
 
     $this->assertNotSoftDeleted($item);
 })->with('modules');
@@ -101,11 +101,11 @@ test('records of another outlet return 404', function (string $route, string $mo
 
     $as = fn () => actingInOutlet($this->owner, $this->outletA);
 
-    $as()->put(route("{$route}.update", $foreign), $payload)->assertNotFound();
-    $as()->delete(route("{$route}.destroy", $foreign))->assertNotFound();
+    $as()->putJson(route("{$route}.update", $foreign), $payload)->assertNotFound();
+    $as()->deleteJson(route("{$route}.destroy", $foreign))->assertNotFound();
 
     $foreign->delete();
-    $as()->patch(route("{$route}.restore", $foreign))->assertNotFound();
+    $as()->patchJson(route("{$route}.restore", $foreign))->assertNotFound();
 
     $this->assertSoftDeleted($foreign);
 })->with('modules');
@@ -128,28 +128,28 @@ test('names are unique per outlet, reusable in another outlet and after deletion
     $payload = ['price' => 30000, 'is_active' => true];
 
     actingInOutlet($this->owner, $this->outletA)
-        ->post(route('services.store'), [...$payload, 'name' => 'Potong Rambut'])
-        ->assertSessionHasErrors('name');
+        ->postJson(route('services.store'), [...$payload, 'name' => 'Potong Rambut'])
+        ->assertJsonValidationErrors('name');
 
     // Nama yang sama di outlet lain boleh.
     actingInOutlet($this->owner, $this->outletA)
-        ->post(route('services.store'), [...$payload, 'name' => 'Creambath'])
-        ->assertSessionHasNoErrors();
+        ->postJson(route('services.store'), [...$payload, 'name' => 'Creambath'])
+        ->assertSuccessful();
 
     // Setelah dihapus (soft delete), nama boleh dipakai lagi.
     Service::withoutGlobalScopes()->where('name', 'Potong Rambut')->first()->delete();
 
     actingInOutlet($this->owner, $this->outletA)
-        ->post(route('services.store'), [...$payload, 'name' => 'Potong Rambut'])
-        ->assertSessionHasNoErrors();
+        ->postJson(route('services.store'), [...$payload, 'name' => 'Potong Rambut'])
+        ->assertSuccessful();
 });
 
 test('update keeps its own name without a uniqueness error', function () {
     $service = Service::factory()->create(['outlet_id' => $this->outletA->id, 'name' => 'Potong Rambut']);
 
     actingInOutlet($this->owner, $this->outletA)
-        ->put(route('services.update', $service), ['name' => 'Potong Rambut', 'price' => 40000, 'is_active' => true])
-        ->assertSessionHasNoErrors();
+        ->putJson(route('services.update', $service), ['name' => 'Potong Rambut', 'price' => 40000, 'is_active' => true])
+        ->assertSuccessful();
 
     expect($service->fresh()->price)->toBe(40000);
 });
@@ -157,24 +157,25 @@ test('update keeps its own name without a uniqueness error', function () {
 test('input is validated', function () {
     $as = fn () => actingInOutlet($this->owner, $this->outletA);
 
-    $as()->post(route('services.store'), ['name' => '', 'price' => -1, 'duration_minutes' => 0])
-        ->assertSessionHasErrors(['name', 'price', 'duration_minutes']);
+    $as()->postJson(route('services.store'), ['name' => '   ', 'price' => -1, 'duration_minutes' => 0])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name', 'price', 'duration_minutes']);
 
-    $as()->post(route('barbers.store'), ['name' => 'Andi', 'commission_percent' => 120])
-        ->assertSessionHasErrors('commission_percent');
+    $as()->postJson(route('barbers.store'), ['name' => 'Andi', 'commission_percent' => 120])
+        ->assertJsonValidationErrors('commission_percent');
 
-    $as()->post(route('customers.store'), ['name' => 'Budi', 'email' => 'bukan-email'])
-        ->assertSessionHasErrors('email');
+    $as()->postJson(route('customers.store'), ['name' => 'Budi', 'email' => 'bukan-email'])
+        ->assertJsonValidationErrors('email');
 });
 
 test('customer phone is normalized and unique per outlet', function () {
     $as = fn () => actingInOutlet($this->owner, $this->outletA);
 
-    $as()->post(route('customers.store'), ['name' => 'Budi', 'phone' => '0812-3456 7890'])->assertSessionHasNoErrors();
+    $as()->postJson(route('customers.store'), ['name' => 'Budi', 'phone' => '0812-3456 7890'])->assertSuccessful();
     expect(Customer::withoutGlobalScopes()->sole()->phone)->toBe('081234567890');
 
-    $as()->post(route('customers.store'), ['name' => 'Budi Lain', 'phone' => '081234567890'])
-        ->assertSessionHasErrors('phone');
+    $as()->postJson(route('customers.store'), ['name' => 'Budi Lain', 'phone' => '081234567890'])
+        ->assertJsonValidationErrors('phone');
 });
 
 test('cashier can manage customers but cannot delete or restore them', function () {
@@ -184,12 +185,12 @@ test('cashier can manage customers but cannot delete or restore them', function 
     $as = fn () => actingInOutlet($cashier, $this->outletA);
 
     $as()->get(route('customers.index'))->assertOk();
-    $as()->post(route('customers.store'), ['name' => 'Pelanggan Baru'])->assertSessionHasNoErrors();
-    $as()->put(route('customers.update', $customer), ['name' => 'Ganti Nama'])->assertSessionHasNoErrors();
-    $as()->delete(route('customers.destroy', $customer))->assertForbidden();
+    $as()->postJson(route('customers.store'), ['name' => 'Pelanggan Baru'])->assertSuccessful();
+    $as()->putJson(route('customers.update', $customer), ['name' => 'Ganti Nama'])->assertSuccessful();
+    $as()->deleteJson(route('customers.destroy', $customer))->assertForbidden();
 
     $customer->delete();
-    $as()->patch(route('customers.restore', $customer))->assertForbidden();
+    $as()->patchJson(route('customers.restore', $customer))->assertForbidden();
     $this->assertSoftDeleted($customer);
 });
 
@@ -200,9 +201,9 @@ test('cashier cannot touch services, products or barbers', function (string $rou
     $as = fn () => actingInOutlet($cashier, $this->outletA);
 
     $as()->get(route("{$route}.index"))->assertForbidden();
-    $as()->post(route("{$route}.store"), $payload)->assertForbidden();
-    $as()->put(route("{$route}.update", $item), $payload)->assertForbidden();
-    $as()->delete(route("{$route}.destroy", $item))->assertForbidden();
+    $as()->postJson(route("{$route}.store"), $payload)->assertForbidden();
+    $as()->putJson(route("{$route}.update", $item), $payload)->assertForbidden();
+    $as()->deleteJson(route("{$route}.destroy", $item))->assertForbidden();
 
     expect($model::withoutGlobalScopes()->count())->toBe(1);
 })->with([
@@ -216,7 +217,7 @@ test('admin can delete customers', function () {
     $this->outletA->users()->attach($admin, ['role' => OutletRole::Admin->value, 'is_active' => true]);
     $customer = Customer::factory()->create(['outlet_id' => $this->outletA->id]);
 
-    actingInOutlet($admin, $this->outletA)->delete(route('customers.destroy', $customer))->assertRedirect();
+    actingInOutlet($admin, $this->outletA)->deleteJson(route('customers.destroy', $customer))->assertOk();
 
     $this->assertSoftDeleted($customer);
 });

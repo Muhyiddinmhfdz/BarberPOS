@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Management;
 
+use App\Http\Controllers\Concerns\HandlesFailures;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\OutletRequest;
 use App\Models\Outlet;
@@ -14,6 +15,8 @@ use Inertia\Response;
 
 class OutletController extends Controller
 {
+    use HandlesFailures;
+
     public function __construct(private readonly OutletService $outlets) {}
 
     /** Semua outlet yang dimiliki owner (termasuk yang nonaktif). */
@@ -44,10 +47,12 @@ class OutletController extends Controller
     {
         Gate::authorize('create', Outlet::class);
 
-        $outlet = $this->outlets->createForOwner($request->user(), $request->validated());
+        return $this->rescue(function () use ($request) {
+            $outlet = $this->outlets->createForOwner($request->user(), $request->validated());
 
-        return redirect()->route('management.outlets.index')
-            ->with('status', "Outlet {$outlet->name} berhasil dibuat.");
+            return redirect()->route('management.outlets.index')
+                ->with('status', "Outlet {$outlet->name} berhasil dibuat.");
+        }, 'Outlet gagal dibuat. Silakan coba lagi.');
     }
 
     public function edit(Outlet $outlet): Response
@@ -63,18 +68,22 @@ class OutletController extends Controller
     {
         Gate::authorize('update', $outlet);
 
-        $this->outlets->update($outlet, $request->validated());
+        return $this->rescue(function () use ($request, $outlet) {
+            $this->outlets->update($outlet, $request->validated());
 
-        return redirect()->route('management.outlets.index')
-            ->with('status', "Outlet {$outlet->name} berhasil diperbarui.");
+            return redirect()->route('management.outlets.index')
+                ->with('status', "Outlet {$outlet->name} berhasil diperbarui.");
+        }, 'Perubahan outlet gagal disimpan. Silakan coba lagi.');
     }
 
     public function toggle(Outlet $outlet): RedirectResponse
     {
         Gate::authorize('update', $outlet);
 
-        $this->outlets->toggleActive($outlet);
+        return $this->rescue(function () use ($outlet) {
+            $this->outlets->toggleActive($outlet);
 
-        return back()->with('status', "Outlet {$outlet->name} ".($outlet->is_active ? 'diaktifkan.' : 'dinonaktifkan.'));
+            return back()->with('status', "Outlet {$outlet->name} ".($outlet->is_active ? 'diaktifkan.' : 'dinonaktifkan.'));
+        }, 'Status outlet gagal diubah. Silakan coba lagi.');
     }
 }

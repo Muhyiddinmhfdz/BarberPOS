@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Support\Sanitizer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,7 +12,10 @@ class ProfileUpdateRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
-        $this->merge(['username' => User::normalizeUsername($this->input('username'))]);
+        $clean = Sanitizer::apply($this->all(), ['name' => 'text', 'email' => 'email', 'username' => 'text']);
+        $clean['username'] = User::normalizeUsername($clean['username'] ?? null);
+
+        $this->merge($clean);
     }
 
     /**

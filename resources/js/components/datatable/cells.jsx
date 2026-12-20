@@ -65,8 +65,9 @@ export function StatusToggle({ item, ctx }) {
             role="switch"
             aria-checked={item.is_active}
             onClick={() => ctx.toggle(item)}
+            disabled={ctx.busyId === item.id}
             title={item.is_active ? 'Klik untuk menonaktifkan' : 'Klik untuk mengaktifkan'}
-            className="inline-flex items-center gap-2 text-xs font-medium"
+            className="inline-flex items-center gap-2 text-xs font-medium disabled:cursor-wait disabled:opacity-60"
         >
             <span className={cx('relative inline-flex h-5 w-9 shrink-0 rounded-full transition', item.is_active ? 'bg-emerald-500' : 'bg-slate-300')}>
                 <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all', item.is_active ? 'left-[18px]' : 'left-0.5')} />

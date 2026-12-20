@@ -5,7 +5,7 @@ namespace App\Http\Controllers\MasterData;
 use App\Http\Requests\MasterData\ProductRequest;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 
 class ProductController extends MasterDataController
 {
@@ -52,27 +52,27 @@ class ProductController extends MasterDataController
         return $item->only(['id', 'name', 'price', 'description', 'is_active']);
     }
 
-    public function store(ProductRequest $request): RedirectResponse
+    public function store(ProductRequest $request): JsonResponse
     {
         return $this->storeItem($request->validated());
     }
 
-    public function update(ProductRequest $request, Product $product): RedirectResponse
+    public function update(ProductRequest $request, Product $product): JsonResponse
     {
         return $this->updateItem($product, $request->validated());
     }
 
-    public function destroy(Product $product): RedirectResponse
+    public function destroy(Product $product): JsonResponse
     {
         return $this->destroyItem($product);
     }
 
-    public function toggle(Product $product): RedirectResponse
+    public function toggle(Product $product): JsonResponse
     {
         return $this->toggleItem($product);
     }
 
-    public function restore(Product $product): RedirectResponse
+    public function restore(Product $product): JsonResponse
     {
         return $this->restoreItem($product);
     }
