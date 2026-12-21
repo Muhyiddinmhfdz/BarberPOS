@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\OutletRole;
+use App\Models\BankAccount;
 use App\Models\Barber;
 use App\Models\CashSession;
 use App\Models\Discount;
@@ -9,6 +10,7 @@ use App\Models\ExpenseCategory;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\PurchasePayment;
 use App\Models\Service;
 use App\Models\StockMovement;
 use App\Models\Supplier;
@@ -29,6 +31,7 @@ beforeEach(function () {
     $this->cash = PaymentMethod::factory()->create([...$in, 'name' => 'Tunai']);
     $this->qris = PaymentMethod::factory()->qris()->create([...$in, 'name' => 'QRIS']);
     $this->supplier = Supplier::factory()->create([...$in, 'name' => 'Toko Jaya']);
+    $this->bank = BankAccount::factory()->create([...$in, 'bank_name' => 'BCA', 'account_number' => '1234567890']);
 
     $this->buy = fn (array $items, array $extra = []) => actingInOutlet($this->owner, $this->outlet)->postJson(route('purchases.store'), [
         'supplier_id' => $this->supplier->id,
@@ -37,8 +40,8 @@ beforeEach(function () {
         ...$extra,
     ]);
 
-    $this->pay = fn (int $purchaseId, int|string $amount, string $from = 'cash_drawer') => actingInOutlet($this->owner, $this->outlet)->postJson(route('purchases.payments.store', $purchaseId), [
-        'paid_on' => now(config('pos.timezone'))->toDateString(), 'amount' => $amount, 'paid_from' => $from,
+    $this->pay = fn (int $purchaseId, int|string $amount, string $from = 'owner', array $extra = []) => actingInOutlet($this->owner, $this->outlet)->postJson(route('purchases.payments.store', $purchaseId), [
+        'paid_on' => now(config('pos.timezone'))->toDateString(), 'amount' => $amount, 'paid_from' => $from, ...$extra,
     ]);
 
     $this->sell = fn (array $items, array $payments, array $extra = []) => actingInOutlet($this->cashier, $this->outlet)->postJson(route('pos.api.transactions.store'), [
@@ -152,8 +155,8 @@ test('cash session: open, sales, movements, expenses, purchases and close with d
     ])->assertCreated();
     $a = ($this->buy)([['product_id' => $this->pomade->id, 'quantity' => 1, 'unit_cost' => 25000]])->assertCreated()->json('data.id');
     $b = ($this->buy)([['product_id' => $this->pomade->id, 'quantity' => 1, 'unit_cost' => 99000]])->assertCreated()->json('data.id');
-    ($this->pay)($a, 25000)->assertCreated();          // dari kas laci → mengurangi kas
-    ($this->pay)($b, 99000, 'other')->assertCreated(); // transfer → tidak memengaruhi kas
+    ($this->pay)($a, 25000, 'cash_drawer')->assertCreated(); // dari kas laci → mengurangi kas
+    ($this->pay)($b, 99000, 'bank', ['bank_account_id' => $this->bank->id])->assertCreated(); // transfer → tidak memengaruhi kas
     // Pembelian yang belum dibayar tidak memengaruhi kas.
     ($this->buy)([['product_id' => $this->pomade->id, 'quantity' => 1, 'unit_cost' => 50000]])->assertCreated();
 
@@ -174,10 +177,10 @@ test('purchase payments are recorded separately, can be partial and voided', fun
     ($this->pay)($id, 250000)->assertUnprocessable()->assertJsonValidationErrors('amount');
     ($this->pay)($id, 0)->assertUnprocessable()->assertJsonValidationErrors('amount');
     actingInOutlet($this->owner, $this->outlet)->postJson(route('purchases.payments.store', $id), [
-        'paid_on' => now(config('pos.timezone'))->subDays(3)->toDateString(), 'amount' => 1000, 'paid_from' => 'other',
+        'paid_on' => now(config('pos.timezone'))->subDays(3)->toDateString(), 'amount' => 1000, 'paid_from' => 'owner',
     ])->assertUnprocessable()->assertJsonValidationErrors('paid_on'); // sebelum tanggal pembelian
 
-    ($this->pay)($id, 'Rp 120.000', 'other')->assertCreated()->assertJsonPath('data.payment_status', 'partial')->assertJsonPath('data.remaining', 80000);
+    ($this->pay)($id, 'Rp 120.000')->assertCreated()->assertJsonPath('data.payment_status', 'partial')->assertJsonPath('data.remaining', 80000);
     $res = ($this->pay)($id, 80000)->assertCreated()->assertJsonPath('data.payment_status', 'paid')->assertJsonPath('data.remaining', 0);
     expect($res->json('message'))->toContain('lunas');
     ($this->pay)($id, 1)->assertStatus(409);
@@ -197,7 +200,7 @@ test('purchase payments are recorded separately, can be partial and voided', fun
     $other = ($this->buy)([['product_id' => $this->pomade->id, 'quantity' => 1, 'unit_cost' => 1000]])->json('data.id');
     actingInOutlet($this->owner, $this->outlet)->postJson(route('purchases.payments.void', [$other, $res->json('data.payments.0.id')]), ['reason' => 'Salah input nominal'])->assertNotFound();
     // Kasir tidak boleh.
-    actingInOutlet($this->cashier, $this->outlet)->postJson(route('purchases.payments.store', $other), ['paid_on' => now()->toDateString(), 'amount' => 1000, 'paid_from' => 'other'])->assertForbidden();
+    actingInOutlet($this->cashier, $this->outlet)->postJson(route('purchases.payments.store', $other), ['paid_on' => now()->toDateString(), 'amount' => 1000, 'paid_from' => 'owner'])->assertForbidden();
 });
 
 test('purchases list filters unpaid and shows supplier debt', function () {
@@ -211,6 +214,41 @@ test('purchases list filters unpaid and shows supplier debt', function () {
             ->where('stats.3.value', 'Rp 30.000'));
     actingInOutlet($this->owner, $this->outlet)->get(route('suppliers.index'))->assertOk()
         ->assertInertia(fn ($p) => $p->where('items.data.0.payable', 30000));
+});
+
+test('kas laci only while the till is open; bank transfer stores the account', function () {
+    $foreign = BankAccount::factory()->create(); // rekening outlet lain
+    $id = ($this->buy)([['product_id' => $this->pomade->id, 'quantity' => 1, 'unit_cost' => 90000]])->json('data.id');
+    $category = ExpenseCategory::factory()->create(['outlet_id' => $this->outlet->id, 'name' => 'Listrik']);
+    $expense = fn (array $d) => actingInOutlet($this->owner, $this->outlet)->postJson(route('expenses.store'), [
+        'spent_on' => now(config('pos.timezone'))->toDateString(), 'expense_category_id' => $category->id, 'amount' => 10000, 'description' => 'Token', ...$d,
+    ]);
+
+    // Kas tutup → kas laci ditolak.
+    ($this->pay)($id, 10000, 'cash_drawer')->assertUnprocessable()->assertJsonValidationErrors('paid_from');
+    $expense(['paid_from' => 'cash_drawer'])->assertUnprocessable()->assertJsonValidationErrors('paid_from');
+    // Nilai lama 'other' tidak bisa dipilih lagi.
+    ($this->pay)($id, 10000, 'other')->assertUnprocessable()->assertJsonValidationErrors('paid_from');
+
+    // Transfer wajib pilih rekening milik outlet ini.
+    ($this->pay)($id, 10000, 'bank')->assertUnprocessable()->assertJsonValidationErrors('bank_account_id');
+    ($this->pay)($id, 10000, 'bank', ['bank_account_id' => $foreign->id])->assertUnprocessable()->assertJsonValidationErrors('bank_account_id');
+    $res = ($this->pay)($id, 10000, 'bank', ['bank_account_id' => $this->bank->id])->assertCreated();
+    expect($res->json('data.payments.0.paid_from'))->toBe('Transfer rekening bank · BCA 1234567890');
+    $expense(['paid_from' => 'bank', 'bank_account_id' => $this->bank->id])->assertCreated()->assertJsonPath('data.paid_from_label', 'Transfer · BCA 1234567890');
+    ($this->pay)($id, 10000, 'owner', ['bank_account_id' => $this->bank->id])->assertCreated();
+    expect(PurchasePayment::withoutGlobalScopes()->latest('id')->first()->bank_account_id)->toBeNull();
+
+    // Kas dibuka → kas laci boleh.
+    actingInOutlet($this->cashier, $this->outlet)->postJson(route('cash.open'), ['opening_cash' => 100000])->assertCreated();
+    ($this->pay)($id, 10000, 'cash_drawer')->assertCreated();
+    $saved = $expense(['paid_from' => 'cash_drawer'])->assertCreated()->json('data');
+
+    // Kas ditutup → catatan lama dari kas laci tetap bisa diedit, tapi tidak bisa pindah ke kas laci.
+    actingInOutlet($this->cashier, $this->outlet)->postJson(route('cash.close'), ['counted_cash' => 80000])->assertOk();
+    actingInOutlet($this->owner, $this->outlet)->putJson(route('expenses.update', $saved['id']), [
+        'spent_on' => $saved['spent_on'], 'expense_category_id' => $category->id, 'amount' => 12000, 'description' => 'Token', 'paid_from' => 'cash_drawer',
+    ])->assertOk();
 });
 
 test('POS can require an open cash session', function () {
@@ -228,7 +266,7 @@ test('expenses: category snapshot, validation, soft delete and outlet isolation'
     $foreign = ExpenseCategory::factory()->create(['name' => 'Asing']);
     $store = fn (array $d) => actingInOutlet($this->owner, $this->outlet)->postJson(route('expenses.store'), [
         'spent_on' => now(config('pos.timezone'))->toDateString(), 'expense_category_id' => $category->id,
-        'amount' => 'Rp 350.000', 'description' => ' <b>Token</b> listrik ', 'paid_from' => 'other', ...$d,
+        'amount' => 'Rp 350.000', 'description' => ' <b>Token</b> listrik ', 'paid_from' => 'owner', ...$d,
     ]);
 
     $store([])->assertCreated()->assertJsonPath('data.amount', 350000)->assertJsonPath('data.description', 'Token listrik')->assertJsonPath('data.category_name', 'Listrik');

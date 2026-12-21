@@ -24,7 +24,7 @@ export const PAYMENT_BADGE = {
  * Agar terasa instan: `summary` (baris tabel / hasil simpan) langsung ditampilkan dan form bayar langsung dibuka,
  * sementara rincian (barang, riwayat pembayaran) dimuat di belakang dengan placeholder setinggi isi aslinya.
  */
-export default function PurchaseDetailModal({ id, summary, onClose, onChanged, sources, today, startPaying = false }) {
+export default function PurchaseDetailModal({ id, summary, onClose, onChanged, funding, today, startPaying = false }) {
     const [state, setState] = useState({ loading: false, data: null, error: null });
     const [mode, setMode] = useState(null); // null | 'pay' | 'void' | { voidPayment: id }
     const current = useRef(id);
@@ -251,7 +251,7 @@ export default function PurchaseDetailModal({ id, summary, onClose, onChanged, s
 
                 {p && !p.voided && (
                     <div className="border-t border-slate-200 p-4">
-                        {mode === 'pay' && <PurchasePaymentForm purchase={p} sources={sources} today={today} onCancel={() => setMode(null)} onDone={updated} />}
+                        {mode === 'pay' && <PurchasePaymentForm purchase={p} funding={funding} today={today} onCancel={() => setMode(null)} onDone={updated} />}
                         {mode === 'void' && (
                             <VoidForm
                                 url={route('purchases.void', p.id)}

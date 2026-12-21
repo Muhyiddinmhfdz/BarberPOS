@@ -6,6 +6,7 @@ use App\Enums\MoneySource;
 use App\Http\Requests\Finance\ExpenseRequest;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Support\FundSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -90,7 +91,7 @@ class ExpenseController extends MasterDataController
             ['label' => 'Hari ini', 'value' => $rp((int) Expense::where('spent_on', $today->toDateString())->sum('amount')), 'tone' => 'slate'],
             ['label' => 'Bulan ini', 'value' => $rp((int) (clone $month)->sum('amount')), 'tone' => 'amber', 'hint' => (clone $month)->count().' catatan'],
             ['label' => 'Dari kas laci', 'value' => $rp((int) (clone $month)->where('paid_from', MoneySource::CashDrawer)->sum('amount')), 'tone' => 'emerald', 'hint' => 'Bulan ini, mengurangi uang laci'],
-            ['label' => 'Di luar kas', 'value' => $rp((int) (clone $month)->where('paid_from', MoneySource::Other)->sum('amount')), 'tone' => 'sky', 'hint' => 'Bulan ini, transfer / uang owner'],
+            ['label' => 'Transfer & uang owner', 'value' => $rp((int) (clone $month)->where('paid_from', '!=', MoneySource::CashDrawer)->sum('amount')), 'tone' => 'sky', 'hint' => 'Bulan ini, tidak memengaruhi laci'],
         ];
     }
 
@@ -98,7 +99,7 @@ class ExpenseController extends MasterDataController
     {
         return [
             'categories' => ExpenseCategory::orderBy('name')->get(['id', 'name', 'is_active']),
-            'sources' => MoneySource::options(),
+            'funding' => FundSource::options(),
             'today' => now(config('pos.timezone'))->toDateString(),
         ];
     }
@@ -116,7 +117,8 @@ class ExpenseController extends MasterDataController
             'amount' => $item->amount,
             'description' => $item->description,
             'paid_from' => $item->paid_from->value,
-            'paid_from_label' => $item->paid_from->short(),
+            'bank_account_id' => $item->bank_account_id,
+            'paid_from_label' => FundSource::label($item->paid_from, $item->bank_label),
             'user' => $item->user?->name,
             'name' => $item->description,
         ];
@@ -126,7 +128,10 @@ class ExpenseController extends MasterDataController
     private function fill(Expense $expense, array $data): Expense
     {
         $category = ExpenseCategory::findOrFail($data['expense_category_id']);
-        $expense->fill($data);
+        // Kas laci hanya bila kas terbuka (kecuali mengedit catatan lama yang memang dari kas laci).
+        $source = FundSource::resolve($data, $expense->exists ? $expense->getOriginal('paid_from') : null);
+        $expense->fill(collect($data)->except(['paid_from', 'bank_account_id'])->all());
+        $expense->forceFill($source);
         $expense->expense_category_id = $category->id;
         $expense->category_name = $category->name;
 

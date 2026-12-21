@@ -27,6 +27,11 @@ class PurchasePayment extends Model
         return $this->belongsTo(Purchase::class);
     }
 
+    public function bankAccount(): BelongsTo
+    {
+        return $this->belongsTo(BankAccount::class)->withTrashed();
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

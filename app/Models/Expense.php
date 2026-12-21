@@ -17,7 +17,7 @@ class Expense extends Model
 {
     use BelongsToOutlet, SoftDeletes;
 
-    protected $fillable = ['spent_on', 'amount', 'description', 'paid_from'];
+    protected $fillable = ['spent_on', 'amount', 'description']; // paid_from + bank: lewat FundSource::resolve()
 
     protected function casts(): array
     {

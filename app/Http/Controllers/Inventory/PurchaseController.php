@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Inventory;
 
-use App\Enums\MoneySource;
 use App\Http\Controllers\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Inventory\PurchasePaymentRequest;
@@ -14,6 +13,7 @@ use App\Models\PurchaseItem;
 use App\Models\PurchasePayment;
 use App\Models\Supplier;
 use App\Services\PurchaseService;
+use App\Support\FundSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -88,7 +88,7 @@ class PurchaseController extends Controller
                     ->map(fn (Supplier $s) => ['value' => (string) $s->id, 'label' => $s->name, 'selectable' => $s->is_active && ! $s->trashed()]),
                 'products' => Product::orderBy('name')->get(['id', 'name', 'stock', 'cost', 'price', 'is_active'])
                     ->map(fn (Product $p) => $p->only(['id', 'name', 'stock', 'cost', 'price', 'is_active'])),
-                'sources' => MoneySource::options(),
+                'funding' => FundSource::options(),
             ],
             'today' => $today,
         ]);
@@ -216,7 +216,8 @@ class PurchaseController extends Controller
                 'id' => $pay->id,
                 'paid_on' => $pay->paid_on->toDateString(),
                 'amount' => $pay->amount,
-                'paid_from' => $pay->paid_from->label(),
+                'paid_from' => FundSource::label($pay->paid_from, $pay->bank_label, short: false),
+                'source' => $pay->paid_from->value,
                 'notes' => $pay->notes,
                 'user' => $pay->user?->name,
                 'voided' => $pay->isVoided(),

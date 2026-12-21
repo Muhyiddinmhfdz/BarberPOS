@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
-use App\Enums\MoneySource;
 use App\Enums\StockMovementType;
 use App\Models\Outlet;
 use App\Models\Purchase;
 use App\Models\PurchasePayment;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\FundSource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -105,11 +105,13 @@ class PurchaseService
     /**
      * Catat pembayaran ke supplier (boleh sebagian / cicilan, tidak boleh melebihi sisa).
      *
-     * @param  array{paid_on: string, amount: int, paid_from: string, notes?: string|null}  $data
+     * @param  array{paid_on: string, amount: int, paid_from: string, bank_account_id?: int|null, notes?: string|null}  $data
      */
     public function pay(Purchase $purchase, array $data, User $user): PurchasePayment
     {
-        return DB::transaction(function () use ($purchase, $data, $user) {
+        $source = FundSource::resolve($data); // kas laci wajib terbuka, rekening bank milik outlet
+
+        return DB::transaction(function () use ($purchase, $data, $user, $source) {
             $locked = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
             if ($locked->isVoided()) {
                 abort(409, 'Pembelian ini sudah dibatalkan.');
@@ -130,7 +132,7 @@ class PurchaseService
                 'purchase_id' => $locked->id,
                 'paid_on' => $data['paid_on'],
                 'amount' => $data['amount'],
-                'paid_from' => MoneySource::from($data['paid_from']),
+                ...$source,
                 'notes' => $data['notes'] ?? null,
                 'user_id' => $user->id,
             ])->save();

@@ -3,14 +3,14 @@ import { Highlight } from '../../components/datatable/cells';
 import MasterIndex from '../../components/datatable/MasterIndex';
 import MoneyInput from '../../components/crud/MoneyInput';
 import { DatePicker } from '../../components/DatePicker';
-import SourcePicker from '../../components/form/SourcePicker';
+import SourcePicker, { defaultSource } from '../../components/form/SourcePicker';
 import Icon from '../../components/Icon';
 import { Field, Input, Select, cx } from '../../components/ui';
 import { datePresets, shortDate } from '../../lib/date';
 import { formatRupiah } from '../../lib/format';
 
 export default function Index(props) {
-    const { categories, sources, today } = props;
+    const { categories, funding, today } = props;
 
     const form = {
         defaults: (e) => ({
@@ -18,7 +18,8 @@ export default function Index(props) {
             expense_category_id: e?.expense_category_id ?? '',
             amount: e?.amount ?? '',
             description: e?.description ?? '',
-            paid_from: e?.paid_from ?? 'cash_drawer',
+            ...(e ? { paid_from: e.paid_from, bank_account_id: e.bank_account_id } : defaultSource(funding)),
+            original_paid_from: e?.paid_from ?? null, // catatan lama dari kas laci tetap boleh diedit walau kas tutup
         }),
         fields: ({ data, setData, errors, firstInput }) => (
             <>
@@ -53,7 +54,17 @@ export default function Index(props) {
                     <MoneyInput value={data.amount} onChange={(v) => setData('amount', v)} placeholder="0" required />
                 </Field>
                 <div className="sm:col-span-2">
-                    <SourcePicker value={data.paid_from} onChange={(v) => setData('paid_from', v)} options={sources} error={errors.paid_from} />
+                    <SourcePicker
+                        value={data.paid_from}
+                        bankAccountId={data.bank_account_id}
+                        onChange={(paidFrom, bankId) => {
+                            setData('paid_from', paidFrom);
+                            setData('bank_account_id', bankId);
+                        }}
+                        funding={funding}
+                        errors={errors}
+                        lockedCash={data.original_paid_from === 'cash_drawer'}
+                    />
                 </div>
             </>
         ),
@@ -83,7 +94,11 @@ export default function Index(props) {
             filterControls={[
                 { type: 'daterange', from: 'from', to: 'to', label: 'Tanggal', presets: datePresets(today), max: today },
                 { name: 'category', label: 'Kategori', options: categories.map((c) => ({ value: c.id, label: c.name })) },
-                { name: 'source', label: 'Sumber', options: sources.map((s) => ({ value: s.value, label: s.value === 'cash_drawer' ? 'Kas laci' : 'Luar kas' })) },
+                {
+                    name: 'source',
+                    label: 'Sumber',
+                    options: funding.sources.map((s) => ({ value: s.value, label: { cash_drawer: 'Kas laci', bank: 'Transfer', owner: 'Uang owner' }[s.value] })),
+                },
             ]}
             emptyText={{ title: 'Belum ada pengeluaran', body: 'Catat biaya operasional agar laporan laba rugi akurat.' }}
             columns={[

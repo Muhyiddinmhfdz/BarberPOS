@@ -65,7 +65,7 @@ test('profit report is owner only and subtracts cogs, commission and expenses', 
     $category = ExpenseCategory::factory()->create(['outlet_id' => $this->outlet->id, 'name' => 'Listrik']);
     actingInOutlet($this->owner, $this->outlet)->postJson(route('expenses.store'), [
         'spent_on' => now(config('pos.timezone'))->toDateString(), 'expense_category_id' => $category->id,
-        'amount' => 10000, 'description' => 'Token', 'paid_from' => 'other',
+        'amount' => 10000, 'description' => 'Token', 'paid_from' => 'owner',
     ])->assertCreated();
 
     actingInOutlet($this->admin, $this->outlet)->get(route('reports.index', ['tab' => 'profit']))->assertForbidden();

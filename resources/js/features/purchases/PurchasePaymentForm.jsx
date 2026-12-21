@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import MoneyInput from '../../components/crud/MoneyInput';
 import { DatePicker } from '../../components/DatePicker';
-import SourcePicker from '../../components/form/SourcePicker';
+import SourcePicker, { defaultSource } from '../../components/form/SourcePicker';
 import { toast } from '../../components/Toast';
 import { Button, Field, Textarea, cx } from '../../components/ui';
 import { formatRupiah } from '../../lib/format';
@@ -12,8 +12,13 @@ import { cleanText } from '../../lib/sanitize';
  * Catat pembayaran ke supplier untuk satu pembelian (lunas atau cicilan).
  * Dikirim via fetch JSON; catatan dibersihkan; try/catch; batas sisa tagihan dicek lagi di server.
  */
-export default function PurchasePaymentForm({ purchase, sources, today, onCancel, onDone }) {
-    const [data, setData] = useState({ amount: purchase.remaining, paid_on: today < purchase.purchased_on ? purchase.purchased_on : today, paid_from: 'other', notes: '' });
+export default function PurchasePaymentForm({ purchase, funding, today, onCancel, onDone }) {
+    const [data, setData] = useState({
+        amount: purchase.remaining,
+        paid_on: today < purchase.purchased_on ? purchase.purchased_on : today,
+        ...defaultSource(funding, 'bank'),
+        notes: '',
+    });
     const [errors, setErrors] = useState({});
     const [failure, setFailure] = useState(null);
     const [processing, setProcessing] = useState(false);
@@ -31,6 +36,7 @@ export default function PurchasePaymentForm({ purchase, sources, today, onCancel
         if (processing) return;
         if (amount < 1) return setErrors({ amount: 'Isi jumlah bayar.' });
         if (over) return setErrors({ amount: `Melebihi sisa tagihan (${formatRupiah(purchase.remaining)}).` });
+        if (data.paid_from === 'bank' && !data.bank_account_id) return setErrors({ bank_account_id: 'Pilih rekening bank yang dipakai transfer.' });
 
         setProcessing(true);
         setErrors({});
@@ -40,6 +46,7 @@ export default function PurchasePaymentForm({ purchase, sources, today, onCancel
                 amount,
                 paid_on: data.paid_on,
                 paid_from: data.paid_from,
+                bank_account_id: data.paid_from === 'bank' ? data.bank_account_id : null,
                 notes: cleanText(data.notes) || null,
             });
             toast.success(res.message);
@@ -90,7 +97,16 @@ export default function PurchasePaymentForm({ purchase, sources, today, onCancel
                 </Field>
             </div>
 
-            <SourcePicker value={data.paid_from} onChange={(v) => set('paid_from', v)} options={sources} error={errors.paid_from} />
+            <SourcePicker
+                value={data.paid_from}
+                bankAccountId={data.bank_account_id}
+                onChange={(paidFrom, bankId) => {
+                    set('paid_from', paidFrom);
+                    set('bank_account_id', bankId);
+                }}
+                funding={funding}
+                errors={errors}
+            />
 
             <Field label="Catatan" error={errors.notes}>
                 <Textarea rows={2} value={data.notes} onChange={(e) => set('notes', e.target.value)} maxLength={500} placeholder="Opsional, mis. transfer BCA / nomor bukti" />
