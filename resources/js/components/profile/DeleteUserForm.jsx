@@ -1,56 +1,75 @@
-import { useForm } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import Modal from '../Modal';
-import { Button, Field, Input } from '../ui';
+import { Button, Field } from '../ui';
+import { request } from '../../lib/http';
+import { SectionHeader } from './SectionHeader';
+import { PasswordInput } from './UpdatePasswordForm';
 
-export default function DeleteUserForm() {
+/** Hapus akun (konfirmasi password di modal). Diblokir server jika satu-satunya owner / sudah punya transaksi. */
+export default function DeleteUserForm({ deleteBlock = null }) {
     const [confirming, setConfirming] = useState(false);
-    const passwordInput = useRef();
-
-    const { data, setData, delete: destroy, processing, reset, errors, clearErrors } = useForm({ password: '' });
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState(null);
+    const [processing, setProcessing] = useState(false);
 
     const close = () => {
+        if (processing) return;
         setConfirming(false);
-        clearErrors();
-        reset();
+        setPassword('');
+        setError(null);
     };
 
-    const submit = (e) => {
+    const submit = async (e) => {
         e.preventDefault();
-        destroy(route('profile.destroy'), {
-            preserveScroll: true,
-            onSuccess: () => close(),
-            onError: () => passwordInput.current?.focus(),
-            onFinish: () => reset(),
-        });
+        if (processing) return;
+        setProcessing(true);
+        setError(null);
+        try {
+            const res = await request(route('profile.destroy'), { method: 'DELETE', body: { password } });
+            window.location.href = res?.redirect ?? '/';
+        } catch (err) {
+            setError(err.errors?.password ?? err.message);
+            setPassword('');
+        } finally {
+            setProcessing(false);
+        }
     };
 
     return (
-        <section>
-            <h2 className="text-base font-semibold text-slate-900">Hapus akun</h2>
-            <p className="mt-1 text-sm text-slate-500">
-                Setelah akun dihapus, semua akses outlet Anda hilang permanen. Owner tunggal sebuah outlet tidak dapat menghapus akunnya.
-            </p>
+        <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-red-200">
+            <SectionHeader icon="trash" tone="red" title="Hapus akun" description="Akun dan semua akses outlet Anda hilang permanen." />
 
-            <Button variant="danger" className="mt-4" onClick={() => setConfirming(true)}>
-                Hapus akun
-            </Button>
+            {deleteBlock ? (
+                <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600 ring-1 ring-slate-200">{deleteBlock}</div>
+            ) : (
+                <div className="mt-4 flex justify-end">
+                    <Button variant="danger" onClick={() => setConfirming(true)}>
+                        Hapus akun saya
+                    </Button>
+                </div>
+            )}
 
-            <Modal show={confirming} onClose={close}>
+            <Modal show={confirming} onClose={close} maxWidth="max-w-md">
                 <form onSubmit={submit} className="p-6">
                     <h3 className="text-lg font-semibold text-slate-900">Yakin ingin menghapus akun?</h3>
-                    <p className="mt-1 text-sm text-slate-500">Masukkan password untuk konfirmasi.</p>
+                    <p className="mt-1 text-sm text-slate-500">Tindakan ini tidak bisa dibatalkan. Masukkan password untuk konfirmasi.</p>
 
-                    <Field error={errors.password} className="mt-4">
-                        <Input ref={passwordInput} type="password" value={data.password} onChange={(e) => setData('password', e.target.value)} placeholder="Password" autoFocus />
+                    <Field error={error} className="mt-4">
+                        <PasswordInput
+                            value={password}
+                            onChange={(e) => (setPassword(e.target.value), setError(null))}
+                            placeholder="Password"
+                            autoComplete="current-password"
+                            autoFocus
+                        />
                     </Field>
 
                     <div className="mt-6 flex justify-end gap-3">
                         <Button variant="secondary" onClick={close}>
                             Batal
                         </Button>
-                        <Button type="submit" variant="danger" disabled={processing}>
-                            Hapus akun
+                        <Button type="submit" variant="danger" disabled={processing || !password}>
+                            {processing ? 'Menghapus...' : 'Hapus akun'}
                         </Button>
                     </div>
                 </form>
