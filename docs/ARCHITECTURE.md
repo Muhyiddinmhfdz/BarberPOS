@@ -169,6 +169,15 @@ Form tambah/edit memakai modal (`components/datatable/FormModal.jsx`; di luar ta
   `navigator.bluetooth.getDevices()` jika browser mendukung; jika tidak, kasir klik Hubungkan sekali per sesi.
 - Struk otomatis dicetak saat `ReceiptModal` muncul setelah pembayaran berhasil.
 
+## Filter tanggal: selalu datepicker
+
+Semua filter tanggal memakai `components/DatePicker.jsx` (tanpa library, bahasa Indonesia, Senin di kiri),
+bukan `<input type="date">` bawaan browser:
+- `DateRangePicker` (rentang + pilihan cepat `datePresets(today)` dari `lib/date.js`). Di DataTable:
+  `filterControls: [{ type: 'daterange', from: 'from', to: 'to', label: 'Tanggal', presets, max: today }]`.
+- `DatePicker` (satu tanggal). Di DataTable: `{ name, label, type: 'date', max, today }`.
+- `today` dikirim server (zona `pos.timezone`); popover dirender ke `<body>` agar tidak terpotong tabel.
+
 ## Riwayat transaksi & void
 
 - `TransactionHistoryController`: `index` (DataTable server-side + statistik), `show` (JSON struk dari

@@ -4,33 +4,17 @@ import DataTable from '../../components/datatable/DataTable';
 import StatCards from '../../components/datatable/StatCards';
 import { Highlight } from '../../components/datatable/cells';
 import Icon from '../../components/Icon';
-import { cx } from '../../components/ui';
 import TransactionDetailModal, { StatusBadge } from '../../features/transactions/TransactionDetailModal';
+import { cx } from '../../components/ui';
+import { datePresets } from '../../lib/date';
 import { formatDateTime, formatRupiah } from '../../lib/format';
 import AppLayout from '../../layouts/AppLayout';
-
-/** "2026-12-21" ± n hari, tanpa geser zona waktu. */
-const shift = (ymd, days) => {
-    const [y, m, d] = ymd.split('-').map(Number);
-    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-};
-
-function periods(today) {
-    return [
-        { label: 'Hari ini', from: today, to: today },
-        { label: 'Kemarin', from: shift(today, -1), to: shift(today, -1) },
-        { label: '7 hari', from: shift(today, -6), to: today },
-        { label: 'Bulan ini', from: `${today.slice(0, 8)}01`, to: today },
-        { label: 'Semua waktu', from: null, to: null },
-    ];
-}
 
 export default function Index({ items, filters, perPageOptions, stats, voidedCount, options, today, canVoid, ownerVoidOnly }) {
     const [detail, setDetail] = useState(null);
 
     const filterControls = [
-        { name: 'from', label: 'Dari', type: 'date', max: today },
-        { name: 'to', label: 'Sampai', type: 'date', max: today },
+        { type: 'daterange', from: 'from', to: 'to', label: 'Tanggal', presets: datePresets(today), max: today },
         { name: 'barber', label: 'Kapster', options: options.barbers },
         { name: 'method', label: 'Metode', options: options.methods },
         ...(options.cashiers.length > 1 ? [{ name: 'cashier', label: 'Kasir', options: options.cashiers }] : []),
@@ -82,27 +66,6 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                     ],
                 }}
                 filterControls={filterControls}
-                toolbar={({ visit, filters: f }) => (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="mr-1 text-xs font-medium text-slate-500">Periode:</span>
-                        {periods(today).map((p) => {
-                            const active = (f.from ?? null) === p.from && (f.to ?? null) === p.to;
-                            return (
-                                <button
-                                    key={p.label}
-                                    type="button"
-                                    onClick={() => visit({ from: p.from, to: p.to })}
-                                    className={cx(
-                                        'rounded-full px-3 py-1 text-xs font-semibold transition',
-                                        active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                                    )}
-                                >
-                                    {p.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                )}
                 emptyText={{ title: 'Belum ada transaksi', body: 'Transaksi dari layar POS akan muncul di sini.' }}
                 onRowClick={(t) => setDetail(t.id)}
                 rowClassName={(t) => t.voided && 'bg-red-50/30 text-slate-500'}

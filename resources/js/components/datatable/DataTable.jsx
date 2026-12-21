@@ -1,9 +1,11 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { DatePicker, DateRangePicker } from '../DatePicker';
 import Icon from '../Icon';
 import Modal from '../Modal';
 import { Button, cx } from '../ui';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDateTime } from '../../lib/format';
+import { rangeLabel, shortDate } from '../../lib/date';
 import { http } from '../../lib/http';
 import { toast } from '../Toast';
 import { TABLE_PROPS } from './FormModal';
@@ -16,7 +18,10 @@ import { TABLE_PROPS } from './FormModal';
  *
  * columns: [{ key, label, sortable?, align?, className?, hideOnMobile?, render(item, ctx) }]
  *   - kolom pertama dipakai sebagai judul kartu di tampilan HP.
- * filterControls: [{ name, label, options: [{ value, label }] }] atau [{ name, label, type: 'date' }]
+ * filterControls (semua filter tanggal memakai datepicker):
+ *   - [{ name, label, options: [{ value, label }] }]                 dropdown
+ *   - [{ name, label, type: 'date', min?, max?, today? }]               satu tanggal
+ *   - [{ type: 'daterange', from, to, label, presets?, min?, max? }]  rentang; from/to = nama parameter
  * tabs: { name, options: [{ value, label, count?, icon? }] } (default: Semua data / Terhapus)
  * renderActions(item, ctx): ganti tombol edit/hapus bawaan; onRowClick(item): baris bisa diklik.
  * toolbar({ visit, filters }): elemen tambahan di bawah kolom cari (mis. tombol periode).
@@ -51,6 +56,8 @@ export default function DataTable({
             { value: true, label: 'Terhapus', count: trashedCount, icon: 'trash' },
         ],
     };
+    /** Nama parameter URL yang dipakai tiap filter (rentang tanggal memakai dua). */
+    const filterNames = filterControls.flatMap((f) => (f.type === 'daterange' ? [f.from, f.to] : [f.name]));
     const [search, setSearch] = useState(filters.search ?? '');
     const [loading, setLoading] = useState(false);
     const [confirm, setConfirm] = useState(null); // item yang akan dihapus
@@ -63,7 +70,7 @@ export default function DataTable({
         const params = {};
         if (next.search) params.search = next.search;
         if (tabs ? next[tabs.name] : next.trashed) params[tabConfig.name] = tabs ? next[tabs.name] : 1;
-        filterControls.forEach((f) => next[f.name] && (params[f.name] = next[f.name]));
+        filterNames.forEach((name) => next[name] && (params[name] = next[name]));
         const [baseSort, baseDirection] = next.trashed ? ['deleted_at', 'desc'] : [defaultSort, defaultDirection];
         if (next.sort && !(next.sort === baseSort && next.direction === baseDirection)) {
             params.sort = next.sort;
@@ -145,14 +152,20 @@ export default function DataTable({
     const activeFilters = [
         filters.search && { label: `Cari: "${filters.search}"`, clear: () => (setSearch(''), visit({ search: '' })) },
         ...filterControls.map((f) => {
-            const option = f.type === 'date' ? filters[f.name] && { label: formatDate(filters[f.name]) } : f.options.find((o) => o.value === filters[f.name]);
+            if (f.type === 'daterange') {
+                const [from, to] = [filters[f.from] ?? null, filters[f.to] ?? null];
+                if (!from && !to) return null;
+                const preset = f.presets?.find((p) => p.from === from && p.to === to);
+                return { label: `${f.label}: ${preset ? preset.label : rangeLabel(from, to)}`, clear: () => visit({ [f.from]: null, [f.to]: null }) };
+            }
+            const option = f.type === 'date' ? filters[f.name] && { label: shortDate(filters[f.name]) } : f.options.find((o) => o.value === filters[f.name]);
             return option && { label: `${f.label}: ${option.label}`, clear: () => visit({ [f.name]: null }) };
         }),
     ].filter(Boolean);
 
     const resetAll = () => {
         setSearch('');
-        visit({ search: '', ...Object.fromEntries(filterControls.map((f) => [f.name, null])) });
+        visit({ search: '', ...Object.fromEntries(filterNames.map((name) => [name, null])) });
     };
 
     const colSpan = columns.length + (filters.trashed ? 2 : 1);
@@ -213,24 +226,27 @@ export default function DataTable({
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                             {filterControls.map((f) =>
-                                f.type === 'date' ? (
-                                    <label
+                                f.type === 'daterange' ? (
+                                    <DateRangePicker
+                                        key={f.from}
+                                        label={f.label}
+                                        from={filters[f.from] ?? null}
+                                        to={filters[f.to] ?? null}
+                                        presets={f.presets}
+                                        min={f.min}
+                                        max={f.max}
+                                        onChange={(r) => visit({ [f.from]: r.from, [f.to]: r.to })}
+                                    />
+                                ) : f.type === 'date' ? (
+                                    <DatePicker
                                         key={f.name}
-                                        className={cx(
-                                            'flex items-center gap-2 rounded-lg border py-1 pl-3 pr-1 text-sm shadow-sm',
-                                            filters[f.name] ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-slate-300 text-slate-500',
-                                        )}
-                                    >
-                                        {f.label}
-                                        <input
-                                            type="date"
-                                            value={filters[f.name] ?? ''}
-                                            max={f.max}
-                                            onChange={(e) => visit({ [f.name]: e.target.value || null })}
-                                            className="border-0 bg-transparent p-1 text-sm text-slate-900 focus:ring-0"
-                                            aria-label={f.label}
-                                        />
-                                    </label>
+                                        label={f.label}
+                                        value={filters[f.name] ?? null}
+                                        min={f.min}
+                                        max={f.max}
+                                        today={f.today}
+                                        onChange={(v) => visit({ [f.name]: v })}
+                                    />
                                 ) : (
                                     <select
                                         key={f.name}

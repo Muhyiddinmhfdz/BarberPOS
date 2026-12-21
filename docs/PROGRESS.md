@@ -189,7 +189,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Nomor struk unik per outlet (per perangkat menyusul bersama mode offline)
 - [x] Cetak struk (printer Bluetooth otomatis / dialog print browser)
 - [ ] Struk digital (kirim WhatsApp)
-- [x] **Riwayat transaksi** (menu Transaksi): tabel server-side, cari nomor struk / pelanggan, tab Semua / Selesai / Batal, filter tanggal, periode cepat (Hari ini, Kemarin, 7 hari, Bulan ini), kapster, metode bayar, kasir
+- [x] **Riwayat transaksi** (menu Transaksi): tabel server-side, cari nomor struk / pelanggan, tab Semua / Selesai / Batal, filter tanggal dengan **datepicker rentang** + pilihan cepat (Hari ini, Kemarin, 7/30 hari terakhir, Bulan ini, Bulan lalu), kapster, metode bayar, kasir
 - [x] Ringkasan di atas tabel: jumlah transaksi, omzet, rata-rata, jumlah batal (ikut filter)
 - [x] Detail transaksi (modal struk) + **cetak ulang** (Bluetooth / browser, ditandai "CETAK ULANG")
 - [x] **Void (pembatalan)** dengan alasan wajib: hanya Owner & Admin; Admin hanya transaksi hari ini, Owner kapan saja. Transaksi tidak dihapus, ditandai Batal (waktu, oleh siapa, alasan) dan tidak dihitung di omzet
