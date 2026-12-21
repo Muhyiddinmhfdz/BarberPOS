@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Icon from '../../../components/Icon';
 import { cx } from '../../../components/ui';
 import { formatRupiah } from '../../../lib/format';
+import BarberPicker from './BarberPicker';
 import CartLine from './CartLine';
 import CustomerPicker from './CustomerPicker';
 import DiscountInput from './DiscountInput';
@@ -42,27 +43,12 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
 
             <div className="space-y-2 border-b border-slate-100 p-3">
                 <CustomerPicker url={customersUrl} customer={cart.customer} onChange={(customer) => dispatch({ type: 'set', changes: { customer } })} />
-                <div className="relative">
-                    <Icon name="scissors" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <select
-                        value={cart.barber_id ?? ''}
-                        onChange={(e) => dispatch({ type: 'set', changes: { barber_id: e.target.value ? Number(e.target.value) : '' } })}
-                        className={cx(
-                            'w-full rounded-lg border-slate-200 pl-9 text-sm focus:border-amber-500 focus:ring-amber-500',
-                            !cart.barber_id && 'text-slate-400',
-                            barberError && 'border-red-400',
-                        )}
-                        aria-label="Barber"
-                    >
-                        <option value="">Barber (opsional)</option>
-                        {barbers.map((b) => (
-                            <option key={b.id} value={b.id} className="text-slate-900">
-                                {b.name}
-                            </option>
-                        ))}
-                    </select>
-                    {barberError && <p className="mt-1 text-xs text-red-600">{barberError}</p>}
-                </div>
+                <BarberPicker
+                    barbers={barbers}
+                    value={cart.barber_id || ''}
+                    error={barberError}
+                    onChange={(barber_id) => dispatch({ type: 'set', changes: { barber_id } })}
+                />
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
