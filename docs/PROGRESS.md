@@ -109,8 +109,9 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 ### 6b. Layar POS & transaksi
 - [x] Katalog layanan & produk aktif: tab Semua/Layanan/Produk, cari (tekan "/", Enter = tambah hasil pertama), badge jumlah di keranjang
 - [x] Keranjang: ubah jumlah, hapus, kosongkan; tersimpan di perangkat (tidak hilang saat refresh)
-- [x] Pilih kapster (opsional) lewat modal (kartu kapster, cari jika banyak) di bawah kolom pelanggan, berlaku untuk semua layanan di keranjang (produk tanpa kapster)
-- [x] Pelanggan (opsional): cari nama / nomor HP
+- [x] Pilih kapster (opsional) lewat modal (kartu kapster, cari jika banyak) **di modal Bayar**, berlaku untuk semua layanan (produk tanpa kapster); hanya muncul jika ada layanan
+- [x] Pelanggan (opsional) dipilih **di modal Bayar**: cari nama / nomor HP
+- [x] Keranjang hanya berisi item & jumlah; pelanggan, kapster, diskon dan pembayaran diisi di modal Bayar
 - [x] Tambah pelanggan baru dari POS lewat modal (tombol + / dari hasil cari, nama atau nomor HP terisi otomatis), langsung terpilih di keranjang
 - [x] Master **Diskon** (nama, Rp atau %, berlaku per item / per transaksi, aktif/nonaktif); kasir tidak bisa mengetik diskon bebas
 - [x] Diskon dipilih di **modal Bayar**: modal menampilkan daftar layanan & produk yang dipesan, tiap item bisa diberi diskon item, plus satu diskon transaksi, dipilih lewat modal (kartu diskon + besar potongannya); nominal bayar ikut menyesuaikan

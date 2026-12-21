@@ -4,6 +4,8 @@ import Modal from '../../../components/Modal';
 import { cx } from '../../../components/ui';
 import { formatNumber, formatRupiah } from '../../../lib/format';
 import { TYPE_STYLES } from '../../../lib/paymentTypes';
+import BarberPicker from './BarberPicker';
+import CustomerPicker from './CustomerPicker';
 import DiscountPicker from './DiscountPicker';
 
 const MAX_SPLIT = 5;
@@ -22,7 +24,28 @@ function cashSuggestions(amount) {
  * Kanan: pembayaran, bisa satu metode atau split (mis. sebagian tunai, sisanya QRIS).
  * Kembalian hanya dari tunai: total non-tunai tidak boleh melebihi total belanja.
  */
-export default function PaymentModal({ show, totals, discounts, selected, onDiscounts, methods, notes, onNotes, onClose, onSubmit, processing, error, errors }) {
+export default function PaymentModal({
+    show,
+    totals,
+    discounts,
+    selected,
+    onDiscounts,
+    customer,
+    onCustomer,
+    barbers,
+    barberId,
+    onBarber,
+    customersUrl,
+    canCreateCustomer,
+    methods,
+    notes,
+    onNotes,
+    onClose,
+    onSubmit,
+    processing,
+    error,
+    errors,
+}) {
     const total = totals.total;
     const [rows, setRows] = useState([]);
     const firstAmount = useRef(null);
@@ -99,7 +122,29 @@ export default function PaymentModal({ show, totals, discounts, selected, onDisc
                 </div>
 
                 <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[1fr_1fr] lg:overflow-hidden">
-                    <OrderSummary totals={totals} discounts={discounts} selected={selected} onChange={onDiscounts} errors={errors} disabled={processing} />
+                    <OrderSummary
+                        totals={totals}
+                        discounts={discounts}
+                        selected={selected}
+                        onChange={onDiscounts}
+                        errors={errors}
+                        disabled={processing}
+                        header={
+                            <div className="space-y-2 border-b border-slate-200 px-5 py-4">
+                                <h3 className="text-sm font-semibold text-slate-700">Pelanggan & Kapster</h3>
+                                <CustomerPicker url={customersUrl} canCreate={canCreateCustomer} customer={customer} onChange={onCustomer} disabled={processing} />
+                                {errors.customer_id && <p className="text-xs text-red-600">{errors.customer_id}</p>}
+                                {totals.lines.some((l) => l.type === 'service') && (
+                                    <BarberPicker
+                                        barbers={barbers}
+                                        value={barberId || ''}
+                                        onChange={onBarber}
+                                        error={Object.entries(errors).find(([k]) => k.endsWith('.barber_id'))?.[1]}
+                                    />
+                                )}
+                            </div>
+                        }
+                    />
 
                     <div className="space-y-3 px-5 py-4 lg:min-h-0 lg:overflow-y-auto">
                         <h3 className="text-sm font-semibold text-slate-700">Pembayaran</h3>
@@ -275,13 +320,14 @@ export default function PaymentModal({ show, totals, discounts, selected, onDisc
 }
 
 /** Daftar pesanan dan pilihan diskon dari master diskon. */
-function OrderSummary({ totals, discounts, selected, onChange, errors, disabled }) {
+function OrderSummary({ totals, discounts, selected, onChange, errors, disabled, header }) {
     const itemOptions = discounts.filter((d) => d.scope === 'item');
     const trxOptions = discounts.filter((d) => d.scope === 'transaction');
     const setItem = (key, id) => onChange({ ...selected, items: { ...selected.items, [key]: id ? Number(id) : '' } });
 
     return (
         <section className="flex flex-col border-b border-slate-100 bg-slate-50/60 lg:min-h-0 lg:border-b-0 lg:border-r">
+            {header}
             <div className="flex items-center justify-between px-5 pb-2 pt-4">
                 <h3 className="text-sm font-semibold text-slate-700">Pesanan ({totals.count} item)</h3>
                 {discounts.length === 0 && <span className="text-xs text-slate-400">Belum ada master diskon aktif</span>}

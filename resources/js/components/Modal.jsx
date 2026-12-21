@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 // Modal yang sedang terbuka, urut dari bawah ke atas. Esc hanya menutup modal paling atas
 // (mis. modal pilih diskon di atas modal Bayar).
@@ -23,10 +24,13 @@ export default function Modal({ show, onClose, children, maxWidth = 'max-w-lg' }
 
     if (!show) return null;
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+    // Dirender langsung di <body>: modal di dalam modal (mis. tambah pelanggan di modal Bayar)
+    // tidak menjadi <form> di dalam <form>, dan submit-nya tidak ikut memicu form di luarnya.
+    return createPortal(
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center" onSubmit={(e) => e.stopPropagation()}>
             <div className="absolute inset-0 bg-slate-900/60" onClick={onClose} />
             <div className={`relative w-full ${maxWidth} rounded-xl bg-white shadow-xl`}>{children}</div>
-        </div>
+        </div>,
+        document.body,
     );
 }

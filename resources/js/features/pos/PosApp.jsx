@@ -87,11 +87,11 @@ function Register({ data, config, online, reload, reloading }) {
             if (e.status === 409 && e.payload?.redirect) return (window.location.href = e.payload.redirect);
 
             const firstError = Object.values(e.errors ?? {})[0];
-            // Diskon salah ditampilkan di modal; masalah item/kapster/pelanggan diperbaiki di keranjang.
-            const itemProblem = Object.keys(e.errors ?? {}).some((k) => (k.startsWith('items') && !k.endsWith('.discount_id')) || k === 'customer_id');
+            // Pelanggan, kapster & diskon diperbaiki di modal; masalah item (nonaktif, jumlah) di keranjang.
+            const itemProblem = Object.keys(e.errors ?? {}).some((k) => k.startsWith('items') && !k.endsWith('.discount_id') && !k.endsWith('.barber_id'));
             setCheckout((c) => ({ ...c, processing: false, error: firstError ?? e.message, errors: e.errors ?? {} }));
 
-            // Masalah di keranjang (item nonaktif, kapster, dll): tutup dialog supaya kasir bisa memperbaiki.
+            // Masalah di keranjang (item nonaktif, dll): tutup dialog supaya kasir bisa memperbaiki.
             if (itemProblem) {
                 setPaying(false);
                 toast.error(firstError);
@@ -111,17 +111,7 @@ function Register({ data, config, online, reload, reloading }) {
 
             <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 lg:flex-row lg:overflow-hidden">
                 <CatalogPanel catalog={data.catalog} cartLines={cart.lines} onAdd={(item, kind) => dispatch({ type: 'add', item, kind })} links={config.links} />
-                <CartPanel
-                    cart={cart}
-                    totals={totals}
-                    dispatch={dispatch}
-                    barbers={data.catalog.barbers}
-                    customersUrl={config.customersUrl}
-                    canCreateCustomer={config.canCreateCustomer}
-                    online={online}
-                    errors={paying ? {} : checkout.errors}
-                    onPay={openPayment}
-                />
+                <CartPanel cart={cart} totals={totals} dispatch={dispatch} online={online} errors={paying ? {} : checkout.errors} onPay={openPayment} />
             </main>
 
             <PaymentModal
@@ -130,6 +120,13 @@ function Register({ data, config, online, reload, reloading }) {
                 discounts={data.catalog.discounts ?? []}
                 selected={discounts}
                 onDiscounts={setDiscounts}
+                customer={cart.customer}
+                onCustomer={(customer) => dispatch({ type: 'set', changes: { customer } })}
+                barbers={data.catalog.barbers}
+                barberId={cart.barber_id}
+                onBarber={(barber_id) => dispatch({ type: 'set', changes: { barber_id } })}
+                customersUrl={config.customersUrl}
+                canCreateCustomer={config.canCreateCustomer}
                 methods={data.catalog.payment_methods}
                 notes={cart.notes}
                 onNotes={(notes) => dispatch({ type: 'set', changes: { notes } })}

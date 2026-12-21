@@ -1,18 +1,15 @@
 import Icon from '../../../components/Icon';
 import { cx } from '../../../components/ui';
 import { formatRupiah } from '../../../lib/format';
-import BarberPicker from './BarberPicker';
 import CartLine from './CartLine';
-import CustomerPicker from './CustomerPicker';
 
-/** Keranjang: pelanggan, kapster, item, total, tombol Bayar & Sync. Diskon dipilih di modal Bayar. */
-export default function CartPanel({ cart, totals, dispatch, barbers, customersUrl, canCreateCustomer, online, errors, onPay }) {
+/** Keranjang: item, total, tombol Bayar & Sync. Pelanggan, kapster & diskon dipilih di modal Bayar. */
+export default function CartPanel({ cart, totals, dispatch, online, errors, onPay }) {
     const empty = cart.lines.length === 0;
     const pendingSync = 0; // nanti: jumlah transaksi offline yang menunggu dikirim
 
-    // Error barber dari server ditampilkan di pilihan barber, bukan di baris item.
-    const barberError = Object.entries(errors).find(([k]) => k.endsWith('.barber_id'))?.[1];
-    const lineError = (i) => Object.entries(errors).find(([k]) => k.startsWith(`items.${i}.`) && !k.endsWith('.barber_id'))?.[1];
+    // Error kapster & diskon tampil di modal Bayar; di sini hanya masalah item (nonaktif, jumlah).
+    const lineError = (i) => Object.entries(errors).find(([k]) => k.startsWith(`items.${i}.`) && !k.endsWith('.barber_id') && !k.endsWith('.discount_id'))?.[1];
     const blocked = empty || !online;
 
     return (
@@ -31,16 +28,6 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
                         Kosongkan
                     </button>
                 )}
-            </div>
-
-            <div className="space-y-2 border-b border-slate-100 p-3">
-                <CustomerPicker
-                    url={customersUrl}
-                    canCreate={canCreateCustomer}
-                    customer={cart.customer}
-                    onChange={(customer) => dispatch({ type: 'set', changes: { customer } })}
-                />
-                <BarberPicker barbers={barbers} value={cart.barber_id || ''} error={barberError} onChange={(barber_id) => dispatch({ type: 'set', changes: { barber_id } })} />
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -63,7 +50,7 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
                 <div className="flex items-end justify-between">
                     <span>
                         <span className="block font-semibold text-slate-700">Total</span>
-                        {!empty && <span className="text-xs text-slate-400">Diskon dipilih saat bayar</span>}
+                        {!empty && <span className="text-xs text-slate-400">Pelanggan, kapster &amp; diskon diisi saat bayar</span>}
                     </span>
                     <span className="text-2xl font-bold tabular-nums text-slate-900">{formatRupiah(totals.total)}</span>
                 </div>
