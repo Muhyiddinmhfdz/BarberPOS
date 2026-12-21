@@ -102,7 +102,7 @@ export default function ReceiptModal({ receipt, onClose, printer }) {
 }
 
 /** Isi struk; elemen #receipt-print juga dipakai saat mencetak (lihat app.css @media print). */
-function Receipt({ receipt: r }) {
+export function Receipt({ receipt: r }) {
     return (
         <div id="receipt-print" className="mx-auto max-w-xs bg-white p-4 font-mono text-xs leading-relaxed text-slate-800 shadow-sm ring-1 ring-slate-200">
             <div className="text-center">
@@ -110,6 +110,7 @@ function Receipt({ receipt: r }) {
                 {r.outlet.address && <p>{r.outlet.address}</p>}
                 {r.outlet.phone && <p>Telp. {r.outlet.phone}</p>}
             </div>
+            {r.voided && <p className="mt-2 border-2 border-red-500 py-0.5 text-center text-sm font-bold tracking-widest text-red-600">*** BATAL ***</p>}
             <Divider />
             <Line left="No" right={r.number} />
             <Line left="Waktu" right={r.paid_at_local} />

@@ -8,6 +8,7 @@ use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OutletSelectionController;
 use App\Http\Controllers\Pos;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TransactionHistoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'))->name('home');
@@ -67,6 +68,13 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
             }
         });
     }
+
+    // Riwayat transaksi: semua role yang punya akses Transaksi; void khusus owner/admin.
+    Route::middleware('can:transactions')->controller(TransactionHistoryController::class)->group(function () {
+        Route::get('transactions', 'index')->name('transactions.index');
+        Route::get('transactions/{transaction}', 'show')->name('transactions.show');
+        Route::post('transactions/{transaction}/void', 'void')->name('transactions.void')->middleware('can:transactions.void');
+    });
 
     // Placeholder modul POS yang belum dibuat, dilindungi Gate sesuai role outlet aktif.
     foreach (collect(config('pos.modules'))->whereNull('route') as $key => $module) {

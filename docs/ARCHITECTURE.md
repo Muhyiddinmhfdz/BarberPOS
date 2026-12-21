@@ -169,12 +169,24 @@ Form tambah/edit memakai modal (`components/datatable/FormModal.jsx`; di luar ta
   `navigator.bluetooth.getDevices()` jika browser mendukung; jika tidak, kasir klik Hubungkan sekali per sesi.
 - Struk otomatis dicetak saat `ReceiptModal` muncul setelah pembayaran berhasil.
 
+## Riwayat transaksi & void
+
+- `TransactionHistoryController`: `index` (DataTable server-side + statistik), `show` (JSON struk dari
+  `App\Support\Receipt::from()`, dipakai juga oleh POS) dan `void`.
+- Void tidak menghapus: kolom `voided_at`, `voided_by`, `void_reason` diisi dalam `DB::transaction` +
+  `lockForUpdate` (void dobel -> 409). Statistik/omzet selalu `whereNull('voided_at')`.
+- Aturan: ability `transactions.void` (Owner & Admin). Admin hanya transaksi hari ini (zona `pos.timezone`),
+  Owner kapan saja. Aturan ada di `voidBlock()`; ubah di sana bila kebijakan berubah.
+- Frontend: `pages/Transactions/Index.jsx` + `features/transactions/TransactionDetailModal.jsx`
+  (cetak ulang & form void dengan alasan cepat).
+
 ## Matriks hak akses
 
 | Ability | Owner | Admin | Cashier |
 |---|:-:|:-:|:-:|
 | pos, transactions, customers | ✓ | ✓ | ✓ |
 | customers.delete (hapus & pulihkan pelanggan) | ✓ | ✓ | – |
+| transactions.void (batalkan transaksi; admin hanya hari ini) | ✓ | ✓ | – |
 | barbers, services, products, discounts, bank-accounts, payment-methods, stocks, expenses, reports | ✓ | ✓ | – |
 | reports.sensitive, settings, manage.outlets, manage.users | ✓ | – | – |
 

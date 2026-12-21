@@ -19,7 +19,8 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | Layar POS (katalog, keranjang, diskon, bayar split, struk) | ✅ |
 | Data master (Layanan, Produk, Kapster, Pelanggan, Diskon, Metode Bayar, Rekening Bank) | ✅ |
 | Simpan transaksi & struk | ✅ |
-| Riwayat transaksi, void/refund, komisi | ⬜ |
+| Riwayat transaksi & void | ✅ |
+| Refund, komisi | ⬜ |
 | Mode offline + Sync | ⬜ |
 | Stok, Pengeluaran, Laporan, Setting | ⬜ |
 | PWA (install di HP/tablet) | ⬜ |
@@ -150,7 +151,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (Tunai, QRIS, Transfer BCA, Transfer Mandiri), 8 layanan (termasuk 5 jenis potong rambut: Potong Rambut, Potong Anak, Skin Fade, Undercut, Pompadour), 4 produk, 3 kapster, 2 pelanggan.
 
 ### 9. Pengujian & dokumentasi
-- [x] 199 test otomatis, semua lulus
+- [x] 205 test otomatis, semua lulus
 - [x] Diuji di Chrome (desktop & tampilan HP), tanpa error
 - [x] Dokumentasi arsitektur: [docs/ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -188,8 +189,11 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Nomor struk unik per outlet (per perangkat menyusul bersama mode offline)
 - [x] Cetak struk (printer Bluetooth otomatis / dialog print browser)
 - [ ] Struk digital (kirim WhatsApp)
-- [ ] Void / refund dengan alasan
-- [ ] Riwayat transaksi (menu Transaksi)
+- [x] **Riwayat transaksi** (menu Transaksi): tabel server-side, cari nomor struk / pelanggan, tab Semua / Selesai / Batal, filter tanggal, periode cepat (Hari ini, Kemarin, 7 hari, Bulan ini), kapster, metode bayar, kasir
+- [x] Ringkasan di atas tabel: jumlah transaksi, omzet, rata-rata, jumlah batal (ikut filter)
+- [x] Detail transaksi (modal struk) + **cetak ulang** (Bluetooth / browser, ditandai "CETAK ULANG")
+- [x] **Void (pembatalan)** dengan alasan wajib: hanya Owner & Admin; Admin hanya transaksi hari ini, Owner kapan saja. Transaksi tidak dihapus, ditandai Batal (waktu, oleh siapa, alasan) dan tidak dihitung di omzet
+- [ ] Refund sebagian (per item)
 
 ### Mode offline
 - [ ] Simpan katalog di perangkat (IndexedDB)

@@ -28,5 +28,11 @@ export function timeAgo(iso) {
 }
 
 /** "20 Des 2026 14.30" */
-export const formatDateTime = (iso) =>
-    iso ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+export const formatDateTime = (iso) => (iso ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-');
+
+/** "2026-12-21" -> "21 Des 2026" (tanpa geser zona waktu). */
+export function formatDate(ymd) {
+    if (!ymd) return '-';
+    const [y, m, d] = String(ymd).slice(0, 10).split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}

@@ -31,6 +31,7 @@ enum OutletRole: string
             self::Admin => [
                 Ability::Pos,
                 Ability::Transactions,
+                Ability::VoidTransactions,
                 Ability::Customers,
                 Ability::DeleteCustomers,
                 Ability::Barbers,

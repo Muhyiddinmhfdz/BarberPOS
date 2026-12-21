@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '../Icon';
 import Modal from '../Modal';
 import { Button, cx } from '../ui';
-import { formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime } from '../../lib/format';
 import { http } from '../../lib/http';
 import { toast } from '../Toast';
 import { TABLE_PROPS } from './FormModal';
@@ -16,7 +16,10 @@ import { TABLE_PROPS } from './FormModal';
  *
  * columns: [{ key, label, sortable?, align?, className?, hideOnMobile?, render(item, ctx) }]
  *   - kolom pertama dipakai sebagai judul kartu di tampilan HP.
- * filterControls: [{ name, label, options: [{ value, label }] }]
+ * filterControls: [{ name, label, options: [{ value, label }] }] atau [{ name, label, type: 'date' }]
+ * tabs: { name, options: [{ value, label, count?, icon? }] } (default: Semua data / Terhapus)
+ * renderActions(item, ctx): ganti tombol edit/hapus bawaan; onRowClick(item): baris bisa diklik.
+ * toolbar({ visit, filters }): elemen tambahan di bawah kolom cari (mis. tombol periode).
  */
 export default function DataTable({
     resource,
@@ -33,7 +36,21 @@ export default function DataTable({
     onEdit,
     searchPlaceholder = 'Cari...',
     defaultSort = 'name',
+    defaultDirection = 'asc',
+    tabs,
+    renderActions,
+    onRowClick,
+    rowClassName,
+    emptyText,
+    toolbar,
 }) {
+    const tabConfig = tabs ?? {
+        name: 'trashed',
+        options: [
+            { value: false, label: 'Semua data' },
+            { value: true, label: 'Terhapus', count: trashedCount, icon: 'trash' },
+        ],
+    };
     const [search, setSearch] = useState(filters.search ?? '');
     const [loading, setLoading] = useState(false);
     const [confirm, setConfirm] = useState(null); // item yang akan dihapus
@@ -45,9 +62,9 @@ export default function DataTable({
         const next = { ...filters, search, ...changes };
         const params = {};
         if (next.search) params.search = next.search;
-        if (next.trashed) params.trashed = 1;
+        if (tabs ? next[tabs.name] : next.trashed) params[tabConfig.name] = tabs ? next[tabs.name] : 1;
         filterControls.forEach((f) => next[f.name] && (params[f.name] = next[f.name]));
-        const [baseSort, baseDirection] = next.trashed ? ['deleted_at', 'desc'] : [defaultSort, 'asc'];
+        const [baseSort, baseDirection] = next.trashed ? ['deleted_at', 'desc'] : [defaultSort, defaultDirection];
         if (next.sort && !(next.sort === baseSort && next.direction === baseDirection)) {
             params.sort = next.sort;
             params.direction = next.direction;
@@ -87,13 +104,11 @@ export default function DataTable({
     }, []);
 
     const sortBy = (key) => {
-        const direction = filters.sort === key && filters.direction === 'asc' ? 'desc' : 'asc';
+        const direction = filters.sort === key ? (filters.direction === 'asc' ? 'desc' : 'asc') : defaultDirection;
         visit({ sort: key, direction });
     };
 
-    const goTo = (url) =>
-        url &&
-        router.get(url, {}, { preserveState: true, preserveScroll: false, onStart: () => setLoading(true), onFinish: () => setLoading(false) });
+    const goTo = (url) => url && router.get(url, {}, { preserveState: true, preserveScroll: false, onStart: () => setLoading(true), onFinish: () => setLoading(false) });
 
     const [busyId, setBusyId] = useState(null); // baris yang sedang diproses (cegah klik ganda)
 
@@ -130,7 +145,7 @@ export default function DataTable({
     const activeFilters = [
         filters.search && { label: `Cari: "${filters.search}"`, clear: () => (setSearch(''), visit({ search: '' })) },
         ...filterControls.map((f) => {
-            const option = f.options.find((o) => o.value === filters[f.name]);
+            const option = f.type === 'date' ? filters[f.name] && { label: formatDate(filters[f.name]) } : f.options.find((o) => o.value === filters[f.name]);
             return option && { label: `${f.label}: ${option.label}`, clear: () => visit({ [f.name]: null }) };
         }),
     ].filter(Boolean);
@@ -145,208 +160,282 @@ export default function DataTable({
     return (
         <>
             <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-            {/* Tab + toolbar */}
-            <div className="border-b border-slate-200 px-4 pt-3">
-                <div className="-mb-px flex gap-6 text-sm font-medium">
-                    {[
-                        [false, 'Semua data', null],
-                        [true, 'Terhapus', trashedCount],
-                    ].map(([trashed, label, count]) => (
-                        <button
-                            key={label}
-                            type="button"
-                            onClick={() => trashed !== filters.trashed && visit({ trashed, sort: null, direction: null })}
-                            className={cx(
-                                'flex items-center gap-2 border-b-2 pb-3 transition',
-                                filters.trashed === trashed ? 'border-amber-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800',
-                            )}
-                        >
-                            {trashed && <Icon name="trash" className="h-4 w-4" />}
-                            {label}
-                            {count > 0 && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{count}</span>}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="border-b border-slate-200 px-4 py-3">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                    <div className="relative flex-1">
-                        <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                        <input
-                            ref={searchRef}
-                            type="text"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder={searchPlaceholder}
-                            className="w-full rounded-lg border-slate-300 py-2 pl-9 pr-16 text-sm shadow-sm focus:border-amber-500 focus:ring-amber-500"
-                        />
-                        {search ? (
+                {/* Tab + toolbar */}
+                <div className="border-b border-slate-200 px-4 pt-3">
+                    <div className="-mb-px flex gap-6 text-sm font-medium">
+                        {tabConfig.options.map(({ value, label, count, icon }) => (
                             <button
+                                key={label}
                                 type="button"
-                                onClick={() => setSearch('')}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                                aria-label="Hapus pencarian"
-                            >
-                                <Icon name="x" className="h-4 w-4" />
-                            </button>
-                        ) : (
-                            <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 px-1.5 text-xs text-slate-400 sm:block">/</kbd>
-                        )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {filterControls.map((f) => (
-                            <select
-                                key={f.name}
-                                value={filters[f.name] ?? ''}
-                                onChange={(e) => visit({ [f.name]: e.target.value || null })}
+                                onClick={() =>
+                                    value !== (filters[tabConfig.name] ?? (tabs ? null : false)) &&
+                                    visit(tabs ? { [tabs.name]: value } : { trashed: value, sort: null, direction: null })
+                                }
                                 className={cx(
-                                    'rounded-lg py-2 text-sm shadow-sm focus:border-amber-500 focus:ring-amber-500',
-                                    filters[f.name] ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-slate-300',
+                                    'flex items-center gap-2 border-b-2 pb-3 transition',
+                                    (filters[tabConfig.name] ?? (tabs ? null : false)) === value
+                                        ? 'border-amber-500 text-slate-900'
+                                        : 'border-transparent text-slate-500 hover:text-slate-800',
                                 )}
-                                aria-label={f.label}
                             >
-                                <option value="">{f.label}: Semua</option>
-                                {f.options.map((o) => (
-                                    <option key={o.value} value={o.value}>
-                                        {f.label}: {o.label}
+                                {icon && <Icon name={icon} className="h-4 w-4" />}
+                                {label}
+                                {count > 0 && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{count}</span>}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="border-b border-slate-200 px-4 py-3">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                        <div className="relative flex-1">
+                            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <input
+                                ref={searchRef}
+                                type="text"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder={searchPlaceholder}
+                                className="w-full rounded-lg border-slate-300 py-2 pl-9 pr-16 text-sm shadow-sm focus:border-amber-500 focus:ring-amber-500"
+                            />
+                            {search ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearch('')}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                                    aria-label="Hapus pencarian"
+                                >
+                                    <Icon name="x" className="h-4 w-4" />
+                                </button>
+                            ) : (
+                                <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 px-1.5 text-xs text-slate-400 sm:block">/</kbd>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            {filterControls.map((f) =>
+                                f.type === 'date' ? (
+                                    <label
+                                        key={f.name}
+                                        className={cx(
+                                            'flex items-center gap-2 rounded-lg border py-1 pl-3 pr-1 text-sm shadow-sm',
+                                            filters[f.name] ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-slate-300 text-slate-500',
+                                        )}
+                                    >
+                                        {f.label}
+                                        <input
+                                            type="date"
+                                            value={filters[f.name] ?? ''}
+                                            max={f.max}
+                                            onChange={(e) => visit({ [f.name]: e.target.value || null })}
+                                            className="border-0 bg-transparent p-1 text-sm text-slate-900 focus:ring-0"
+                                            aria-label={f.label}
+                                        />
+                                    </label>
+                                ) : (
+                                    <select
+                                        key={f.name}
+                                        value={filters[f.name] ?? ''}
+                                        onChange={(e) => visit({ [f.name]: e.target.value || null })}
+                                        className={cx(
+                                            'rounded-lg py-2 text-sm shadow-sm focus:border-amber-500 focus:ring-amber-500',
+                                            filters[f.name] ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-slate-300',
+                                        )}
+                                        aria-label={f.label}
+                                    >
+                                        <option value="">{f.label}: Semua</option>
+                                        {f.options.map((o) => (
+                                            <option key={o.value} value={o.value}>
+                                                {f.label}: {o.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ),
+                            )}
+                            <select
+                                value={filters.per_page}
+                                onChange={(e) => visit({ per_page: Number(e.target.value) })}
+                                className="rounded-lg border-slate-300 py-2 text-sm shadow-sm focus:border-amber-500 focus:ring-amber-500"
+                                aria-label="Baris per halaman"
+                            >
+                                {perPageOptions.map((n) => (
+                                    <option key={n} value={n}>
+                                        {n} / halaman
                                     </option>
                                 ))}
                             </select>
-                        ))}
-                        <select
-                            value={filters.per_page}
-                            onChange={(e) => visit({ per_page: Number(e.target.value) })}
-                            className="rounded-lg border-slate-300 py-2 text-sm shadow-sm focus:border-amber-500 focus:ring-amber-500"
-                            aria-label="Baris per halaman"
-                        >
-                            {perPageOptions.map((n) => (
-                                <option key={n} value={n}>
-                                    {n} / halaman
-                                </option>
-                            ))}
-                        </select>
+                        </div>
                     </div>
-                </div>
 
-                {activeFilters.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                        <Icon name="filter" className="h-3.5 w-3.5 text-slate-400" />
-                        {activeFilters.map((f) => (
-                            <span key={f.label} className="inline-flex items-center gap-1 rounded-full bg-amber-50 py-1 pl-2.5 pr-1 text-amber-900 ring-1 ring-amber-200">
-                                {f.label}
-                                <button type="button" onClick={f.clear} className="rounded-full p-0.5 hover:bg-amber-100" aria-label={`Hapus filter ${f.label}`}>
-                                    <Icon name="x" className="h-3 w-3" />
-                                </button>
-                            </span>
-                        ))}
-                        <button type="button" onClick={resetAll} className="font-medium text-slate-500 hover:text-slate-800">
-                            Reset semua
-                        </button>
-                    </div>
-                )}
-            </div>
+                    {toolbar && <div className="mt-3">{toolbar({ visit, filters })}</div>}
 
-            {/* Tabel (tablet & desktop) */}
-            <div className="relative">
-                <LoadingBar show={loading} />
-                <div className={cx('hidden overflow-x-auto transition-opacity md:block', loading && 'opacity-60')}>
-                    <table className="min-w-full text-sm">
-                        <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            <tr>
-                                {columns.map((c) => (
-                                    <th key={c.key} className={cx('whitespace-nowrap px-4 py-3', c.align === 'right' && 'text-right', c.headerClassName)}>
-                                        {c.sortable ? (
-                                            <SortButton active={filters.sort === c.key} direction={filters.direction} onClick={() => sortBy(c.key)} align={c.align}>
-                                                {c.label}
-                                            </SortButton>
-                                        ) : (
-                                            c.label
-                                        )}
-                                    </th>
-                                ))}
-                                {filters.trashed && (
-                                    <th className="whitespace-nowrap px-4 py-3">
-                                        <SortButton active={filters.sort === 'deleted_at'} direction={filters.direction} onClick={() => sortBy('deleted_at')}>
-                                            Dihapus
-                                        </SortButton>
-                                    </th>
-                                )}
-                                <th className="px-4 py-3 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {items.data.map((item) => (
-                                <tr key={item.id} className={cx('group transition hover:bg-amber-50/40', filters.trashed && 'text-slate-500')}>
-                                    {columns.map((c) => (
-                                        <td key={c.key} className={cx('px-4 py-3 align-middle', c.align === 'right' && 'text-right', c.className)}>
-                                            {c.render(item, ctx)}
-                                        </td>
-                                    ))}
-                                    {filters.trashed && <td className="whitespace-nowrap px-4 py-3 text-xs">{formatDateTime(item.deleted_at)}</td>}
-                                    <td className="whitespace-nowrap px-4 py-3 text-right">
-                                        <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onEdit={onEdit} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} busy={busyId === item.id} />
-                                    </td>
-                                </tr>
+                    {activeFilters.length > 0 && (
+                        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                            <Icon name="filter" className="h-3.5 w-3.5 text-slate-400" />
+                            {activeFilters.map((f) => (
+                                <span key={f.label} className="inline-flex items-center gap-1 rounded-full bg-amber-50 py-1 pl-2.5 pr-1 text-amber-900 ring-1 ring-amber-200">
+                                    {f.label}
+                                    <button type="button" onClick={f.clear} className="rounded-full p-0.5 hover:bg-amber-100" aria-label={`Hapus filter ${f.label}`}>
+                                        <Icon name="x" className="h-3 w-3" />
+                                    </button>
+                                </span>
                             ))}
-                            {items.data.length === 0 && (
-                                <tr>
-                                    <td colSpan={colSpan}>
-                                        <EmptyState onCreate={onCreate} singular={singular} filters={filters} filtered={activeFilters.length > 0} onReset={resetAll} />
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* Kartu (HP) */}
-                <div className={cx('divide-y divide-slate-100 md:hidden', loading && 'opacity-60')}>
-                    {items.data.map((item) => {
-                        const [first, ...rest] = columns;
-                        return (
-                            <div key={item.id} className="p-4">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0 flex-1">{first.render(item, ctx)}</div>
-                                    <RowActions resource={resource} item={item} trashed={filters.trashed} canDelete={canDelete} onEdit={onEdit} onDelete={setConfirm} onRestore={(i) => action('patch', 'restore', i)} busy={busyId === item.id} />
-                                </div>
-                                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                                    {rest
-                                        .filter((c) => !c.hideOnMobile)
-                                        .map((c) => (
-                                            <div key={c.key}>
-                                                <dt className="text-xs text-slate-500">{c.label}</dt>
-                                                <dd className="mt-0.5">{c.render(item, ctx)}</dd>
-                                            </div>
-                                        ))}
-                                    {filters.trashed && (
-                                        <div>
-                                            <dt className="text-xs text-slate-500">Dihapus</dt>
-                                            <dd className="mt-0.5 text-xs">{formatDateTime(item.deleted_at)}</dd>
-                                        </div>
-                                    )}
-                                </dl>
-                            </div>
-                        );
-                    })}
-                    {items.data.length === 0 && <EmptyState onCreate={onCreate} singular={singular} filters={filters} filtered={activeFilters.length > 0} onReset={resetAll} />}
-                </div>
-            </div>
-
-            {/* Info + paging */}
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/50 px-4 py-3 text-sm sm:flex-row">
-                <p className="text-slate-600">
-                    {items.total > 0 ? (
-                        <>
-                            Menampilkan <b className="text-slate-900">{items.from}</b>–<b className="text-slate-900">{items.to}</b> dari{' '}
-                            <b className="text-slate-900">{items.total}</b> data
-                        </>
-                    ) : (
-                        'Tidak ada data'
+                            <button type="button" onClick={resetAll} className="font-medium text-slate-500 hover:text-slate-800">
+                                Reset semua
+                            </button>
+                        </div>
                     )}
-                </p>
-                <Paginator items={items} onGo={goTo} />
-            </div>
+                </div>
+
+                {/* Tabel (tablet & desktop) */}
+                <div className="relative">
+                    <LoadingBar show={loading} />
+                    <div className={cx('hidden overflow-x-auto transition-opacity md:block', loading && 'opacity-60')}>
+                        <table className="min-w-full text-sm">
+                            <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                <tr>
+                                    {columns.map((c) => (
+                                        <th key={c.key} className={cx('whitespace-nowrap px-4 py-3', c.align === 'right' && 'text-right', c.headerClassName)}>
+                                            {c.sortable ? (
+                                                <SortButton active={filters.sort === c.key} direction={filters.direction} onClick={() => sortBy(c.key)} align={c.align}>
+                                                    {c.label}
+                                                </SortButton>
+                                            ) : (
+                                                c.label
+                                            )}
+                                        </th>
+                                    ))}
+                                    {filters.trashed && (
+                                        <th className="whitespace-nowrap px-4 py-3">
+                                            <SortButton active={filters.sort === 'deleted_at'} direction={filters.direction} onClick={() => sortBy('deleted_at')}>
+                                                Dihapus
+                                            </SortButton>
+                                        </th>
+                                    )}
+                                    <th className="px-4 py-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {items.data.map((item) => (
+                                    <tr
+                                        key={item.id}
+                                        onClick={onRowClick ? () => onRowClick(item) : undefined}
+                                        className={cx(
+                                            'group transition hover:bg-amber-50/40',
+                                            filters.trashed && 'text-slate-500',
+                                            onRowClick && 'cursor-pointer',
+                                            rowClassName?.(item),
+                                        )}
+                                    >
+                                        {columns.map((c) => (
+                                            <td key={c.key} className={cx('px-4 py-3 align-middle', c.align === 'right' && 'text-right', c.className)}>
+                                                {c.render(item, ctx)}
+                                            </td>
+                                        ))}
+                                        {filters.trashed && <td className="whitespace-nowrap px-4 py-3 text-xs">{formatDateTime(item.deleted_at)}</td>}
+                                        <td className="whitespace-nowrap px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                                            {renderActions ? (
+                                                renderActions(item, ctx)
+                                            ) : (
+                                                <RowActions
+                                                    resource={resource}
+                                                    item={item}
+                                                    trashed={filters.trashed}
+                                                    canDelete={canDelete}
+                                                    onEdit={onEdit}
+                                                    onDelete={setConfirm}
+                                                    onRestore={(i) => action('patch', 'restore', i)}
+                                                    busy={busyId === item.id}
+                                                />
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                                {items.data.length === 0 && (
+                                    <tr>
+                                        <td colSpan={colSpan}>
+                                            <EmptyState
+                                                onCreate={onCreate}
+                                                singular={singular}
+                                                filters={filters}
+                                                filtered={activeFilters.length > 0}
+                                                onReset={resetAll}
+                                                emptyText={emptyText}
+                                            />
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Kartu (HP) */}
+                    <div className={cx('divide-y divide-slate-100 md:hidden', loading && 'opacity-60')}>
+                        {items.data.map((item) => {
+                            const [first, ...rest] = columns;
+                            return (
+                                <div
+                                    key={item.id}
+                                    className={cx('p-4', onRowClick && 'cursor-pointer active:bg-amber-50/60', rowClassName?.(item))}
+                                    onClick={onRowClick ? () => onRowClick(item) : undefined}
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0 flex-1">{first.render(item, ctx)}</div>
+                                        <div onClick={(e) => e.stopPropagation()}>
+                                            {renderActions ? (
+                                                renderActions(item, ctx)
+                                            ) : (
+                                                <RowActions
+                                                    resource={resource}
+                                                    item={item}
+                                                    trashed={filters.trashed}
+                                                    canDelete={canDelete}
+                                                    onEdit={onEdit}
+                                                    onDelete={setConfirm}
+                                                    onRestore={(i) => action('patch', 'restore', i)}
+                                                    busy={busyId === item.id}
+                                                />
+                                            )}
+                                        </div>
+                                    </div>
+                                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                                        {rest
+                                            .filter((c) => !c.hideOnMobile)
+                                            .map((c) => (
+                                                <div key={c.key}>
+                                                    <dt className="text-xs text-slate-500">{c.label}</dt>
+                                                    <dd className="mt-0.5">{c.render(item, ctx)}</dd>
+                                                </div>
+                                            ))}
+                                        {filters.trashed && (
+                                            <div>
+                                                <dt className="text-xs text-slate-500">Dihapus</dt>
+                                                <dd className="mt-0.5 text-xs">{formatDateTime(item.deleted_at)}</dd>
+                                            </div>
+                                        )}
+                                    </dl>
+                                </div>
+                            );
+                        })}
+                        {items.data.length === 0 && (
+                            <EmptyState onCreate={onCreate} singular={singular} filters={filters} filtered={activeFilters.length > 0} onReset={resetAll} emptyText={emptyText} />
+                        )}
+                    </div>
+                </div>
+
+                {/* Info + paging */}
+                <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/50 px-4 py-3 text-sm sm:flex-row">
+                    <p className="text-slate-600">
+                        {items.total > 0 ? (
+                            <>
+                                Menampilkan <b className="text-slate-900">{items.from}</b>–<b className="text-slate-900">{items.to}</b> dari{' '}
+                                <b className="text-slate-900">{items.total}</b> data
+                            </>
+                        ) : (
+                            'Tidak ada data'
+                        )}
+                    </p>
+                    <Paginator items={items} onGo={goTo} />
+                </div>
             </div>
 
             <Modal show={confirm !== null} onClose={() => setConfirm(null)} maxWidth="max-w-md">
@@ -445,7 +534,13 @@ function Paginator({ items, onGo }) {
 
     return (
         <nav className="flex items-center gap-1" aria-label="Halaman">
-            <button type="button" disabled={!prev.url} onClick={() => onGo(prev.url)} className={cx(base, 'text-slate-600 hover:bg-slate-100 disabled:opacity-30')} aria-label="Sebelumnya">
+            <button
+                type="button"
+                disabled={!prev.url}
+                onClick={() => onGo(prev.url)}
+                className={cx(base, 'text-slate-600 hover:bg-slate-100 disabled:opacity-30')}
+                aria-label="Sebelumnya"
+            >
                 <Icon name="chevron-left" className="h-4 w-4" />
             </button>
             {pages.map((link, i) =>
@@ -465,14 +560,20 @@ function Paginator({ items, onGo }) {
                     </span>
                 ),
             )}
-            <button type="button" disabled={!next.url} onClick={() => onGo(next.url)} className={cx(base, 'text-slate-600 hover:bg-slate-100 disabled:opacity-30')} aria-label="Berikutnya">
+            <button
+                type="button"
+                disabled={!next.url}
+                onClick={() => onGo(next.url)}
+                className={cx(base, 'text-slate-600 hover:bg-slate-100 disabled:opacity-30')}
+                aria-label="Berikutnya"
+            >
                 <Icon name="chevron-right" className="h-4 w-4" />
             </button>
         </nav>
     );
 }
 
-function EmptyState({ onCreate, singular, filters, filtered, onReset }) {
+function EmptyState({ onCreate, singular, filters, filtered, onReset, emptyText }) {
     return (
         <div className="flex flex-col items-center px-4 py-14 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
@@ -485,6 +586,11 @@ function EmptyState({ onCreate, singular, filters, filtered, onReset }) {
                     <button type="button" onClick={onReset} className="mt-4 text-sm font-semibold text-amber-700 hover:text-amber-900">
                         Reset pencarian & filter
                     </button>
+                </>
+            ) : emptyText ? (
+                <>
+                    <p className="mt-3 font-medium text-slate-900">{emptyText.title}</p>
+                    <p className="mt-1 text-sm text-slate-500">{emptyText.body}</p>
                 </>
             ) : filters.trashed ? (
                 <>

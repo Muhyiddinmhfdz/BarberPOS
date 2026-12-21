@@ -15,7 +15,7 @@ return [
 
     'modules' => [
         'pos' => ['label' => 'POS', 'path' => 'pos', 'ability' => 'pos', 'icon' => 'pos', 'section' => 'main', 'action' => PosController::class, 'description' => 'Layar kasir untuk transaksi layanan dan produk.'],
-        'transactions' => ['label' => 'Transaksi', 'path' => 'transactions', 'ability' => 'transactions', 'icon' => 'receipt', 'section' => 'main', 'description' => 'Riwayat transaksi outlet.'],
+        'transactions' => ['label' => 'Transaksi', 'path' => 'transactions', 'ability' => 'transactions', 'icon' => 'receipt', 'section' => 'main', 'route' => 'transactions.index', 'description' => 'Riwayat transaksi outlet.'],
         'customers' => ['label' => 'Pelanggan', 'path' => 'customers', 'ability' => 'customers', 'icon' => 'users', 'section' => 'main', 'route' => 'customers.index', 'description' => 'Data pelanggan dan riwayat kunjungan.'],
         'barbers' => ['label' => 'Kapster', 'path' => 'barbers', 'ability' => 'barbers', 'icon' => 'scissors', 'section' => 'main', 'route' => 'barbers.index', 'description' => 'Data kapster dan komisi.'],
         'services' => ['label' => 'Layanan', 'path' => 'services', 'ability' => 'services', 'icon' => 'tag', 'section' => 'main', 'route' => 'services.index', 'description' => 'Daftar layanan dan harga.'],

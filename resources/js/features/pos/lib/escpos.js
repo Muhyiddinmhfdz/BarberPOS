@@ -103,7 +103,7 @@ class Builder {
 }
 
 /** Data struk dari POST /pos/api/transactions -> byte ESC/POS. */
-export function receiptBytes(r, { paper = 58 } = {}) {
+export function receiptBytes(r, { paper = 58, reprint = false } = {}) {
     const width = columnsFor(paper);
     const b = new Builder(width);
 
@@ -112,6 +112,8 @@ export function receiptBytes(r, { paper = 58 } = {}) {
     b.raw(CMD.normal).raw(CMD.boldOff);
     if (r.outlet.address) b.lines(r.outlet.address);
     if (r.outlet.phone) b.text(`Telp. ${r.outlet.phone}`);
+    if (r.voided) b.text('').raw(CMD.boldOn).raw(CMD.big).text('BATAL').raw(CMD.normal).raw(CMD.boldOff);
+    if (reprint) b.text('-- CETAK ULANG --');
     b.raw(CMD.left).rule();
 
     b.pair('No', r.number).pair('Waktu', r.paid_at_local).pair('Kasir', r.cashier);
@@ -145,6 +147,11 @@ export function receiptBytes(r, { paper = 58 } = {}) {
     if (r.notes) {
         b.rule();
         b.lines(`Catatan: ${r.notes}`);
+    }
+    if (r.voided) {
+        b.rule();
+        b.lines(`Dibatalkan ${r.voided_at_local ?? ''} oleh ${r.voided_by ?? '-'}`);
+        if (r.void_reason) b.lines(`Alasan: ${r.void_reason}`);
     }
 
     b.rule().raw(CMD.center).lines('Terima kasih atas kunjungan Anda').raw(CMD.left);

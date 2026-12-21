@@ -96,11 +96,11 @@ export function usePrinter() {
 
     /** Cetak struk. Jika belum terhubung, minta pilih printer dulu (harus dari klik). */
     const printReceipt = useCallback(
-        async (receipt, { connectIfNeeded = false } = {}) => {
+        async (receipt, { connectIfNeeded = false, reprint = false } = {}) => {
             if (!bt.isConnected() && !bt.currentDevice()) {
                 if (!connectIfNeeded || !(await connect())) return false;
             }
-            return send(receiptBytes(receipt, { paper: settingsRef.current.paper }));
+            return send(receiptBytes(receipt, { paper: settingsRef.current.paper, reprint }));
         },
         [connect, send],
     );
