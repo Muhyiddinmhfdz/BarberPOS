@@ -32,6 +32,7 @@ export default function DataTable({
     onCreate,
     onEdit,
     searchPlaceholder = 'Cari...',
+    defaultSort = 'name',
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [loading, setLoading] = useState(false);
@@ -46,8 +47,8 @@ export default function DataTable({
         if (next.search) params.search = next.search;
         if (next.trashed) params.trashed = 1;
         filterControls.forEach((f) => next[f.name] && (params[f.name] = next[f.name]));
-        const [defaultSort, defaultDirection] = next.trashed ? ['deleted_at', 'desc'] : ['name', 'asc'];
-        if (next.sort && !(next.sort === defaultSort && next.direction === defaultDirection)) {
+        const [baseSort, baseDirection] = next.trashed ? ['deleted_at', 'desc'] : [defaultSort, 'asc'];
+        if (next.sort && !(next.sort === baseSort && next.direction === baseDirection)) {
             params.sort = next.sort;
             params.direction = next.direction;
         }

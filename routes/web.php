@@ -41,6 +41,8 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         'products' => [MasterData\ProductController::class, 'product'],
         'barbers' => [MasterData\BarberController::class, 'barber'],
         'customers' => [MasterData\CustomerController::class, 'customer'],
+        'bank-accounts' => [MasterData\BankAccountController::class, 'bank_account'],
+        'payment-methods' => [MasterData\PaymentMethodController::class, 'payment_method'],
     ];
 
     foreach ($masterData as $name => [$controller, $param]) {
@@ -76,6 +78,8 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
     // API JSON untuk layar POS (React). Auth via session cookie yang sama.
     Route::prefix('pos/api')->name('pos.api.')->middleware('can:pos')->group(function () {
         Route::get('/bootstrap', Pos\BootstrapController::class)->name('bootstrap');
+        Route::get('/customers', Pos\CustomerSearchController::class)->name('customers');
+        Route::post('/transactions', [Pos\TransactionController::class, 'store'])->name('transactions.store');
     });
 
     Route::prefix('management')->name('management.')->group(function () {

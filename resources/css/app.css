@@ -12,3 +12,29 @@
     0% { transform: translateX(-100%); }
     100% { transform: translateX(300%); }
 }
+
+/* Cetak struk POS: hanya #receipt-print yang tercetak (kertas thermal 58/80 mm atau PDF). */
+@media print {
+    @page {
+        margin: 4mm;
+    }
+
+    body * {
+        visibility: hidden;
+    }
+
+    #receipt-print,
+    #receipt-print * {
+        visibility: visible;
+    }
+
+    #receipt-print {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 72mm;
+        max-width: none;
+        box-shadow: none;
+        border: 0;
+        padding: 0;
+    }
+}

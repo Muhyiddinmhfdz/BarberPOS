@@ -1,4 +1,5 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
+import { Toaster } from '../../components/Toast';
 import PosApp from '../../features/pos/PosApp';
 
 /**
@@ -6,17 +7,25 @@ import PosApp from '../../features/pos/PosApp';
  * dan mengambil data lewat API agar nanti bisa berjalan offline.
  */
 export default function Index() {
+    const { can } = usePage().props;
     const config = {
         bootstrapUrl: route('pos.api.bootstrap'),
         dashboardUrl: route('dashboard'),
         selectOutletUrl: route('outlets.select'),
         loginUrl: route('login'),
+        customersUrl: route('pos.api.customers'),
+        transactionsUrl: route('pos.api.transactions.store'),
+        links: {
+            services: can.services ? route('services.index') : null,
+            products: can.products ? route('products.index') : null,
+        },
     };
 
     return (
         <div className="h-full bg-slate-100">
             <Head title="POS" />
             <PosApp config={config} />
+            <Toaster />
         </div>
     );
 }

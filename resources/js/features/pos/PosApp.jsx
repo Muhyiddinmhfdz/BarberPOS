@@ -1,14 +1,21 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from '../../components/Toast';
+import { http } from '../../lib/http';
 import CartPanel from './components/CartPanel';
 import CatalogPanel from './components/CatalogPanel';
+import PaymentModal from './components/PaymentModal';
+import ReceiptModal from './components/ReceiptModal';
 import TopBar from './components/TopBar';
 import { useBootstrap } from './hooks/useBootstrap';
+import { useCart } from './hooks/useCart';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { computeTotals, newUuid, toPayload } from './lib/cart';
 
 export default function PosApp({ config }) {
     const online = useOnlineStatus();
     const { status, data, error, reload } = useBootstrap(config.bootstrapUrl);
 
-    if (status === 'loading') {
+    if (status === 'loading' && !data) {
         return <FullScreenMessage title="Memuat POS…" />;
     }
 
@@ -26,20 +33,101 @@ export default function PosApp({ config }) {
         );
     }
 
+    return <Register key={data.outlet.id} data={data} config={config} online={online} reload={reload} reloading={status === 'loading'} />;
+}
+
+/** Layar kasir: katalog + keranjang + pembayaran. */
+function Register({ data, config, online, reload, reloading }) {
+    const [cart, dispatch] = useCart(data.outlet.id, data.catalog);
+    const totals = useMemo(() => computeTotals(cart), [cart]);
+    const [paying, setPaying] = useState(false);
+    const [checkout, setCheckout] = useState({ uuid: null, processing: false, error: null, errors: {} });
+    const [receipt, setReceipt] = useState(null);
+
+    const canPay = cart.lines.length > 0 && !totals.hasError && online;
+    const openPayment = useCallback(() => {
+        if (!canPay) return;
+        // UUID dibuat sekali per keranjang: kalau koneksi putus lalu dikirim ulang, server tidak membuat transaksi dobel.
+        setCheckout((c) => ({ ...c, uuid: c.uuid ?? newUuid(), error: null, errors: {} }));
+        setPaying(true);
+    }, [canPay]);
+
+    // F2 = bayar
+    useEffect(() => {
+        const onKey = (e) => {
+            if (e.key === 'F2' && !paying && !receipt) {
+                e.preventDefault();
+                openPayment();
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [openPayment, paying, receipt]);
+
+    const pay = async (payments) => {
+        setCheckout((c) => ({ ...c, processing: true, error: null, errors: {} }));
+
+        try {
+            const res = await http.post(config.transactionsUrl, toPayload(cart, checkout.uuid, payments));
+            setPaying(false);
+            setReceipt(res.data);
+            setCheckout({ uuid: null, processing: false, error: null, errors: {} });
+            dispatch({ type: 'clear' });
+            toast.success(res.message);
+        } catch (e) {
+            if (e.status === 401) return (window.location.href = config.loginUrl);
+            if (e.status === 409 && e.payload?.redirect) return (window.location.href = e.payload.redirect);
+
+            const firstError = Object.values(e.errors ?? {})[0];
+            const itemProblem = Object.keys(e.errors ?? {}).some((k) => k.startsWith('items') || k === 'discount_value' || k === 'customer_id');
+            setCheckout((c) => ({ ...c, processing: false, error: firstError ?? e.message, errors: e.errors ?? {} }));
+
+            // Masalah di keranjang (item nonaktif, diskon, dll): tutup dialog supaya kasir bisa memperbaiki.
+            if (itemProblem) {
+                setPaying(false);
+                toast.error(firstError);
+            }
+        }
+    };
+
     return (
         <div className="flex h-full flex-col">
-            <TopBar data={data} online={online} dashboardUrl={config.dashboardUrl} />
+            <TopBar data={data} online={online} dashboardUrl={config.dashboardUrl} onReload={reload} reloading={reloading} />
 
             {!online && (
                 <div className="bg-red-50 px-4 py-2 text-center text-sm text-red-700">
-                    Mode offline: transaksi akan disimpan di perangkat dan dikirim saat Anda menekan Sync.
+                    Koneksi terputus. Keranjang tetap tersimpan di perangkat ini; pembayaran bisa dilanjutkan setelah online kembali.
                 </div>
             )}
 
-            <main className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row">
-                <CatalogPanel outlet={data.outlet} />
-                <CartPanel online={online} />
+            <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 lg:flex-row lg:overflow-hidden">
+                <CatalogPanel catalog={data.catalog} cartLines={cart.lines} onAdd={(item, kind) => dispatch({ type: 'add', item, kind })} links={config.links} />
+                <CartPanel
+                    cart={cart}
+                    totals={totals}
+                    dispatch={dispatch}
+                    barbers={data.catalog.barbers}
+                    customersUrl={config.customersUrl}
+                    online={online}
+                    errors={paying ? {} : checkout.errors}
+                    onPay={openPayment}
+                />
             </main>
+
+            <PaymentModal
+                show={paying}
+                total={totals.total}
+                methods={data.catalog.payment_methods}
+                notes={cart.notes}
+                onNotes={(notes) => dispatch({ type: 'set', changes: { notes } })}
+                onClose={() => setPaying(false)}
+                onSubmit={pay}
+                processing={checkout.processing}
+                error={checkout.error}
+                errors={checkout.errors}
+            />
+
+            <ReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />
         </div>
     );
 }

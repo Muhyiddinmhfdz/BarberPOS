@@ -70,6 +70,14 @@ class Sanitizer
         return self::nullIfEmpty($digits);
     }
 
+    /** Hanya angka, nol di depan tetap ada (mis. nomor rekening "0123-456 789" -> "0123456789"). */
+    public static function digits(mixed $value): ?string
+    {
+        $value = self::text($value);
+
+        return $value === null ? null : self::nullIfEmpty(preg_replace('/\D/', '', $value) ?? '');
+    }
+
     /**
      * Bilangan bulat dari input bebas: "Rp 35.000" -> 35000, "30 menit" -> 30.
      * Tanda minus tetap dibaca agar ditolak oleh aturan min:0 / min:1.
@@ -123,7 +131,7 @@ class Sanitizer
      * Terapkan aturan ke data input.
      *
      * @param  array<string, mixed>  $input
-     * @param  array<string, string>  $rules  field => nama method (text, multiline, email, phone, integer, decimal, boolean)
+     * @param  array<string, string>  $rules  field => nama method (text, multiline, email, phone, digits, integer, decimal, boolean)
      * @return array<string, mixed> hanya field yang ada di $rules dan dikirim user (boolean selalu diisi)
      */
     public static function apply(array $input, array $rules): array
@@ -139,6 +147,21 @@ class Sanitizer
         }
 
         return $clean;
+    }
+
+    /**
+     * Terapkan aturan ke setiap baris daftar (mis. item keranjang). Nilai yang bukan
+     * daftar dibiarkan apa adanya agar ditolak aturan validasi "array".
+     *
+     * @param  array<string, string>  $rules
+     */
+    public static function each(mixed $rows, array $rules): mixed
+    {
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            return $rows;
+        }
+
+        return array_map(fn ($row) => is_array($row) ? self::apply($row, $rules) : $row, $rows);
     }
 
     private static function nullIfEmpty(string $value): ?string

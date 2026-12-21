@@ -1,6 +1,6 @@
 # Progress Barber POS
 
-Terakhir diperbarui: 20 Desember 2026
+Terakhir diperbarui: 21 Desember 2026
 
 Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 
@@ -16,9 +16,10 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | Hak akses & keamanan | ✅ |
 | Management Outlet & User | ✅ |
 | Tampilan (Inertia + React + Tailwind) | ✅ |
-| Layar POS | 🟡 kerangka saja |
-| Data master (Layanan, Produk, Barber, Pelanggan) | ✅ |
-| Transaksi, pembayaran, struk | ⬜ |
+| Layar POS (katalog, keranjang, diskon, bayar split, struk) | ✅ |
+| Data master (Layanan, Produk, Barber, Pelanggan, Metode Bayar, Rekening Bank) | ✅ |
+| Simpan transaksi & struk | ✅ |
+| Riwayat transaksi, void/refund, komisi | ⬜ |
 | Mode offline + Sync | ⬜ |
 | Stok, Pengeluaran, Laporan, Setting | ⬜ |
 | PWA (install di HP/tablet) | ⬜ |
@@ -101,6 +102,25 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Nama layanan/produk/barber dan nomor telepon pelanggan unik per outlet (boleh dipakai lagi setelah dihapus)
 - [x] Data tiap outlet terpisah; ID milik outlet lain → 404
 - [x] Kasir boleh tambah/edit pelanggan, tapi hapus/pulihkan pelanggan hanya owner & admin
+- [x] **Rekening Bank**: nama bank, nomor rekening (spasi/strip dibuang otomatis), atas nama; tidak bisa dihapus/dinonaktifkan selama masih dipakai metode bayar
+- [x] **Metode Bayar**: nama + jenis (**Tunai / QRIS / Transfer**) + rekening bank. Transfer wajib pilih rekening, QRIS opsional, tunai tanpa rekening. Filter per jenis.
+- [x] Menu Metode Bayar & Rekening Bank hanya owner & admin
+
+### 6b. Layar POS & transaksi
+- [x] Katalog layanan & produk aktif: tab Semua/Layanan/Produk, cari (tekan "/", Enter = tambah hasil pertama), badge jumlah di keranjang
+- [x] Keranjang: ubah jumlah, hapus, kosongkan; tersimpan di perangkat (tidak hilang saat refresh)
+- [x] Pilih barber per layanan (opsional)
+- [x] Pelanggan (opsional): cari nama / nomor HP
+- [x] Diskon **per item** dan **per transaksi**, masing-masing Rp atau %
+- [x] Tombol **Bayar** (atau F2): satu metode atau **split** (maks. 5, mis. QRIS + tunai), tombol uang cepat (uang pas, 50rb, 100rb…), kembalian otomatis, no. referensi untuk QRIS/transfer, catatan
+- [x] Aturan bayar: tidak boleh kurang; kembalian hanya dari tunai (QRIS/transfer tidak boleh melebihi total)
+- [x] **Transaksi disimpan ke database**: harga, nama, barber (+ % komisi saat itu) dan metode bayar disalin ke transaksi, jadi struk lama tidak berubah walau data master diedit
+- [x] Server menghitung ulang semua harga & total (harga dari browser diabaikan); item/barber/metode bayar milik outlet lain atau nonaktif ditolak
+- [x] Nomor struk unik per outlet per hari: `KMN001-20261221-0001`
+- [x] Cegah transaksi dobel (tombol ditekan 2x / koneksi putus lalu kirim ulang) dengan UUID transaksi
+- [x] Struk di layar + **Cetak** (printer thermal 58/80 mm atau PDF lewat dialog print browser)
+- [x] Tombol "Muat ulang" katalog; item yang dinonaktifkan otomatis keluar dari keranjang
+- [x] Tampilan HP / tablet
 
 ### 7. Tampilan
 - [x] Laravel + Inertia + React 19 + Tailwind
@@ -120,10 +140,10 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | kasir.kemuning | password123 | Kasir Kemuning |
 | kasir.solo | password123 | Kasir Solo |
 
-Tiap outlet juga diisi contoh: 8 layanan (termasuk 5 jenis potong rambut: Potong Rambut, Potong Anak, Skin Fade, Undercut, Pompadour), 4 produk, 3 barber, 2 pelanggan.
+Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (Tunai, QRIS, Transfer BCA, Transfer Mandiri), 8 layanan (termasuk 5 jenis potong rambut: Potong Rambut, Potong Anak, Skin Fade, Undercut, Pompadour), 4 produk, 3 barber, 2 pelanggan.
 
 ### 9. Pengujian & dokumentasi
-- [x] 159 test otomatis, semua lulus
+- [x] 187 test otomatis, semua lulus
 - [x] Diuji di Chrome (desktop & tampilan HP), tanpa error
 - [x] Dokumentasi arsitektur: [docs/ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -134,11 +154,11 @@ Tiap outlet juga diisi contoh: 8 layanan (termasuk 5 jenis potong rambut: Potong
 ### Layar POS
 - [x] Halaman POS layar penuh (React)
 - [x] Indikator Online / Offline
-- [x] API data awal: `GET /pos/api/bootstrap` (user, outlet aktif, role)
-- [ ] Katalog layanan & produk
-- [ ] Keranjang, diskon, total
-- [ ] Tombol Bayar
-- [ ] Tombol Sync (masih nonaktif)
+- [x] API data awal: `GET /pos/api/bootstrap` (user, outlet aktif, role, katalog)
+- [x] Katalog layanan & produk
+- [x] Keranjang, diskon, total
+- [x] Tombol Bayar
+- [ ] Tombol Sync (masih nonaktif; Bayar dimatikan saat offline sampai mode offline dibuat)
 
 ### Menu modul
 - [x] Menu & halaman tersedia, dilindungi hak akses
@@ -154,14 +174,15 @@ Tiap outlet juga diisi contoh: 8 layanan (termasuk 5 jenis potong rambut: Potong
 ## ⬜ Belum dibuat
 
 ### Transaksi
-- [ ] Simpan transaksi (layanan + produk)
-- [ ] Pilih barber per layanan
-- [ ] Diskon
-- [ ] Metode bayar (tunai / QRIS / transfer / split)
-- [ ] Nomor struk unik per outlet & perangkat
-- [ ] Cetak struk (thermal) atau struk digital
+- [x] Simpan transaksi (layanan + produk)
+- [x] Pilih barber per layanan
+- [x] Diskon
+- [x] Metode bayar (tunai / QRIS / transfer / split)
+- [x] Nomor struk unik per outlet (per perangkat menyusul bersama mode offline)
+- [x] Cetak struk (dialog print browser)
+- [ ] Struk digital (kirim WhatsApp)
 - [ ] Void / refund dengan alasan
-- [ ] Riwayat transaksi
+- [ ] Riwayat transaksi (menu Transaksi)
 
 ### Mode offline
 - [ ] Simpan katalog di perangkat (IndexedDB)
@@ -193,9 +214,9 @@ Tiap outlet juga diisi contoh: 8 layanan (termasuk 5 jenis potong rambut: Potong
 
 ## Keputusan yang perlu ditentukan sebelum modul POS
 
-- [ ] Metode pembayaran yang dipakai
-- [ ] Diskon per item atau per transaksi
-- [ ] Wajib pilih barber per layanan atau tidak
+- [x] Metode pembayaran: master Metode Bayar (Tunai / QRIS / Transfer) + Rekening Bank, bisa split
+- [x] Diskon: per item **dan** per transaksi (Rp atau %)
+- [x] Barber per layanan: opsional
 - [ ] Skema komisi barber
 - [ ] Pakai member / pelanggan atau tidak
 - [ ] Cetak struk: printer thermal (Bluetooth/USB) atau digital

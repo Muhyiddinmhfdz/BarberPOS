@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
+import Icon from '../../../components/Icon';
 
-export default function TopBar({ data, online, dashboardUrl }) {
+export default function TopBar({ data, online, dashboardUrl, onReload, reloading }) {
     return (
         <header className="flex h-16 shrink-0 items-center gap-3 bg-slate-900 px-4 text-white">
             <Link href={dashboardUrl} className="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">
@@ -15,6 +16,17 @@ export default function TopBar({ data, online, dashboardUrl }) {
             </div>
 
             <div className="ml-auto flex items-center gap-3">
+                <button
+                    type="button"
+                    onClick={onReload}
+                    disabled={reloading || !online}
+                    title="Muat ulang katalog (harga, layanan, barber, metode bayar)"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50"
+                >
+                    <Icon name="restore" className={`h-4 w-4 ${reloading ? 'animate-spin' : ''}`} />
+                    <span className="hidden md:inline">{reloading ? 'Memuat…' : 'Muat ulang'}</span>
+                </button>
+
                 <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
                         online ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/20 text-red-300'

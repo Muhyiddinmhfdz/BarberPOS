@@ -54,6 +54,22 @@ abstract class MasterDataController extends Controller
         return ['name', 'created_at', 'updated_at'];
     }
 
+    /** Kolom urutan default (A-Z) di tab Semua data. */
+    protected function defaultSort(): string
+    {
+        return 'name';
+    }
+
+    /**
+     * Data tambahan untuk halaman, mis. pilihan rekening di form metode pembayaran.
+     *
+     * @return array<string, mixed>
+     */
+    protected function pageProps(): array
+    {
+        return [];
+    }
+
     /** Model punya kolom is_active (filter status + tombol aktif/nonaktif). */
     protected function hasStatus(): bool
     {
@@ -101,7 +117,7 @@ abstract class MasterDataController extends Controller
         $explicitSort = in_array($request->query('sort'), $sortable, true);
 
         // Default: urut nama A-Z; di tab Terhapus: yang terakhir dihapus di atas.
-        $sort = $explicitSort ? $request->query('sort') : ($trashed ? 'deleted_at' : 'name');
+        $sort = $explicitSort ? $request->query('sort') : ($trashed ? 'deleted_at' : $this->defaultSort());
         $direction = $explicitSort
             ? ($request->query('direction') === 'desc' ? 'desc' : 'asc')
             : ($trashed ? 'desc' : 'asc');
@@ -151,6 +167,7 @@ abstract class MasterDataController extends Controller
             'perPageOptions' => static::PER_PAGE,
             'stats' => $this->stats(),
             'trashedCount' => $this->model()::onlyTrashed()->count(),
+            ...$this->pageProps(),
         ]);
     }
 

@@ -36,6 +36,8 @@ enum OutletRole: string
                 Ability::Barbers,
                 Ability::Services,
                 Ability::Products,
+                Ability::BankAccounts,
+                Ability::PaymentMethods,
                 Ability::Stocks,
                 Ability::Expenses,
                 Ability::Reports,

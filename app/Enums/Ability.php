@@ -17,6 +17,8 @@ enum Ability: string
     case Barbers = 'barbers';
     case Services = 'services';
     case Products = 'products';
+    case BankAccounts = 'bank-accounts';
+    case PaymentMethods = 'payment-methods';
     case Stocks = 'stocks';
     case Expenses = 'expenses';
     case Reports = 'reports';

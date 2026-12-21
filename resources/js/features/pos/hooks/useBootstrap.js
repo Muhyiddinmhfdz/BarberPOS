@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from '../../../components/Toast';
 import { api } from '../lib/api';
 
 /**
@@ -15,7 +16,9 @@ export function useBootstrap(url) {
             const data = await api(url);
             setState({ status: 'ready', data, error: null });
         } catch (error) {
-            setState({ status: 'error', data: null, error });
+            // Gagal memuat ulang padahal data lama ada: tetap pakai data lama.
+            setState((s) => (s.data ? { ...s, status: 'ready' } : { status: 'error', data: null, error }));
+            toast.error(error.message);
         }
     }, [url]);
 

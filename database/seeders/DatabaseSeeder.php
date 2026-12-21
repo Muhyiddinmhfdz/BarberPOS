@@ -3,9 +3,12 @@
 namespace Database\Seeders;
 
 use App\Enums\OutletRole;
+use App\Enums\PaymentType;
+use App\Models\BankAccount;
 use App\Models\Barber;
 use App\Models\Customer;
 use App\Models\Outlet;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\User;
@@ -73,6 +76,22 @@ class DatabaseSeeder extends Seeder
             $this->seedFor($outlet, Barber::class, ['name' => $name], [
                 'phone' => '0812000'.$outlet->id.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 'commission_percent' => 40, 'is_active' => true,
             ]);
+        }
+
+        // Rekening & metode bayar: Tunai, QRIS dan Transfer (terhubung ke rekening outlet).
+        $holder = $outlet->name;
+        $this->seedFor($outlet, BankAccount::class, ['bank_name' => 'BCA', 'account_number' => '12300000'.$outlet->id.'0'], ['account_holder' => $holder, 'is_active' => true]);
+        $this->seedFor($outlet, BankAccount::class, ['bank_name' => 'Mandiri', 'account_number' => '13700000'.$outlet->id.'0'], ['account_holder' => $holder, 'is_active' => true]);
+        $bca = BankAccount::forOutlet($outlet)->where('bank_name', 'BCA')->first();
+        $mandiri = BankAccount::forOutlet($outlet)->where('bank_name', 'Mandiri')->first();
+
+        foreach ([
+            ['Tunai', PaymentType::Cash, null],
+            ['QRIS', PaymentType::Qris, $bca->id],
+            ['Transfer BCA', PaymentType::Transfer, $bca->id],
+            ['Transfer Mandiri', PaymentType::Transfer, $mandiri->id],
+        ] as [$name, $type, $bankId]) {
+            $this->seedFor($outlet, PaymentMethod::class, ['name' => $name], ['type' => $type, 'bank_account_id' => $bankId, 'is_active' => true]);
         }
 
         foreach ([['Budi Santoso', true], ['Rudi Hartono', false]] as $i => [$name, $member]) {

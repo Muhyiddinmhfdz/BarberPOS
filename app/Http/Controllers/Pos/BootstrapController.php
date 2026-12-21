@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Pos;
 
 use App\Enums\Ability;
 use App\Http\Controllers\Controller;
+use App\Models\Barber;
 use App\Models\Outlet;
+use App\Models\PaymentMethod;
+use App\Models\Product;
+use App\Models\Service;
 use App\Services\CurrentOutletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +18,8 @@ use Illuminate\Http\Request;
  *
  * Data awal yang dibutuhkan React untuk menjalankan layar kasir.
  * Selalu berdasarkan outlet aktif di session (bukan parameter dari frontend).
- * Nantinya diperluas dengan katalog layanan/produk/barber untuk disimpan offline.
+ * Berisi katalog aktif (layanan, produk, barber, metode bayar) agar kasir
+ * cukup memuat sekali; nantinya disimpan di perangkat untuk mode offline.
  */
 class BootstrapController extends Controller
 {
@@ -48,6 +53,22 @@ class BootstrapController extends Controller
                 'code' => $o->code,
                 'role' => $o->pivot->role->label(),
             ])->values(),
+            'catalog' => [
+                'services' => Service::where('is_active', true)->orderBy('name')
+                    ->get(['id', 'name', 'price', 'duration_minutes', 'description']),
+                'products' => Product::where('is_active', true)->orderBy('name')
+                    ->get(['id', 'name', 'price', 'description']),
+                'barbers' => Barber::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+                'payment_methods' => PaymentMethod::with('bankAccount')->where('is_active', true)
+                    ->orderByRaw("case type when 'cash' then 0 when 'qris' then 1 else 2 end")->orderBy('name')->get()
+                    ->map(fn (PaymentMethod $m) => [
+                        'id' => $m->id,
+                        'name' => $m->name,
+                        'type' => $m->type->value,
+                        'type_label' => $m->type->label(),
+                        'bank_account' => $m->bankAccount?->label(),
+                    ]),
+            ],
             'server_time' => now()->toIso8601String(),
         ]);
     }

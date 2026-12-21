@@ -43,3 +43,16 @@ test('apply only touches listed fields that were sent', function () {
     expect(Sanitizer::apply(['name' => ' <b>A</b> ', 'other' => '<x>'], ['name' => 'text', 'price' => 'integer', 'is_active' => 'boolean']))
         ->toBe(['name' => 'A', 'is_active' => false]);
 });
+
+test('digits keeps only numbers and leading zeros', function () {
+    expect(Sanitizer::digits(' 0123-456 789 '))->toBe('0123456789')
+        ->and(Sanitizer::digits('abc'))->toBeNull()
+        ->and(Sanitizer::digits(null))->toBeNull();
+});
+
+test('each sanitizes every row of a list and leaves non-lists alone', function () {
+    expect(Sanitizer::each([['amount' => 'Rp 5.000', 'x' => 'drop'], 'bad'], ['amount' => 'integer']))
+        ->toBe([['amount' => 5000], 'bad'])
+        ->and(Sanitizer::each('hack', ['amount' => 'integer']))->toBe('hack')
+        ->and(Sanitizer::each(['a' => ['amount' => 1]], ['amount' => 'integer']))->toBe(['a' => ['amount' => 1]]);
+});
