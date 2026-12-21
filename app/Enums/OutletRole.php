@@ -32,6 +32,7 @@ enum OutletRole: string
                 Ability::Pos,
                 Ability::Transactions,
                 Ability::VoidTransactions,
+                Ability::Cash,
                 Ability::Customers,
                 Ability::DeleteCustomers,
                 Ability::Barbers,
@@ -47,6 +48,7 @@ enum OutletRole: string
             self::Cashier => [
                 Ability::Pos,
                 Ability::Transactions,
+                Ability::Cash,
                 Ability::Customers,
             ],
         };

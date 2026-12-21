@@ -10,10 +10,12 @@ use App\Models\BankAccount;
 use App\Models\Barber;
 use App\Models\Customer;
 use App\Models\Discount;
+use App\Models\ExpenseCategory;
 use App\Models\Outlet;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\Service;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
@@ -105,6 +107,12 @@ class DatabaseSeeder extends Seeder
         ] as [$name, $type, $value, $scope]) {
             $this->seedFor($outlet, Discount::class, ['name' => $name], ['type' => $type, 'value' => $value, 'scope' => $scope, 'is_active' => true]);
         }
+
+        foreach (['Sewa Tempat', 'Listrik & Air', 'Gaji & Bonus', 'Perlengkapan', 'Kebersihan', 'Internet & Pulsa', 'Lain-lain'] as $name) {
+            $this->seedFor($outlet, ExpenseCategory::class, ['name' => $name], ['is_active' => true]);
+        }
+
+        $this->seedFor($outlet, Supplier::class, ['name' => 'Toko Barber Supply'], ['phone' => '0812000'.$outlet->id.'0001', 'is_active' => true]);
 
         foreach ([['Budi Santoso', true], ['Rudi Hartono', false]] as $i => [$name, $member]) {
             $this->seedFor($outlet, Customer::class, ['name' => $name], [

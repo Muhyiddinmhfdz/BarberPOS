@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Finance\CashController;
 use App\Http\Controllers\FirstOutletController;
+use App\Http\Controllers\Inventory\PurchaseController;
+use App\Http\Controllers\Inventory\StockController;
 use App\Http\Controllers\Management;
 use App\Http\Controllers\MasterData;
 use App\Http\Controllers\ModuleController;
@@ -45,10 +48,14 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         'bank-accounts' => [MasterData\BankAccountController::class, 'bank_account'],
         'payment-methods' => [MasterData\PaymentMethodController::class, 'payment_method'],
         'discounts' => [MasterData\DiscountController::class, 'discount'],
+        'suppliers' => [MasterData\SupplierController::class, 'supplier', 'stocks'],
+        'expense-categories' => [MasterData\ExpenseCategoryController::class, 'expense_category', 'expenses'],
+        'expenses' => [MasterData\ExpenseController::class, 'expense', 'expenses'],
     ];
 
-    foreach ($masterData as $name => [$controller, $param]) {
-        Route::middleware("can:{$name}")->group(function () use ($name, $controller, $param) {
+    foreach ($masterData as $name => $definition) {
+        [$controller, $param, $ability] = $definition + [2 => $name];
+        Route::middleware("can:{$ability}")->group(function () use ($name, $controller, $param) {
             // Tambah/edit lewat modal di halaman daftar, jadi tidak ada halaman create/edit.
             Route::resource($name, $controller)->only(['index', 'store', 'update']);
 
@@ -62,8 +69,8 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
                 ->middleware($name === 'customers' ? 'can:customers.delete' : [])
                 ->withTrashed();
 
-            // Aktif/nonaktif cepat dari tabel (pelanggan tidak punya status).
-            if ($name !== 'customers') {
+            // Aktif/nonaktif cepat dari tabel (pelanggan & pengeluaran tidak punya status).
+            if (! in_array($name, ['customers', 'expenses'], true)) {
                 Route::patch("{$name}/{{$param}}/toggle", [$controller, 'toggle'])->name("{$name}.toggle");
             }
         });
@@ -75,6 +82,31 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         Route::get('transactions/{transaction}', 'show')->name('transactions.show');
         Route::post('transactions/{transaction}/void', 'void')->name('transactions.void')->middleware('can:transactions.void');
     });
+
+    // Stok, kartu stok & pembelian (owner/admin).
+    Route::middleware('can:stocks')->group(function () {
+        Route::get('stocks', [StockController::class, 'index'])->name('stocks.index');
+        Route::get('stocks/movements', [StockController::class, 'movements'])->name('stocks.movements');
+        Route::post('stocks/{product}/adjust', [StockController::class, 'adjust'])->name('stocks.adjust');
+
+        Route::get('purchases', [PurchaseController::class, 'index'])->name('purchases.index');
+        Route::post('purchases', [PurchaseController::class, 'store'])->name('purchases.store');
+        Route::get('purchases/{purchase}', [PurchaseController::class, 'show'])->name('purchases.show');
+        Route::post('purchases/{purchase}/void', [PurchaseController::class, 'void'])->name('purchases.void');
+    });
+
+    // Kas laci: semua role (kasir buka/tutup kas).
+    Route::middleware('can:cash')->controller(CashController::class)->prefix('cash')->name('cash.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('open', 'open')->name('open');
+        Route::post('movements', 'movement')->name('movements.store');
+        Route::post('close', 'close')->name('close');
+        Route::get('{cashSession}', 'show')->name('show');
+    });
+
+    // Sementara: halaman "segera hadir" untuk modul yang belum selesai.
+    Route::get('reports', ModuleController::class)->defaults('module', 'reports')->middleware('can:reports')->name('reports.index');
+    Route::get('settings', ModuleController::class)->defaults('module', 'settings')->middleware('can:settings')->name('settings.edit');
 
     // Placeholder modul POS yang belum dibuat, dilindungi Gate sesuai role outlet aktif.
     foreach (collect(config('pos.modules'))->whereNull('route') as $key => $module) {

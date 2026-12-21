@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { toast } from '../../components/Toast';
 import { cx } from '../../components/ui';
 import { formatRupiah } from '../../lib/format';
 import { http } from '../../lib/http';
-import { cleanText } from '../../lib/sanitize';
+import VoidForm from '../../components/form/VoidForm';
 import { Receipt } from '../pos/components/ReceiptModal';
 import { usePrinter } from '../pos/hooks/usePrinter';
 
@@ -89,7 +89,14 @@ export default function TransactionDetailModal({ id, onClose, onVoided }) {
                     <div className="border-t border-slate-200 p-4">
                         {voiding ? (
                             <VoidForm
-                                transaction={r}
+                                url={route('transactions.void', r.id)}
+                                title={`Batalkan transaksi ${r.number}?`}
+                                description={
+                                    <>
+                                        Total {formatRupiah(r.total)} tidak lagi dihitung di laporan, stok produk dikembalikan. Transaksi tetap tersimpan dengan tanda <b>Batal</b>.
+                                    </>
+                                }
+                                quickReasons={QUICK_REASONS}
                                 onCancel={() => setVoiding(false)}
                                 onDone={(data) => {
                                     setState({ loading: false, data, error: null });
@@ -148,82 +155,3 @@ export function StatusBadge({ voided }) {
 }
 
 /** Form alasan void: dikirim lewat JavaScript, dibersihkan di browser & server, try/catch. */
-function VoidForm({ transaction, onCancel, onDone }) {
-    const [reason, setReason] = useState('');
-    const [error, setError] = useState(null);
-    const [processing, setProcessing] = useState(false);
-    const input = useRef(null);
-
-    useEffect(() => {
-        setTimeout(() => input.current?.focus(), 50);
-    }, []);
-
-    const submit = async (e) => {
-        e.preventDefault();
-        if (processing) return;
-        const clean = cleanText(reason);
-        if (clean.length < 5) return setError('Tulis alasan pembatalan (minimal 5 huruf).');
-
-        setProcessing(true);
-        setError(null);
-        try {
-            const res = await http.post(route('transactions.void', transaction.id), { reason: clean });
-            toast.success(res.message);
-            onDone(res.data);
-        } catch (err) {
-            setError(err.errors?.reason ?? err.message);
-        } finally {
-            setProcessing(false);
-        }
-    };
-
-    return (
-        <form onSubmit={submit} noValidate className="space-y-3">
-            <div>
-                <p className="text-sm font-semibold text-slate-900">Batalkan transaksi {transaction.number}?</p>
-                <p className="text-xs text-slate-500">
-                    Total {formatRupiah(transaction.total)} tidak lagi dihitung di laporan. Transaksi tetap tersimpan dengan tanda <b>Batal</b>.
-                </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-                {QUICK_REASONS.map((q) => (
-                    <button
-                        key={q}
-                        type="button"
-                        onClick={() => setReason(q)}
-                        className={cx('rounded-full px-2.5 py-1 text-xs font-medium', reason === q ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')}
-                    >
-                        {q}
-                    </button>
-                ))}
-            </div>
-            <textarea
-                ref={input}
-                rows={2}
-                value={reason}
-                maxLength={500}
-                onChange={(e) => {
-                    setReason(e.target.value);
-                    setError(null);
-                }}
-                placeholder="Alasan pembatalan…"
-                className={cx('w-full rounded-lg text-sm focus:border-red-400 focus:ring-red-400', error ? 'border-red-400' : 'border-slate-300')}
-                aria-invalid={!!error}
-            />
-            {error && <p className="text-xs text-red-600">{error}</p>}
-            <div className="flex gap-2">
-                <button
-                    type="button"
-                    onClick={onCancel}
-                    disabled={processing}
-                    className="flex-1 rounded-xl border border-slate-300 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                    Kembali
-                </button>
-                <button type="submit" disabled={processing} className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-60">
-                    {processing ? 'Membatalkan…' : 'Ya, batalkan'}
-                </button>
-            </div>
-        </form>
-    );
-}

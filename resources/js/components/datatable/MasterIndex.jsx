@@ -10,8 +10,10 @@ import StatCards from './StatCards';
  * dengan tambah/edit lewat modal (tanpa pindah halaman).
  *
  * form: { defaults: (item|null) => data, fields: (form) => JSX }
+ * headerActions: tombol/link tambahan di kanan judul (mis. ke halaman kategori).
+ * addLabel: teks tombol tambah (default "Tambah {singular}").
  */
-export default function MasterIndex({ title, description, icon, stats, form, ...table }) {
+export default function MasterIndex({ title, description, icon, stats, form, headerActions, addLabel, children, ...table }) {
     // undefined = modal tertutup, null = tambah baru, object = edit baris itu
     const [editing, setEditing] = useState(undefined);
     const open = editing !== undefined;
@@ -44,18 +46,22 @@ export default function MasterIndex({ title, description, icon, stats, form, ...
                             {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => setEditing(null)}
-                        title='Tambah (tekan "n")'
-                        className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
-                    >
-                        <Icon name="plus" className="h-4 w-4" /> Tambah {table.singular}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {headerActions}
+                        <button
+                            type="button"
+                            onClick={() => setEditing(null)}
+                            title='Tambah (tekan "n")'
+                            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
+                        >
+                            <Icon name="plus" className="h-4 w-4" /> {addLabel ?? `Tambah ${table.singular}`}
+                        </button>
+                    </div>
                 </div>
             }
         >
             <StatCards stats={stats} />
+            {children}
             <DataTable {...table} onCreate={() => setEditing(null)} onEdit={setEditing} />
             <FormModal
                 show={open}

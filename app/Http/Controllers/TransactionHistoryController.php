@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\OutletRole;
+use App\Enums\StockMovementType;
 use App\Http\Requests\Transactions\VoidTransactionRequest;
 use App\Models\Barber;
 use App\Models\PaymentMethod;
@@ -10,6 +11,7 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\User;
 use App\Services\CurrentOutletService;
+use App\Services\StockService;
 use App\Support\Receipt;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -119,10 +121,10 @@ class TransactionHistoryController extends Controller
     }
 
     /** Batalkan transaksi (tidak dihapus): tandai voided_at, voided_by, void_reason. */
-    public function void(VoidTransactionRequest $request, Transaction $transaction): JsonResponse
+    public function void(VoidTransactionRequest $request, Transaction $transaction, StockService $stock): JsonResponse
     {
         try {
-            $result = DB::transaction(function () use ($request, $transaction) {
+            $result = DB::transaction(function () use ($request, $transaction, $stock) {
                 // Kunci baris agar dua orang tidak membatalkan bersamaan.
                 $locked = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
@@ -135,6 +137,15 @@ class TransactionHistoryController extends Controller
                     'voided_by' => $request->user()->id,
                     'void_reason' => $request->validated('reason'),
                 ])->save();
+
+                // Produk yang terjual dikembalikan ke stok.
+                $productLines = $locked->items()->where('item_type', 'product')->get();
+                $products = $stock->lock($productLines->pluck('item_id')->unique()->values()->all());
+                foreach ($productLines as $line) {
+                    if ($product = $products->get($line->item_id)) {
+                        $stock->move($product, $line->quantity, StockMovementType::SaleVoid, $locked, $locked->number, 'Void: '.$locked->void_reason, $line->cost ?: null);
+                    }
+                }
 
                 return $locked;
             });

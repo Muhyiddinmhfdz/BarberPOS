@@ -19,6 +19,7 @@ export default function Index() {
         links: {
             services: can.services ? route('services.index') : null,
             products: can.products ? route('products.index') : null,
+            cash: can.cash ? route('cash.index') : null,
         },
     };
 

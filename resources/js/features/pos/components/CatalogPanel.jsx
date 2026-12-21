@@ -112,6 +112,20 @@ export default function CatalogPanel({ catalog, cartLines, onAdd, links }) {
                                     <span className="mt-auto flex items-end justify-between gap-2 pt-2">
                                         <span className="font-semibold tabular-nums text-slate-900">{formatRupiah(item.price)}</span>
                                         {item.duration_minutes && <span className="text-xs text-slate-400">{item.duration_minutes} mnt</span>}
+                                        {item.kind === 'product' && (
+                                            <span
+                                                className={cx(
+                                                    'rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums',
+                                                    item.stock_status === 'out'
+                                                        ? 'bg-red-50 text-red-600'
+                                                        : item.stock_status === 'low'
+                                                          ? 'bg-amber-50 text-amber-700'
+                                                          : 'text-slate-400',
+                                                )}
+                                            >
+                                                {item.stock <= 0 ? 'Habis' : `Stok ${item.stock - (qty ?? 0)}`}
+                                            </span>
+                                        )}
                                     </span>
                                     {qty > 0 && (
                                         <span className="absolute right-2 top-2 flex h-6 min-w-[1.5rem] items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-bold text-slate-900">

@@ -13,6 +13,7 @@ enum Ability: string
     case Pos = 'pos';
     case Transactions = 'transactions';
     case VoidTransactions = 'transactions.void';
+    case Cash = 'cash';
     case Customers = 'customers';
     case DeleteCustomers = 'customers.delete';
     case Barbers = 'barbers';

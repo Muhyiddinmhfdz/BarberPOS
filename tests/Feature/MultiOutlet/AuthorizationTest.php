@@ -23,8 +23,13 @@ dataset('access matrix', [
     ['/barbers', 200, 200, 403],
     ['/services', 200, 200, 403],
     ['/products', 200, 200, 403],
+    ['/cash', 200, 200, 200],
     ['/stocks', 200, 200, 403],
+    ['/stocks/movements', 200, 200, 403],
+    ['/purchases', 200, 200, 403],
+    ['/suppliers', 200, 200, 403],
     ['/expenses', 200, 200, 403],
+    ['/expense-categories', 200, 200, 403],
     ['/reports', 200, 200, 403],
     ['/settings', 200, 403, 403],
     ['/management/outlets', 200, 403, 403],
@@ -48,12 +53,12 @@ test('cashier cannot create outlets even by posting directly', function () {
 test('sidebar only receives menus the role can access', function () {
     actingInOutlet($this->cashier, $this->outlet)->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('menu', fn ($menu) => collect($menu)->pluck('key')->all() === ['pos', 'transactions', 'customers'])
+            ->where('menu', fn ($menu) => collect($menu)->pluck('key')->all() === ['pos', 'transactions', 'cash', 'customers'])
             ->where('can', fn ($can) => $can['pos'] && ! $can['reports'] && ! $can['manage.outlets'] && ! $can['manage.users']));
 
     actingInOutlet($this->owner, $this->outlet)->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page
-            ->has('menu', count(config('pos.modules')))
+            ->has('menu', collect(config('pos.modules'))->filter(fn ($m) => $m['sidebar'] ?? true)->count())
             ->where('can', fn ($can) => $can['manage.outlets'] && $can['manage.users']));
 });
 

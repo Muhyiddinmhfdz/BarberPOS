@@ -8,6 +8,7 @@ import PrinterModal from './components/PrinterModal';
 import ReceiptModal from './components/ReceiptModal';
 import TopBar from './components/TopBar';
 import { useBootstrap } from './hooks/useBootstrap';
+import { cx } from '../../components/ui';
 import { useCart } from './hooks/useCart';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { usePrinter } from './hooks/usePrinter';
@@ -118,6 +119,17 @@ function Register({ data, config, online, reload, reloading }) {
             {!online && (
                 <div className="bg-red-50 px-4 py-2 text-center text-sm text-red-700">
                     Koneksi terputus. Keranjang tetap tersimpan di perangkat ini; pembayaran bisa dilanjutkan setelah online kembali.
+                </div>
+            )}
+
+            {data.cash_session && !data.cash_session.open && (
+                <div className={cx('px-4 py-2 text-center text-sm', data.rules?.require_cash_session ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600')}>
+                    {data.rules?.require_cash_session ? 'Kas belum dibuka. Pembayaran tidak bisa diproses sebelum kas dibuka.' : 'Kas laci belum dibuka hari ini.'}{' '}
+                    {config.links?.cash && (
+                        <a href={config.links.cash} className="font-semibold underline">
+                            Buka kas
+                        </a>
+                    )}
                 </div>
             )}
 

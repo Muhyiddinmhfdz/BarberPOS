@@ -19,7 +19,10 @@ class TransactionItem extends Model
             'discount_value' => 'float',
             'discount_amount' => 'integer',
             'total' => 'integer',
+            'net_total' => 'integer',
             'barber_commission_percent' => 'float',
+            'commission_amount' => 'integer',
+            'cost' => 'integer',
         ];
     }
 

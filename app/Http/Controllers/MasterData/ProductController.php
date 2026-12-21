@@ -31,7 +31,7 @@ class ProductController extends MasterDataController
 
     protected function sortable(): array
     {
-        return ['name', 'price', 'created_at', 'updated_at'];
+        return ['name', 'price', 'stock', 'created_at', 'updated_at'];
     }
 
     protected function stats(): array
@@ -49,17 +49,17 @@ class ProductController extends MasterDataController
     /** @param  Product  $item */
     protected function present(Model $item): array
     {
-        return $item->only(['id', 'name', 'price', 'description', 'is_active']);
+        return [...$item->only(['id', 'name', 'price', 'stock', 'min_stock', 'cost', 'description', 'is_active']), 'stock_status' => $item->stockStatus()];
     }
 
     public function store(ProductRequest $request): JsonResponse
     {
-        return $this->storeItem($request->validated());
+        return $this->storeItem($request->productData());
     }
 
     public function update(ProductRequest $request, Product $product): JsonResponse
     {
-        return $this->updateItem($product, $request->validated());
+        return $this->updateItem($product, $request->productData());
     }
 
     public function destroy(Product $product): JsonResponse

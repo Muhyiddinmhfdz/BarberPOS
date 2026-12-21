@@ -65,8 +65,14 @@ function Sidebar({ onClose }) {
             active ? 'bg-amber-400/10 text-amber-300' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
         }`;
 
-    const mainMenu = menu.filter((m) => m.section === 'main');
+    const isActive = (m) => [m.active].flat().some((pattern) => route().current(pattern));
+    const groups = [
+        { key: 'main', label: null },
+        { key: 'master', label: 'Data Master' },
+        { key: 'finance', label: 'Stok & Keuangan' },
+    ].map((g) => ({ ...g, items: menu.filter((m) => m.section === g.key) }));
     const systemMenu = menu.filter((m) => m.section === 'system');
+    const heading = 'px-3 pb-1 pt-5 text-xs font-semibold uppercase tracking-wider text-slate-500';
 
     return (
         <div className="flex h-full flex-col">
@@ -89,15 +95,23 @@ function Sidebar({ onClose }) {
                     <Icon name="home" /> Dashboard
                 </Link>
 
-                {mainMenu.map((m) => (
-                    <Link key={m.key} href={route(m.route)} className={link(route().current(m.active))}>
-                        <Icon name={m.icon} /> {m.label}
-                    </Link>
-                ))}
+                {groups.map(
+                    (g) =>
+                        g.items.length > 0 && (
+                            <div key={g.key} className="space-y-1">
+                                {g.label && <p className={heading}>{g.label}</p>}
+                                {g.items.map((m) => (
+                                    <Link key={m.key} href={route(m.route)} className={link(isActive(m))}>
+                                        <Icon name={m.icon} /> {m.label}
+                                    </Link>
+                                ))}
+                            </div>
+                        ),
+                )}
 
                 {(can['manage.outlets'] || can['manage.users']) && (
                     <>
-                        <p className="px-3 pb-1 pt-5 text-xs font-semibold uppercase tracking-wider text-slate-500">Management</p>
+                        <p className={heading}>Management</p>
                         {can['manage.outlets'] && (
                             <Link href={route('management.outlets.index')} className={link(route().current('management.outlets.*'))}>
                                 <Icon name="store" /> Outlet
@@ -114,7 +128,7 @@ function Sidebar({ onClose }) {
                 {systemMenu.length > 0 && (
                     <div className="pt-4">
                         {systemMenu.map((m) => (
-                            <Link key={m.key} href={route(m.route)} className={link(route().current(m.active))}>
+                            <Link key={m.key} href={route(m.route)} className={link(isActive(m))}>
                                 <Icon name={m.icon} /> {m.label}
                             </Link>
                         ))}
@@ -152,7 +166,10 @@ function OutletSwitcher() {
             align="left"
             width="w-72"
             trigger={
-                <button type="button" className="flex max-w-[14rem] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-left shadow-sm hover:border-slate-300 sm:max-w-xs">
+                <button
+                    type="button"
+                    className="flex max-w-[14rem] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-left shadow-sm hover:border-slate-300 sm:max-w-xs"
+                >
                     <Icon name="store" className="h-4 w-4 text-amber-500" />
                     <span className="min-w-0">
                         <span className="block text-[10px] font-semibold uppercase leading-none tracking-wider text-slate-400">Outlet aktif</span>

@@ -25,6 +25,7 @@ import { TABLE_PROPS } from './FormModal';
  * tabs: { name, options: [{ value, label, count?, icon? }] } (default: Semua data / Terhapus)
  * renderActions(item, ctx): ganti tombol edit/hapus bawaan; onRowClick(item): baris bisa diklik.
  * toolbar({ visit, filters }): elemen tambahan di bawah kolom cari (mis. tombol periode).
+ * indexRoute: nama route daftar jika bukan "{resource}.index"; showActions=false: tanpa kolom Aksi.
  */
 export default function DataTable({
     resource,
@@ -48,6 +49,8 @@ export default function DataTable({
     rowClassName,
     emptyText,
     toolbar,
+    indexRoute,
+    showActions = true,
 }) {
     const tabConfig = tabs ?? {
         name: 'trashed',
@@ -79,7 +82,7 @@ export default function DataTable({
         if (next.per_page && next.per_page !== 20) params.per_page = next.per_page;
         if (!resetPage && items.current_page > 1) params.page = items.current_page;
 
-        router.get(route(`${resource}.index`), params, {
+        router.get(route(indexRoute ?? `${resource}.index`), params, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -168,14 +171,14 @@ export default function DataTable({
         visit({ search: '', ...Object.fromEntries(filterNames.map((name) => [name, null])) });
     };
 
-    const colSpan = columns.length + (filters.trashed ? 2 : 1);
+    const colSpan = columns.length + (filters.trashed ? 1 : 0) + (showActions ? 1 : 0);
 
     return (
         <>
             <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
                 {/* Tab + toolbar */}
                 <div className="border-b border-slate-200 px-4 pt-3">
-                    <div className="-mb-px flex gap-6 text-sm font-medium">
+                    <div className="-mb-px flex gap-6 overflow-x-auto whitespace-nowrap text-sm font-medium">
                         {tabConfig.options.map(({ value, label, count, icon }) => (
                             <button
                                 key={label}
@@ -327,7 +330,7 @@ export default function DataTable({
                                             </SortButton>
                                         </th>
                                     )}
-                                    <th className="px-4 py-3 text-right">Aksi</th>
+                                    {showActions && <th className="px-4 py-3 text-right">Aksi</th>}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
@@ -348,22 +351,24 @@ export default function DataTable({
                                             </td>
                                         ))}
                                         {filters.trashed && <td className="whitespace-nowrap px-4 py-3 text-xs">{formatDateTime(item.deleted_at)}</td>}
-                                        <td className="whitespace-nowrap px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                                            {renderActions ? (
-                                                renderActions(item, ctx)
-                                            ) : (
-                                                <RowActions
-                                                    resource={resource}
-                                                    item={item}
-                                                    trashed={filters.trashed}
-                                                    canDelete={canDelete}
-                                                    onEdit={onEdit}
-                                                    onDelete={setConfirm}
-                                                    onRestore={(i) => action('patch', 'restore', i)}
-                                                    busy={busyId === item.id}
-                                                />
-                                            )}
-                                        </td>
+                                        {showActions && (
+                                            <td className="whitespace-nowrap px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                                                {renderActions ? (
+                                                    renderActions(item, ctx)
+                                                ) : (
+                                                    <RowActions
+                                                        resource={resource}
+                                                        item={item}
+                                                        trashed={filters.trashed}
+                                                        canDelete={canDelete}
+                                                        onEdit={onEdit}
+                                                        onDelete={setConfirm}
+                                                        onRestore={(i) => action('patch', 'restore', i)}
+                                                        busy={busyId === item.id}
+                                                    />
+                                                )}
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                                 {items.data.length === 0 && (
@@ -396,22 +401,24 @@ export default function DataTable({
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0 flex-1">{first.render(item, ctx)}</div>
-                                        <div onClick={(e) => e.stopPropagation()}>
-                                            {renderActions ? (
-                                                renderActions(item, ctx)
-                                            ) : (
-                                                <RowActions
-                                                    resource={resource}
-                                                    item={item}
-                                                    trashed={filters.trashed}
-                                                    canDelete={canDelete}
-                                                    onEdit={onEdit}
-                                                    onDelete={setConfirm}
-                                                    onRestore={(i) => action('patch', 'restore', i)}
-                                                    busy={busyId === item.id}
-                                                />
-                                            )}
-                                        </div>
+                                        {showActions && (
+                                            <div onClick={(e) => e.stopPropagation()}>
+                                                {renderActions ? (
+                                                    renderActions(item, ctx)
+                                                ) : (
+                                                    <RowActions
+                                                        resource={resource}
+                                                        item={item}
+                                                        trashed={filters.trashed}
+                                                        canDelete={canDelete}
+                                                        onEdit={onEdit}
+                                                        onDelete={setConfirm}
+                                                        onRestore={(i) => action('patch', 'restore', i)}
+                                                        busy={busyId === item.id}
+                                                    />
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                                         {rest

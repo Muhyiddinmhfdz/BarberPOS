@@ -60,6 +60,12 @@ abstract class MasterDataController extends Controller
         return 'name';
     }
 
+    /** Arah urutan default (asc untuk nama, desc untuk tanggal). */
+    protected function defaultDirection(): string
+    {
+        return 'asc';
+    }
+
     /**
      * Data tambahan untuk halaman, mis. pilihan rekening di form metode pembayaran.
      *
@@ -119,8 +125,8 @@ abstract class MasterDataController extends Controller
         // Default: urut nama A-Z; di tab Terhapus: yang terakhir dihapus di atas.
         $sort = $explicitSort ? $request->query('sort') : ($trashed ? 'deleted_at' : $this->defaultSort());
         $direction = $explicitSort
-            ? ($request->query('direction') === 'desc' ? 'desc' : 'asc')
-            : ($trashed ? 'desc' : 'asc');
+            ? ($request->query('direction') === 'desc' ? 'desc' : ($request->query('direction') === 'asc' ? 'asc' : $this->defaultDirection()))
+            : ($trashed ? 'desc' : $this->defaultDirection());
         $perPage = in_array((int) $request->query('per_page'), static::PER_PAGE, true) ? (int) $request->query('per_page') : 20;
         $status = $this->hasStatus() && in_array($request->query('status'), ['active', 'inactive'], true)
             ? $request->query('status') : null;

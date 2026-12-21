@@ -26,7 +26,35 @@ class Outlet extends Model
     {
         return [
             'is_active' => 'boolean',
+            'settings' => 'array',
         ];
+    }
+
+    /** Nilai default setting outlet (dipakai jika belum pernah disimpan). */
+    public const SETTING_DEFAULTS = [
+        'receipt_header' => null,                          // tagline di bawah nama outlet pada struk
+        'receipt_footer' => 'Terima kasih atas kunjungan Anda',
+        'show_logo' => true,                               // logo di struk layar/browser
+        'require_cash_session' => false,                   // POS wajib buka kas dulu
+        'allow_negative_stock' => true,                    // boleh jual walau stok tercatat habis
+        'commission_base' => 'net',                        // App\Enums\CommissionBase
+    ];
+
+    /** Satu setting outlet (atau default-nya). */
+    public function setting(string $key): mixed
+    {
+        return ($this->settings ?? [])[$key] ?? self::SETTING_DEFAULTS[$key] ?? null;
+    }
+
+    /** @return array<string, mixed> semua setting (default + yang tersimpan) */
+    public function allSettings(): array
+    {
+        return array_merge(self::SETTING_DEFAULTS, array_intersect_key($this->settings ?? [], self::SETTING_DEFAULTS));
+    }
+
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? asset('storage/'.$this->logo_path) : null;
     }
 
     /**

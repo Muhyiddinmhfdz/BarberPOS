@@ -14,18 +14,25 @@ return [
     'timezone' => env('POS_TIMEZONE', 'Asia/Jakarta'),
 
     'modules' => [
+        // section: main (Kasir) | master (Data Master) | finance (Stok & Keuangan) | system
+        // sidebar => false: punya route & hak akses, tapi dibuka dari halaman lain (bukan menu).
+        // also_active: pola route lain yang ikut menandai menu ini aktif.
         'pos' => ['label' => 'POS', 'path' => 'pos', 'ability' => 'pos', 'icon' => 'pos', 'section' => 'main', 'action' => PosController::class, 'description' => 'Layar kasir untuk transaksi layanan dan produk.'],
         'transactions' => ['label' => 'Transaksi', 'path' => 'transactions', 'ability' => 'transactions', 'icon' => 'receipt', 'section' => 'main', 'route' => 'transactions.index', 'description' => 'Riwayat transaksi outlet.'],
+        'cash' => ['label' => 'Kas', 'path' => 'cash', 'ability' => 'cash', 'icon' => 'cash', 'section' => 'main', 'route' => 'cash.index', 'description' => 'Buka & tutup kas laci, kas masuk/keluar.'],
         'customers' => ['label' => 'Pelanggan', 'path' => 'customers', 'ability' => 'customers', 'icon' => 'users', 'section' => 'main', 'route' => 'customers.index', 'description' => 'Data pelanggan dan riwayat kunjungan.'],
-        'barbers' => ['label' => 'Kapster', 'path' => 'barbers', 'ability' => 'barbers', 'icon' => 'scissors', 'section' => 'main', 'route' => 'barbers.index', 'description' => 'Data kapster dan komisi.'],
-        'services' => ['label' => 'Layanan', 'path' => 'services', 'ability' => 'services', 'icon' => 'tag', 'section' => 'main', 'route' => 'services.index', 'description' => 'Daftar layanan dan harga.'],
-        'products' => ['label' => 'Produk', 'path' => 'products', 'ability' => 'products', 'icon' => 'cube', 'section' => 'main', 'route' => 'products.index', 'description' => 'Produk yang dijual (pomade, shampoo, dll).'],
-        'discounts' => ['label' => 'Diskon', 'path' => 'discounts', 'ability' => 'discounts', 'icon' => 'percent', 'section' => 'main', 'route' => 'discounts.index', 'description' => 'Master diskon yang dipilih kasir saat bayar.'],
-        'payment-methods' => ['label' => 'Metode Bayar', 'path' => 'payment-methods', 'ability' => 'payment-methods', 'icon' => 'card', 'section' => 'main', 'route' => 'payment-methods.index', 'description' => 'Tunai, QRIS, transfer yang dipakai di POS.'],
-        'bank-accounts' => ['label' => 'Rekening Bank', 'path' => 'bank-accounts', 'ability' => 'bank-accounts', 'icon' => 'bank', 'section' => 'main', 'route' => 'bank-accounts.index', 'description' => 'Rekening tujuan QRIS & transfer.'],
-        'stocks' => ['label' => 'Stok', 'path' => 'stocks', 'ability' => 'stocks', 'icon' => 'layers', 'section' => 'main', 'description' => 'Pergerakan dan penyesuaian stok.'],
-        'expenses' => ['label' => 'Pengeluaran', 'path' => 'expenses', 'ability' => 'expenses', 'icon' => 'wallet', 'section' => 'main', 'description' => 'Pencatatan biaya operasional.'],
-        'reports' => ['label' => 'Laporan', 'path' => 'reports', 'ability' => 'reports', 'icon' => 'chart', 'section' => 'main', 'description' => 'Laporan penjualan dan kinerja.'],
-        'settings' => ['label' => 'Setting', 'path' => 'settings', 'ability' => 'settings', 'icon' => 'cog', 'section' => 'system', 'description' => 'Pengaturan outlet dan aplikasi (khusus owner).'],
+        'barbers' => ['label' => 'Kapster', 'path' => 'barbers', 'ability' => 'barbers', 'icon' => 'scissors', 'section' => 'master', 'route' => 'barbers.index', 'description' => 'Data kapster dan komisi.'],
+        'services' => ['label' => 'Layanan', 'path' => 'services', 'ability' => 'services', 'icon' => 'tag', 'section' => 'master', 'route' => 'services.index', 'description' => 'Daftar layanan dan harga.'],
+        'products' => ['label' => 'Produk', 'path' => 'products', 'ability' => 'products', 'icon' => 'cube', 'section' => 'master', 'route' => 'products.index', 'description' => 'Produk yang dijual (pomade, shampoo, dll).'],
+        'discounts' => ['label' => 'Diskon', 'path' => 'discounts', 'ability' => 'discounts', 'icon' => 'percent', 'section' => 'master', 'route' => 'discounts.index', 'description' => 'Master diskon yang dipilih kasir saat bayar.'],
+        'payment-methods' => ['label' => 'Metode Bayar', 'path' => 'payment-methods', 'ability' => 'payment-methods', 'icon' => 'card', 'section' => 'master', 'route' => 'payment-methods.index', 'description' => 'Tunai, QRIS, transfer yang dipakai di POS.'],
+        'bank-accounts' => ['label' => 'Rekening Bank', 'path' => 'bank-accounts', 'ability' => 'bank-accounts', 'icon' => 'bank', 'section' => 'master', 'route' => 'bank-accounts.index', 'description' => 'Rekening tujuan QRIS & transfer.'],
+        'stocks' => ['label' => 'Stok', 'path' => 'stocks', 'ability' => 'stocks', 'icon' => 'layers', 'section' => 'finance', 'route' => 'stocks.index', 'description' => 'Stok produk, penyesuaian & kartu stok.'],
+        'purchases' => ['label' => 'Pembelian', 'path' => 'purchases', 'ability' => 'stocks', 'icon' => 'cart', 'section' => 'finance', 'route' => 'purchases.index', 'also_active' => ['suppliers.*'], 'description' => 'Pembelian produk dari supplier (stok masuk).'],
+        'suppliers' => ['label' => 'Supplier', 'path' => 'suppliers', 'ability' => 'stocks', 'icon' => 'store', 'section' => 'finance', 'route' => 'suppliers.index', 'sidebar' => false, 'description' => 'Daftar pemasok produk.'],
+        'expenses' => ['label' => 'Pengeluaran', 'path' => 'expenses', 'ability' => 'expenses', 'icon' => 'wallet', 'section' => 'finance', 'route' => 'expenses.index', 'also_active' => ['expense-categories.*'], 'description' => 'Pencatatan biaya operasional.'],
+        'expense-categories' => ['label' => 'Kategori Pengeluaran', 'path' => 'expense-categories', 'ability' => 'expenses', 'icon' => 'tag', 'section' => 'finance', 'route' => 'expense-categories.index', 'sidebar' => false, 'description' => 'Kategori biaya operasional.'],
+        'reports' => ['label' => 'Laporan', 'path' => 'reports', 'ability' => 'reports', 'icon' => 'chart', 'section' => 'finance', 'route' => 'reports.index', 'description' => 'Laporan penjualan, kapster & komisi, laba rugi.'],
+        'settings' => ['label' => 'Setting', 'path' => 'settings', 'ability' => 'settings', 'icon' => 'cog', 'section' => 'system', 'route' => 'settings.edit', 'description' => 'Pengaturan outlet, struk & aturan operasional (khusus owner).'],
     ],
 ];

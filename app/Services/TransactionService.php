@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\CommissionBase;
 use App\Enums\DiscountScope;
 use App\Enums\PaymentType;
+use App\Enums\StockMovementType;
 use App\Models\Barber;
+use App\Models\CashSession;
 use App\Models\Customer;
 use App\Models\Discount;
 use App\Models\Outlet;
@@ -26,7 +29,7 @@ use Illuminate\Validation\ValidationException;
  */
 class TransactionService
 {
-    public function __construct(private CurrentOutletService $currentOutlet) {}
+    public function __construct(private CurrentOutletService $currentOutlet, private StockService $stock) {}
 
     /**
      * @param  array<string, mixed>  $data  hasil StoreTransactionRequest::validated()
@@ -41,6 +44,12 @@ class TransactionService
             return [$existing, false];
         }
 
+        $outlet = $this->currentOutlet->get();
+
+        if ($outlet->setting('require_cash_session') && ! CashSession::whereNull('closed_at')->exists()) {
+            throw ValidationException::withMessages(['cash_session' => 'Kas belum dibuka. Buka kas dulu di menu Kas sebelum menerima pembayaran.']);
+        }
+
         $discounts = $this->discounts($data);
         $lines = $this->lines($data['items'], $discounts);
         $subtotal = $lines->sum('subtotal');
@@ -50,16 +59,23 @@ class TransactionService
         $discount = $this->discountFor($discounts, $data['discount_id'] ?? null, DiscountScope::Transaction, 'discount_id');
         $discountAmount = $discount?->apply($afterItems) ?? 0;
         $total = $afterItems - $discountAmount;
+        $lines = $this->allocate($lines, $discountAmount, CommissionBase::tryFrom((string) $outlet->setting('commission_base')) ?? CommissionBase::Net);
 
         $payments = $this->payments($data['payments'] ?? [], $total);
         $paid = $payments->sum('amount');
         $customer = isset($data['customer_id']) ? Customer::find($data['customer_id']) : null;
 
-        $transaction = DB::transaction(function () use ($data, $cashier, $lines, $subtotal, $itemDiscount, $discount, $discountAmount, $total, $payments, $paid, $customer) {
+        $transaction = DB::transaction(function () use ($data, $cashier, $lines, $subtotal, $itemDiscount, $discount, $discountAmount, $total, $payments, $paid, $customer, $outlet) {
+            // Kunci produk yang dijual: stok & HPP dibaca ulang di dalam transaksi DB.
+            $products = $this->stock->lock($lines->where('item_type', 'product')->pluck('item_id')->unique()->values()->all());
+            $lines = $lines->map(fn (array $line) => $line['item_type'] === 'product'
+                ? [...$line, 'cost' => $products->get($line['item_id'])->cost]
+                : $line);
+
             $transaction = new Transaction;
             $transaction->forceFill([
                 'uuid' => $data['uuid'],
-                'number' => $this->nextNumber($this->currentOutlet->get()),
+                'number' => $this->nextNumber($outlet),
                 'user_id' => $cashier->id,
                 'customer_id' => $customer?->id,
                 'customer_name' => $customer?->name,
@@ -81,10 +97,58 @@ class TransactionService
             $lines->each(fn (array $line) => $transaction->items()->forceCreate($line));
             $payments->each(fn (array $payment) => $transaction->payments()->forceCreate($payment));
 
+            // Stok berkurang per baris produk (produk yang sama di 2 baris dihitung 2 kali).
+            $lines->each(function (array $line, int $i) use ($products, $transaction, $outlet) {
+                if ($line['item_type'] !== 'product') {
+                    return;
+                }
+                $this->stock->move(
+                    $products->get($line['item_id']),
+                    -$line['quantity'],
+                    StockMovementType::Sale,
+                    $transaction,
+                    $transaction->number,
+                    allowNegative: (bool) $outlet->setting('allow_negative_stock'),
+                    errorKey: "items.{$i}.quantity",
+                );
+            });
+
             return $transaction;
         });
 
         return [$transaction, true];
+    }
+
+    /**
+     * Bagi diskon transaksi ke setiap baris secara proporsional (sisa pembulatan ke baris terakhir),
+     * lalu hitung komisi kapster per baris layanan.
+     *
+     * net_total = uang yang benar-benar diterima untuk baris itu (dipakai laporan omzet per item/kapster).
+     *
+     * @param  Collection<int, array<string, mixed>>  $lines
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function allocate(Collection $lines, int $discountAmount, CommissionBase $base): Collection
+    {
+        $sum = $lines->sum('total');
+        $allocated = 0;
+        $last = $lines->count() - 1;
+
+        return $lines->values()->map(function (array $line, int $i) use ($sum, $discountAmount, &$allocated, $last, $base) {
+            $share = $i === $last ? $discountAmount - $allocated : ($sum > 0 ? intdiv($line['total'] * $discountAmount, $sum) : 0);
+            $allocated += $share;
+            $net = max(0, $line['total'] - $share);
+            $commissionBase = $base === CommissionBase::Gross ? $line['subtotal'] : $net;
+
+            return [
+                ...$line,
+                'net_total' => $net,
+                'commission_amount' => $line['barber_id'] && $line['barber_commission_percent']
+                    ? (int) round($commissionBase * $line['barber_commission_percent'] / 100)
+                    : 0,
+                'cost' => 0,
+            ];
+        });
     }
 
     /**

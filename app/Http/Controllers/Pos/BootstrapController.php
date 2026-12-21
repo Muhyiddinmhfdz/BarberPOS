@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pos;
 use App\Enums\Ability;
 use App\Http\Controllers\Controller;
 use App\Models\Barber;
+use App\Models\CashSession;
 use App\Models\Discount;
 use App\Models\Outlet;
 use App\Models\PaymentMethod;
@@ -58,7 +59,8 @@ class BootstrapController extends Controller
                 'services' => Service::where('is_active', true)->orderBy('name')
                     ->get(['id', 'name', 'price', 'duration_minutes', 'description']),
                 'products' => Product::where('is_active', true)->orderBy('name')
-                    ->get(['id', 'name', 'price', 'description']),
+                    ->get(['id', 'name', 'price', 'description', 'stock', 'min_stock'])
+                    ->map(fn (Product $p) => [...$p->only(['id', 'name', 'price', 'description', 'stock']), 'stock_status' => $p->stockStatus()]),
                 'barbers' => Barber::where('is_active', true)->orderBy('name')->get(['id', 'name']),
                 'payment_methods' => PaymentMethod::with('bankAccount')->where('is_active', true)
                     ->orderByRaw("case type when 'cash' then 0 when 'qris' then 1 else 2 end")->orderBy('name')->get()
@@ -79,6 +81,14 @@ class BootstrapController extends Controller
                         'scope' => $d->scope->value,
                     ]),
             ],
+            // Aturan outlet yang memengaruhi layar kasir.
+            'rules' => [
+                'allow_negative_stock' => (bool) $outlet->setting('allow_negative_stock'),
+                'require_cash_session' => (bool) $outlet->setting('require_cash_session'),
+            ],
+            'cash_session' => ($session = CashSession::whereNull('closed_at')->first())
+                ? ['open' => true, 'opened_at' => $session->opened_at->toIso8601String()]
+                : ['open' => false],
             'server_time' => now()->toIso8601String(),
         ]);
     }

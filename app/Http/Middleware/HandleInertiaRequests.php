@@ -65,7 +65,7 @@ class HandleInertiaRequests extends Middleware
             // Menu modul (config/pos.php) yang boleh diakses.
             'menu' => fn () => $request->user()
                 ? collect(config('pos.modules'))
-                    ->filter(fn (array $m) => $request->user()->can($m['ability']))
+                    ->filter(fn (array $m) => ($m['sidebar'] ?? true) && $request->user()->can($m['ability']))
                     ->map(fn (array $m, string $key) => [
                         'key' => $key,
                         'label' => $m['label'],
@@ -73,7 +73,7 @@ class HandleInertiaRequests extends Middleware
                         'section' => $m['section'],
                         'route' => $m['route'] ?? "modules.{$key}",
                         // pola untuk menandai menu aktif (mis. services.* mencakup create/edit)
-                        'active' => isset($m['route']) ? "{$key}.*" : "modules.{$key}",
+                        'active' => [isset($m['route']) ? "{$key}.*" : "modules.{$key}", ...($m['also_active'] ?? [])],
                     ])->values()
                 : [],
 

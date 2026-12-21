@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Produk yang dijual (pomade, shampoo, dll) milik satu outlet. */
-#[Fillable(['name', 'price', 'description', 'is_active'])]
+/* stock tidak bisa diisi langsung: hanya lewat App\Services\StockService (pembelian, penjualan, penyesuaian). */
+#[Fillable(['name', 'price', 'min_stock', 'cost', 'description', 'is_active'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -20,7 +21,20 @@ class Product extends Model
     {
         return [
             'price' => 'integer',
+            'stock' => 'integer',
+            'min_stock' => 'integer',
+            'cost' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    /** ok | low | out */
+    public function stockStatus(): string
+    {
+        return match (true) {
+            $this->stock <= 0 => 'out',
+            $this->stock <= $this->min_stock => 'low',
+            default => 'ok',
+        };
     }
 }
