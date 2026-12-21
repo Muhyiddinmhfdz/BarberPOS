@@ -108,6 +108,7 @@ function Register({ data, config, online, reload, reloading }) {
                     dispatch={dispatch}
                     barbers={data.catalog.barbers}
                     customersUrl={config.customersUrl}
+                    canCreateCustomer={config.canCreateCustomer}
                     online={online}
                     errors={paying ? {} : checkout.errors}
                     onPay={openPayment}

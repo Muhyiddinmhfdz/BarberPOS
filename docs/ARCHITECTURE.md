@@ -122,6 +122,13 @@ auth → verified → outlet (EnsureOutletSelected) → can:<ability> → Contro
 
 ## Input: sanitizer, try/catch, kirim via JavaScript
 
+**Aturan default untuk SEMUA proses simpan/ubah data (fitur baru juga):** kirim lewat
+JavaScript (`lib/http.js`, JSON), bersihkan input di browser (`lib/sanitize.js`) dan di
+server (`Sanitizer` di FormRequest), dan bungkus dengan try/catch di kedua sisi.
+Form tambah/edit memakai modal (`components/datatable/FormModal.jsx`; di luar tabel pakai
+`reloadTable={false}` + `onSaved`). Contoh: tambah pelanggan dari POS
+(`features/pos/components/CustomerPicker.jsx` + `features/customers/customerForm.jsx`).
+
 - **Sanitizer** (`app/Support/Sanitizer.php`): dipanggil di `prepareForValidation()` FormRequest.
   Data master mendefinisikan `sanitizers()` per field (text, multiline, email, phone,
   integer, decimal, boolean). Urutannya: bersihkan → validasi → simpan. React juga

@@ -18,8 +18,23 @@ export const TABLE_PROPS = ['items', 'stats', 'trashedCount'];
  *
  * Input dibersihkan di browser (sanitize), lalu dibersihkan & divalidasi lagi di server.
  * Error validasi (422) tampil di bawah tiap isian; error lain tampil sebagai notifikasi.
+ *
+ * Di luar halaman tabel (mis. POS): reloadTable={false}, addAnother={false},
+ * onSaved(data) menerima data yang baru disimpan.
  */
-export default function FormModal({ show, item, resource, singular, defaults, fields, onClose }) {
+export default function FormModal({
+    show,
+    item,
+    resource,
+    singular,
+    defaults,
+    fields,
+    onClose,
+    onSaved,
+    reloadTable = true,
+    addAnother: allowAddAnother = true,
+    maxWidth = 'max-w-2xl',
+}) {
     const editing = Boolean(item);
     const [data, setDataState] = useState(() => defaults(item));
     const [initial, setInitial] = useState(() => defaults(item));
@@ -65,12 +80,11 @@ export default function FormModal({ show, item, resource, singular, defaults, fi
 
         try {
             const payload = sanitize(data);
-            const result = editing
-                ? await http.put(route(`${resource}.update`, item.id), payload)
-                : await http.post(route(`${resource}.store`), payload);
+            const result = editing ? await http.put(route(`${resource}.update`, item.id), payload) : await http.post(route(`${resource}.store`), payload);
 
             toast.success(result.message);
-            router.reload({ only: TABLE_PROPS });
+            if (reloadTable) router.reload({ only: TABLE_PROPS });
+            onSaved?.(result.data);
 
             if (addAnother) {
                 reset(null);
@@ -97,7 +111,7 @@ export default function FormModal({ show, item, resource, singular, defaults, fi
     };
 
     return (
-        <Modal show={show} onClose={close} maxWidth="max-w-2xl">
+        <Modal show={show} onClose={close} maxWidth={maxWidth}>
             <form onSubmit={submit} className="flex max-h-[90vh] flex-col" data-form-modal noValidate>
                 <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
                     <div>
@@ -131,7 +145,7 @@ export default function FormModal({ show, item, resource, singular, defaults, fi
                     <Button variant="secondary" onClick={close} disabled={processing}>
                         Batal
                     </Button>
-                    {!editing && (
+                    {!editing && allowAddAnother && (
                         <Button variant="secondary" onClick={() => save(true)} disabled={processing}>
                             Simpan & tambah lagi
                         </Button>

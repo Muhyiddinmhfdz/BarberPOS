@@ -111,6 +111,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Keranjang: ubah jumlah, hapus, kosongkan; tersimpan di perangkat (tidak hilang saat refresh)
 - [x] Pilih barber (opsional) lewat modal (kartu barber, cari jika banyak) di bawah kolom pelanggan, berlaku untuk semua layanan di keranjang (produk tanpa barber)
 - [x] Pelanggan (opsional): cari nama / nomor HP
+- [x] Tambah pelanggan baru dari POS lewat modal (tombol + / dari hasil cari, nama atau nomor HP terisi otomatis), langsung terpilih di keranjang
 - [x] Diskon **per item** dan **per transaksi**, masing-masing Rp atau %
 - [x] Tombol **Bayar** (atau F2): satu metode atau **split** (maks. 5, mis. QRIS + tunai), tombol uang cepat (uang pas, 50rb, 100rb…), kembalian otomatis, no. referensi untuk QRIS/transfer, catatan
 - [x] Aturan bayar: tidak boleh kurang; kembalian hanya dari tunai (QRIS/transfer tidak boleh melebihi total)

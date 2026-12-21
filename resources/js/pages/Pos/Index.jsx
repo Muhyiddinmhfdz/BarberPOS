@@ -15,6 +15,7 @@ export default function Index() {
         loginUrl: route('login'),
         customersUrl: route('pos.api.customers'),
         transactionsUrl: route('pos.api.transactions.store'),
+        canCreateCustomer: Boolean(can.customers),
         links: {
             services: can.services ? route('services.index') : null,
             products: can.products ? route('products.index') : null,

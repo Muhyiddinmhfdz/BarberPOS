@@ -1,12 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../../components/Icon';
+import FormModal from '../../../components/datatable/FormModal';
 import { http } from '../../../lib/http';
+import customerForm from '../../customers/customerForm';
 
-/** Pilih pelanggan (opsional) dengan mencari nama / nomor HP di server. */
-export default function CustomerPicker({ url, customer, onChange, disabled }) {
+/** Isian awal form dari kata yang sedang dicari: angka -> nomor HP, selain itu -> nama. */
+function prefill(query) {
+    const q = query.trim();
+    return /^[+\d\s-]{3,}$/.test(q) ? { phone: q } : { name: q };
+}
+
+/**
+ * Pilih pelanggan (opsional) dengan mencari nama / nomor HP di server.
+ * canCreate: tampilkan tombol tambah pelanggan baru (modal, simpan lewat customers.store).
+ */
+export default function CustomerPicker({ url, customer, onChange, disabled, canCreate = false }) {
     const [open, setOpen] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const [draft, setDraft] = useState({});
     const [query, setQuery] = useState('');
-    const [state, setState] = useState({ loading: false, results: [], error: null });
+    const [state, setState] = useState({
+        loading: false,
+        results: [],
+        error: null,
+    });
     const box = useRef(null);
 
     useEffect(() => {
@@ -40,30 +57,81 @@ export default function CustomerPicker({ url, customer, onChange, disabled }) {
                     </p>
                     {customer.phone && <p className="text-xs tabular-nums text-slate-500">{customer.phone}</p>}
                 </div>
-                <button type="button" onClick={() => onChange(null)} disabled={disabled} className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700" aria-label="Hapus pelanggan">
+                <button
+                    type="button"
+                    onClick={() => onChange(null)}
+                    disabled={disabled}
+                    className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                    aria-label="Hapus pelanggan"
+                >
                     <Icon name="x" className="h-4 w-4" />
                 </button>
             </div>
         );
     }
 
+    const startCreate = () => {
+        setDraft(prefill(query));
+        setOpen(false);
+        setCreating(true);
+    };
+
+    const modal = canCreate && (
+        <FormModal
+            show={creating}
+            item={null}
+            resource="customers"
+            singular="Pelanggan"
+            defaults={(c) => ({ ...customerForm.defaults(c), ...draft })}
+            fields={customerForm.fields}
+            reloadTable={false}
+            addAnother={false}
+            onClose={() => setCreating(false)}
+            onSaved={(c) => {
+                if (c)
+                    onChange({
+                        id: c.id,
+                        name: c.name,
+                        phone: c.phone,
+                        is_member: c.is_member,
+                    });
+                setQuery('');
+            }}
+        />
+    );
+
     return (
         <div ref={box} className="relative">
-            <div className="relative">
-                <Icon name="user" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                    type="text"
-                    value={query}
-                    disabled={disabled}
-                    onFocus={() => setOpen(true)}
-                    onChange={(e) => {
-                        setQuery(e.target.value);
-                        setOpen(true);
-                    }}
-                    onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-                    placeholder="Pelanggan (opsional) — cari nama / HP"
-                    className="w-full rounded-lg border-slate-200 pl-9 text-sm focus:border-amber-500 focus:ring-amber-500"
-                />
+            {modal}
+            <div className="relative flex gap-2">
+                <div className="relative flex-1">
+                    <Icon name="user" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                        type="text"
+                        value={query}
+                        disabled={disabled}
+                        onFocus={() => setOpen(true)}
+                        onChange={(e) => {
+                            setQuery(e.target.value);
+                            setOpen(true);
+                        }}
+                        onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+                        placeholder="Pelanggan (opsional) — cari nama / HP"
+                        className="w-full rounded-lg border-slate-200 pl-9 text-sm focus:border-amber-500 focus:ring-amber-500"
+                    />
+                </div>
+                {canCreate && (
+                    <button
+                        type="button"
+                        onClick={startCreate}
+                        disabled={disabled}
+                        className="flex shrink-0 items-center justify-center rounded-lg border border-slate-200 px-3 text-slate-500 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-700"
+                        title="Tambah pelanggan baru"
+                        aria-label="Tambah pelanggan baru"
+                    >
+                        <Icon name="plus" className="h-4 w-4" />
+                    </button>
+                )}
             </div>
             {open && (
                 <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-slate-200">
@@ -89,6 +157,16 @@ export default function CustomerPicker({ url, customer, onChange, disabled }) {
                             <span className="shrink-0 text-xs tabular-nums text-slate-500">{c.phone}</span>
                         </button>
                     ))}
+                    {canCreate && !state.loading && (
+                        <button
+                            type="button"
+                            onClick={startCreate}
+                            className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-sm font-medium text-amber-700 hover:bg-amber-50"
+                        >
+                            <Icon name="plus" className="h-4 w-4" />
+                            <span className="truncate">{query.trim() ? `Tambah pelanggan "${query.trim()}"` : 'Tambah pelanggan baru'}</span>
+                        </button>
+                    )}
                 </div>
             )}
         </div>

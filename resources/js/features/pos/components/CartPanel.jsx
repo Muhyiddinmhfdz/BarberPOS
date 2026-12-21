@@ -8,7 +8,7 @@ import CustomerPicker from './CustomerPicker';
 import DiscountInput from './DiscountInput';
 
 /** Keranjang: pelanggan, item, diskon transaksi, total, tombol Bayar & Sync. */
-export default function CartPanel({ cart, totals, dispatch, barbers, customersUrl, online, errors, onPay }) {
+export default function CartPanel({ cart, totals, dispatch, barbers, customersUrl, canCreateCustomer, online, errors, onPay }) {
     const [showDiscount, setShowDiscount] = useState(!!cart.discount.value);
     const empty = cart.lines.length === 0;
     const pendingSync = 0;
@@ -42,7 +42,7 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
             </div>
 
             <div className="space-y-2 border-b border-slate-100 p-3">
-                <CustomerPicker url={customersUrl} customer={cart.customer} onChange={(customer) => dispatch({ type: 'set', changes: { customer } })} />
+                <CustomerPicker url={customersUrl} canCreate={canCreateCustomer} customer={cart.customer} onChange={(customer) => dispatch({ type: 'set', changes: { customer } })} />
                 <BarberPicker
                     barbers={barbers}
                     value={cart.barber_id || ''}
