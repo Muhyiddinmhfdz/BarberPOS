@@ -201,7 +201,7 @@ bukan `<input type="date">` bawaan browser:
   (`StockService::receive()`). HPP disalin ke `transaction_items.cost` saat terjual. Void pembelian
   mengurangi stok tetapi tidak mengubah HPP.
 - Pembelian (`PurchaseService`): nomor `PB-{kode}-{Ymd}-001`, supplier disalin (snapshot), `paid_from`
-  = `cash_drawer` (mengurangi kas laci) atau `other`. Supplier & pembelian memakai ability `stocks`.
+  = `cash_drawer` (mengurangi kas laci) atau `other`. Supplier (menu Data Master) & pembelian memakai ability `stocks`.
 
 ## Komisi kapster
 

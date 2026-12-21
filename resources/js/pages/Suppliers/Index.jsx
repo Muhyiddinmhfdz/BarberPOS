@@ -17,10 +17,10 @@ export default function Index(props) {
             canToggle
             headerActions={
                 <Link
-                    href={route('purchases.index')}
+                    href={route('purchases.index', { new: 1 })}
                     className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
                 >
-                    <Icon name="chevron-left" className="h-4 w-4" /> Pembelian
+                    <Icon name="cart" className="h-4 w-4" /> Catat pembelian
                 </Link>
             }
             searchPlaceholder="Cari nama, telepon atau alamat..."
