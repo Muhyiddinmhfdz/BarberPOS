@@ -4,8 +4,8 @@ import { cx } from '../../../components/ui';
 import { formatRupiah } from '../../../lib/format';
 import DiscountInput from './DiscountInput';
 
-/** Satu baris keranjang: jumlah, barber (khusus layanan), diskon item, hapus. */
-export default function CartLine({ line, barbers, dispatch, disabled, serverError }) {
+/** Satu baris keranjang: jumlah, diskon item, hapus. */
+export default function CartLine({ line, dispatch, disabled, serverError }) {
     const [showDiscount, setShowDiscount] = useState(!!line.discount_value);
     const update = (changes) => dispatch({ type: 'update', key: line.key, changes });
     const setQty = (q) => update({ quantity: Math.max(1, Math.min(999, q)) });
@@ -50,25 +50,6 @@ export default function CartLine({ line, barbers, dispatch, disabled, serverErro
                     </button>
                 </div>
 
-                {line.type === 'service' && (
-                    <select
-                        value={line.barber_id}
-                        disabled={disabled}
-                        onChange={(e) => update({ barber_id: e.target.value ? Number(e.target.value) : '' })}
-                        className={cx(
-                            'min-w-0 flex-1 rounded-lg border-slate-200 py-1.5 text-sm focus:border-amber-500 focus:ring-amber-500',
-                            !line.barber_id && 'text-slate-400',
-                        )}
-                        aria-label="Barber"
-                    >
-                        <option value="">Barber (opsional)</option>
-                        {barbers.map((b) => (
-                            <option key={b.id} value={b.id} className="text-slate-900">
-                                {b.name}
-                            </option>
-                        ))}
-                    </select>
-                )}
 
                 <button
                     type="button"

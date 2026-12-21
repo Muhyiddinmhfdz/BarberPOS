@@ -109,7 +109,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 ### 6b. Layar POS & transaksi
 - [x] Katalog layanan & produk aktif: tab Semua/Layanan/Produk, cari (tekan "/", Enter = tambah hasil pertama), badge jumlah di keranjang
 - [x] Keranjang: ubah jumlah, hapus, kosongkan; tersimpan di perangkat (tidak hilang saat refresh)
-- [x] Pilih barber per layanan (opsional)
+- [x] Pilih barber (opsional) di bawah kolom pelanggan, berlaku untuk semua layanan di keranjang (produk tanpa barber)
 - [x] Pelanggan (opsional): cari nama / nomor HP
 - [x] Diskon **per item** dan **per transaksi**, masing-masing Rp atau %
 - [x] Tombol **Bayar** (atau F2): satu metode atau **split** (maks. 5, mis. QRIS + tunai), tombol uang cepat (uang pas, 50rb, 100rb…), kembalian otomatis, no. referensi untuk QRIS/transfer, catatan
@@ -216,7 +216,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 
 - [x] Metode pembayaran: master Metode Bayar (Tunai / QRIS / Transfer) + Rekening Bank, bisa split
 - [x] Diskon: per item **dan** per transaksi (Rp atau %)
-- [x] Barber per layanan: opsional
+- [x] Barber: opsional, satu pilihan per transaksi (di bawah pelanggan) untuk semua layanan
 - [ ] Skema komisi barber
 - [ ] Pakai member / pelanggan atau tidak
 - [ ] Cetak struk: printer thermal (Bluetooth/USB) atau digital

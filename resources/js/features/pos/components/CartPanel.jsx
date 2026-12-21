@@ -17,7 +17,9 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
         if (empty) setShowDiscount(false);
     }, [empty]); // nanti: jumlah transaksi offline yang menunggu dikirim
 
-    const lineError = (i) => Object.entries(errors).find(([k]) => k.startsWith(`items.${i}.`))?.[1];
+    // Error barber dari server ditampilkan di pilihan barber, bukan di baris item.
+    const barberError = Object.entries(errors).find(([k]) => k.endsWith('.barber_id'))?.[1];
+    const lineError = (i) => Object.entries(errors).find(([k]) => k.startsWith(`items.${i}.`) && !k.endsWith('.barber_id'))?.[1];
     const blocked = empty || totals.hasError || !online;
 
     return (
@@ -38,8 +40,29 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
                 )}
             </div>
 
-            <div className="border-b border-slate-100 p-3">
+            <div className="space-y-2 border-b border-slate-100 p-3">
                 <CustomerPicker url={customersUrl} customer={cart.customer} onChange={(customer) => dispatch({ type: 'set', changes: { customer } })} />
+                <div className="relative">
+                    <Icon name="scissors" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <select
+                        value={cart.barber_id ?? ''}
+                        onChange={(e) => dispatch({ type: 'set', changes: { barber_id: e.target.value ? Number(e.target.value) : '' } })}
+                        className={cx(
+                            'w-full rounded-lg border-slate-200 pl-9 text-sm focus:border-amber-500 focus:ring-amber-500',
+                            !cart.barber_id && 'text-slate-400',
+                            barberError && 'border-red-400',
+                        )}
+                        aria-label="Barber"
+                    >
+                        <option value="">Barber (opsional)</option>
+                        {barbers.map((b) => (
+                            <option key={b.id} value={b.id} className="text-slate-900">
+                                {b.name}
+                            </option>
+                        ))}
+                    </select>
+                    {barberError && <p className="mt-1 text-xs text-red-600">{barberError}</p>}
+                </div>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -52,7 +75,7 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
                 ) : (
                     <ul className="divide-y divide-slate-100">
                         {totals.lines.map((line, i) => (
-                            <CartLine key={line.key} line={line} barbers={barbers} dispatch={dispatch} serverError={lineError(i)} />
+                            <CartLine key={line.key} line={line} dispatch={dispatch} serverError={lineError(i)} />
                         ))}
                     </ul>
                 )}

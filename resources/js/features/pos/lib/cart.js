@@ -75,7 +75,8 @@ export function toPayload(cart, uuid, payments) {
             type: l.type,
             id: l.id,
             quantity: l.quantity,
-            barber_id: l.type === 'service' ? l.barber_id || null : null,
+            // satu barber untuk semua layanan di transaksi ini (produk tanpa barber)
+            barber_id: l.type === 'service' ? cart.barber_id || null : null,
             ...disc(l.discount_type, l.discount_value),
         })),
         payments: payments.map((p) => ({ payment_method_id: p.method_id, amount: Number(p.amount) || 0, reference: p.reference || null })),
