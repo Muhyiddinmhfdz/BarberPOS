@@ -4,6 +4,7 @@ import Modal from '../../../components/Modal';
 import { cx } from '../../../components/ui';
 import { formatNumber, formatRupiah } from '../../../lib/format';
 import { TYPE_STYLES } from '../../../lib/paymentTypes';
+import DiscountPicker from './DiscountPicker';
 
 const MAX_SPLIT = 5;
 let rid = 0;
@@ -308,13 +309,16 @@ function OrderSummary({ totals, discounts, selected, onChange, errors, disabled 
                             </div>
                             {itemOptions.length > 0 && (
                                 <div className="mt-2 flex items-center gap-2">
-                                    <DiscountSelect
+                                    <DiscountPicker
+                                        title="Diskon item"
+                                        subtitle={`${line.name} · ${line.quantity} × ${formatRupiah(line.price)} = ${formatRupiah(line.subtotal)}`}
                                         value={line.discountRef?.id ?? ''}
                                         options={itemOptions}
+                                        base={line.subtotal}
                                         onChange={(id) => setItem(line.key, id)}
                                         disabled={disabled}
                                         error={err}
-                                        placeholder="Tanpa diskon item"
+                                        placeholder="Diskon item"
                                     />
                                     {line.discount > 0 && <span className="shrink-0 text-xs font-semibold tabular-nums text-emerald-700">-{formatRupiah(line.discount)}</span>}
                                 </div>
@@ -331,14 +335,16 @@ function OrderSummary({ totals, discounts, selected, onChange, errors, disabled 
                 {trxOptions.length > 0 && (
                     <div className="pt-1">
                         <div className="flex items-center gap-2">
-                            <Icon name="percent" className="h-4 w-4 shrink-0 text-amber-600" />
-                            <DiscountSelect
+                            <DiscountPicker
+                                title="Diskon transaksi"
+                                subtitle={`Memotong total setelah diskon item: ${formatRupiah(totals.subtotal - totals.itemDiscount)}`}
                                 value={totals.transactionDiscount?.id ?? ''}
                                 options={trxOptions}
+                                base={totals.subtotal - totals.itemDiscount}
                                 onChange={(id) => onChange({ ...selected, transaction: id ? Number(id) : '' })}
                                 disabled={disabled}
                                 error={errors.discount_id}
-                                placeholder="Tanpa diskon transaksi"
+                                placeholder="Diskon transaksi"
                             />
                             {totals.discount > 0 && <span className="shrink-0 font-semibold tabular-nums text-emerald-700">-{formatRupiah(totals.discount)}</span>}
                         </div>
@@ -351,28 +357,6 @@ function OrderSummary({ totals, discounts, selected, onChange, errors, disabled 
                 </div>
             </div>
         </section>
-    );
-}
-
-function DiscountSelect({ value, options, onChange, disabled, error, placeholder }) {
-    return (
-        <select
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            disabled={disabled}
-            className={cx(
-                'min-w-0 flex-1 rounded-lg py-1.5 text-sm focus:border-amber-500 focus:ring-amber-500',
-                error ? 'border-red-400' : value ? 'border-amber-300 bg-amber-50 font-medium text-amber-900' : 'border-slate-200 text-slate-500',
-            )}
-            aria-label={placeholder}
-        >
-            <option value="">{placeholder}</option>
-            {options.map((d) => (
-                <option key={d.id} value={d.id}>
-                    {d.name.includes(d.label) ? d.name : `${d.name} (${d.label})`}
-                </option>
-            ))}
-        </select>
     );
 }
 

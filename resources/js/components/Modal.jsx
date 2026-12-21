@@ -1,12 +1,25 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+
+// Modal yang sedang terbuka, urut dari bawah ke atas. Esc hanya menutup modal paling atas
+// (mis. modal pilih diskon di atas modal Bayar).
+const stack = [];
 
 export default function Modal({ show, onClose, children, maxWidth = 'max-w-lg' }) {
+    const id = useRef(Symbol('modal'));
+    const close = useRef(onClose);
+    close.current = onClose;
+
     useEffect(() => {
         if (!show) return;
-        const onKey = (e) => e.key === 'Escape' && onClose();
+        const me = id.current;
+        stack.push(me);
+        const onKey = (e) => e.key === 'Escape' && stack[stack.length - 1] === me && close.current();
         document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [show, onClose]);
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            stack.splice(stack.indexOf(me), 1);
+        };
+    }, [show]);
 
     if (!show) return null;
 

@@ -113,7 +113,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Pelanggan (opsional): cari nama / nomor HP
 - [x] Tambah pelanggan baru dari POS lewat modal (tombol + / dari hasil cari, nama atau nomor HP terisi otomatis), langsung terpilih di keranjang
 - [x] Master **Diskon** (nama, Rp atau %, berlaku per item / per transaksi, aktif/nonaktif); kasir tidak bisa mengetik diskon bebas
-- [x] Diskon dipilih di **modal Bayar**: modal menampilkan daftar layanan & produk yang dipesan, tiap item bisa diberi diskon item, plus satu diskon transaksi; nominal bayar ikut menyesuaikan
+- [x] Diskon dipilih di **modal Bayar**: modal menampilkan daftar layanan & produk yang dipesan, tiap item bisa diberi diskon item, plus satu diskon transaksi, dipilih lewat modal (kartu diskon + besar potongannya); nominal bayar ikut menyesuaikan
 - [x] Nama & nilai diskon disalin ke transaksi (struk lama tidak berubah walau master diskon diedit/dihapus)
 - [x] Tombol **Bayar** (atau F2): satu metode atau **split** (maks. 5, mis. QRIS + tunai), tombol uang cepat (uang pas, 50rb, 100rb…), kembalian otomatis, no. referensi untuk QRIS/transfer, catatan
 - [x] Aturan bayar: tidak boleh kurang; kembalian hanya dari tunai (QRIS/transfer tidak boleh melebihi total)
