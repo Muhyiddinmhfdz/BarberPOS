@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pos;
 use App\Enums\Ability;
 use App\Http\Controllers\Controller;
 use App\Models\Barber;
+use App\Models\Discount;
 use App\Models\Outlet;
 use App\Models\PaymentMethod;
 use App\Models\Product;
@@ -18,7 +19,7 @@ use Illuminate\Http\Request;
  *
  * Data awal yang dibutuhkan React untuk menjalankan layar kasir.
  * Selalu berdasarkan outlet aktif di session (bukan parameter dari frontend).
- * Berisi katalog aktif (layanan, produk, barber, metode bayar) agar kasir
+ * Berisi katalog aktif (layanan, produk, kapster, metode bayar, diskon) agar kasir
  * cukup memuat sekali; nantinya disimpan di perangkat untuk mode offline.
  */
 class BootstrapController extends Controller
@@ -67,6 +68,15 @@ class BootstrapController extends Controller
                         'type' => $m->type->value,
                         'type_label' => $m->type->label(),
                         'bank_account' => $m->bankAccount?->label(),
+                    ]),
+                'discounts' => Discount::where('is_active', true)->orderBy('scope')->orderBy('name')->get()
+                    ->map(fn (Discount $d) => [
+                        'id' => $d->id,
+                        'name' => $d->name,
+                        'type' => $d->type->value,
+                        'value' => (float) $d->value,
+                        'label' => $d->valueLabel(),
+                        'scope' => $d->scope->value,
                     ]),
             ],
             'server_time' => now()->toIso8601String(),

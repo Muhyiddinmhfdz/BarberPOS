@@ -20,6 +20,7 @@ return [
         'barbers' => ['label' => 'Kapster', 'path' => 'barbers', 'ability' => 'barbers', 'icon' => 'scissors', 'section' => 'main', 'route' => 'barbers.index', 'description' => 'Data kapster dan komisi.'],
         'services' => ['label' => 'Layanan', 'path' => 'services', 'ability' => 'services', 'icon' => 'tag', 'section' => 'main', 'route' => 'services.index', 'description' => 'Daftar layanan dan harga.'],
         'products' => ['label' => 'Produk', 'path' => 'products', 'ability' => 'products', 'icon' => 'cube', 'section' => 'main', 'route' => 'products.index', 'description' => 'Produk yang dijual (pomade, shampoo, dll).'],
+        'discounts' => ['label' => 'Diskon', 'path' => 'discounts', 'ability' => 'discounts', 'icon' => 'percent', 'section' => 'main', 'route' => 'discounts.index', 'description' => 'Master diskon yang dipilih kasir saat bayar.'],
         'payment-methods' => ['label' => 'Metode Bayar', 'path' => 'payment-methods', 'ability' => 'payment-methods', 'icon' => 'card', 'section' => 'main', 'route' => 'payment-methods.index', 'description' => 'Tunai, QRIS, transfer yang dipakai di POS.'],
         'bank-accounts' => ['label' => 'Rekening Bank', 'path' => 'bank-accounts', 'ability' => 'bank-accounts', 'icon' => 'bank', 'section' => 'main', 'route' => 'bank-accounts.index', 'description' => 'Rekening tujuan QRIS & transfer.'],
         'stocks' => ['label' => 'Stok', 'path' => 'stocks', 'ability' => 'stocks', 'icon' => 'layers', 'section' => 'main', 'description' => 'Pergerakan dan penyesuaian stok.'],

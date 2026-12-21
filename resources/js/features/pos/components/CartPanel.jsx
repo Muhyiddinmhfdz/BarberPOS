@@ -1,27 +1,19 @@
-import { useEffect, useState } from 'react';
 import Icon from '../../../components/Icon';
 import { cx } from '../../../components/ui';
 import { formatRupiah } from '../../../lib/format';
 import BarberPicker from './BarberPicker';
 import CartLine from './CartLine';
 import CustomerPicker from './CustomerPicker';
-import DiscountInput from './DiscountInput';
 
-/** Keranjang: pelanggan, item, diskon transaksi, total, tombol Bayar & Sync. */
+/** Keranjang: pelanggan, kapster, item, total, tombol Bayar & Sync. Diskon dipilih di modal Bayar. */
 export default function CartPanel({ cart, totals, dispatch, barbers, customersUrl, canCreateCustomer, online, errors, onPay }) {
-    const [showDiscount, setShowDiscount] = useState(!!cart.discount.value);
     const empty = cart.lines.length === 0;
-    const pendingSync = 0;
-
-    // Keranjang dikosongkan (transaksi selesai): tutup kolom diskon.
-    useEffect(() => {
-        if (empty) setShowDiscount(false);
-    }, [empty]); // nanti: jumlah transaksi offline yang menunggu dikirim
+    const pendingSync = 0; // nanti: jumlah transaksi offline yang menunggu dikirim
 
     // Error barber dari server ditampilkan di pilihan barber, bukan di baris item.
     const barberError = Object.entries(errors).find(([k]) => k.endsWith('.barber_id'))?.[1];
     const lineError = (i) => Object.entries(errors).find(([k]) => k.startsWith(`items.${i}.`) && !k.endsWith('.barber_id'))?.[1];
-    const blocked = empty || totals.hasError || !online;
+    const blocked = empty || !online;
 
     return (
         <aside className="flex max-h-full min-h-0 w-full shrink-0 flex-col rounded-xl bg-white shadow-sm ring-1 ring-slate-200 lg:w-[26rem]">
@@ -42,13 +34,13 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
             </div>
 
             <div className="space-y-2 border-b border-slate-100 p-3">
-                <CustomerPicker url={customersUrl} canCreate={canCreateCustomer} customer={cart.customer} onChange={(customer) => dispatch({ type: 'set', changes: { customer } })} />
-                <BarberPicker
-                    barbers={barbers}
-                    value={cart.barber_id || ''}
-                    error={barberError}
-                    onChange={(barber_id) => dispatch({ type: 'set', changes: { barber_id } })}
+                <CustomerPicker
+                    url={customersUrl}
+                    canCreate={canCreateCustomer}
+                    customer={cart.customer}
+                    onChange={(customer) => dispatch({ type: 'set', changes: { customer } })}
                 />
+                <BarberPicker barbers={barbers} value={cart.barber_id || ''} error={barberError} onChange={(barber_id) => dispatch({ type: 'set', changes: { barber_id } })} />
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -68,40 +60,11 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
             </div>
 
             <div className="space-y-2 border-t border-slate-100 p-4">
-                <Row label="Subtotal" value={formatRupiah(totals.subtotal)} />
-                {totals.itemDiscount > 0 && <Row label="Diskon item" value={`-${formatRupiah(totals.itemDiscount)}`} className="text-emerald-700" />}
-
-                <div>
-                    <div className="flex items-center justify-between text-sm">
-                        <button
-                            type="button"
-                            disabled={empty}
-                            onClick={() => {
-                                if (showDiscount) dispatch({ type: 'set', changes: { discount: { ...cart.discount, value: '' } } });
-                                setShowDiscount(!showDiscount);
-                            }}
-                            className="inline-flex items-center gap-1 font-medium text-amber-700 hover:text-amber-800 disabled:text-slate-300"
-                        >
-                            <Icon name={showDiscount ? 'x' : 'percent'} className="h-3.5 w-3.5" />
-                            {showDiscount ? 'Hapus diskon transaksi' : 'Diskon transaksi'}
-                        </button>
-                        {totals.discount > 0 && <span className="tabular-nums text-emerald-700">-{formatRupiah(totals.discount)}</span>}
-                    </div>
-                    {showDiscount && (
-                        <div className="mt-2">
-                            <DiscountInput
-                                size="sm"
-                                type={cart.discount.type}
-                                value={cart.discount.value}
-                                error={totals.discountError ?? errors.discount_value}
-                                onChange={(discount) => dispatch({ type: 'set', changes: { discount } })}
-                            />
-                        </div>
-                    )}
-                </div>
-
-                <div className="flex items-end justify-between border-t border-dashed border-slate-200 pt-3">
-                    <span className="font-semibold text-slate-700">Total</span>
+                <div className="flex items-end justify-between">
+                    <span>
+                        <span className="block font-semibold text-slate-700">Total</span>
+                        {!empty && <span className="text-xs text-slate-400">Diskon dipilih saat bayar</span>}
+                    </span>
                     <span className="text-2xl font-bold tabular-nums text-slate-900">{formatRupiah(totals.total)}</span>
                 </div>
 
@@ -119,21 +82,15 @@ export default function CartPanel({ cart, totals, dispatch, barbers, customersUr
                 <button
                     type="button"
                     disabled
-                    className={cx('flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 py-2 text-sm font-medium text-slate-500', 'disabled:opacity-60')}
+                    className={cx(
+                        'flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 py-2 text-sm font-medium text-slate-500',
+                        'disabled:opacity-60',
+                    )}
                     title="Mode offline & sync belum aktif"
                 >
                     <Icon name="sync" className="h-4 w-4" /> Sync ({pendingSync} tertunda)
                 </button>
             </div>
         </aside>
-    );
-}
-
-function Row({ label, value, className }) {
-    return (
-        <div className={cx('flex items-center justify-between text-sm text-slate-600', className)}>
-            <span>{label}</span>
-            <span className="tabular-nums">{value}</span>
-        </div>
     );
 }

@@ -19,6 +19,7 @@ enum Ability: string
     case Products = 'products';
     case BankAccounts = 'bank-accounts';
     case PaymentMethods = 'payment-methods';
+    case Discounts = 'discounts';
     case Stocks = 'stocks';
     case Expenses = 'expenses';
     case Reports = 'reports';

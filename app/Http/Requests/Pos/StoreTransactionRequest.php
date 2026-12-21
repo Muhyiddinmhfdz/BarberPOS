@@ -2,13 +2,12 @@
 
 namespace App\Http\Requests\Pos;
 
-use App\Enums\DiscountType;
 use App\Support\Sanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Data keranjang dari layar POS. Hanya ID, jumlah, diskon dan nominal bayar yang dipakai;
+ * Data keranjang dari layar POS. Hanya ID (item, kapster, diskon master), jumlah dan nominal bayar yang dipakai;
  * nama & harga selalu diambil ulang dari database (lihat TransactionService).
  * Otorisasi lewat route (can:pos).
  */
@@ -25,23 +24,11 @@ class StoreTransactionRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // Diskon nominal = rupiah ("5.000" -> 5000), diskon persen = desimal ("12,5" -> 12.5).
-        $discount = fn (array $row) => is_array($row) && array_key_exists('discount_value', $row) && ($row['discount_type'] ?? null) !== 'percent'
-            ? [...$row, 'discount_value' => Sanitizer::integer($row['discount_value'])]
-            : $row;
-
-        $items = $this->input('items');
-        $this->merge([
-            ...$discount($this->only(['discount_type', 'discount_value'])),
-            'items' => is_array($items) && array_is_list($items) ? array_map($discount, $items) : $items,
-        ]);
-
         $this->merge([
             ...Sanitizer::apply($this->all(), [
                 'uuid' => 'text',
                 'customer_id' => 'integer',
-                'discount_type' => 'text',
-                'discount_value' => 'decimal',
+                'discount_id' => 'integer',
                 'notes' => 'multiline',
             ]),
             'items' => Sanitizer::each($this->input('items'), [
@@ -49,8 +36,7 @@ class StoreTransactionRequest extends FormRequest
                 'id' => 'integer',
                 'quantity' => 'integer',
                 'barber_id' => 'integer',
-                'discount_type' => 'text',
-                'discount_value' => 'decimal',
+                'discount_id' => 'integer',
             ]),
             'payments' => Sanitizer::each($this->input('payments', []), [
                 'payment_method_id' => 'integer',
@@ -66,19 +52,12 @@ class StoreTransactionRequest extends FormRequest
     public function rules(): array
     {
         $outletId = currentOutlet()->id;
-        $discount = fn (string $prefix) => [
-            "{$prefix}discount_type" => ['nullable', Rule::enum(DiscountType::class)],
-            "{$prefix}discount_value" => [
-                'nullable', 'numeric', 'min:0', 'decimal:0,2',
-                "required_with:{$prefix}discount_type",
-                'max:1000000000', // batas persen (100) & nominal (<= harga) dicek di TransactionService
-            ],
-        ];
 
         return [
             'uuid' => ['required', 'uuid'],
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('outlet_id', $outletId)->whereNull('deleted_at')],
-            ...$discount(''),
+            // Diskon hanya dari master (aktif, outlet aktif, jenis yang cocok): dicek di TransactionService.
+            'discount_id' => ['nullable', 'integer'],
             'notes' => ['nullable', 'string', 'max:500'],
 
             'items' => ['required', 'array', 'list', 'min:1', 'max:'.self::MAX_ITEMS],
@@ -87,7 +66,7 @@ class StoreTransactionRequest extends FormRequest
             'items.*.id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'items.*.barber_id' => ['nullable', 'integer'],
-            ...$discount('items.*.'),
+            'items.*.discount_id' => ['nullable', 'integer'],
 
             'payments' => ['present', 'array', 'list', 'max:'.self::MAX_PAYMENTS],
             'payments.*' => ['required', 'array'],
@@ -101,10 +80,10 @@ class StoreTransactionRequest extends FormRequest
     {
         return [
             'customer_id' => 'pelanggan',
-            'discount_value' => 'diskon',
+            'discount_id' => 'diskon',
             'items' => 'keranjang',
             'items.*.quantity' => 'jumlah',
-            'items.*.discount_value' => 'diskon item',
+            'items.*.discount_id' => 'diskon item',
             'payments' => 'pembayaran',
             'payments.*.payment_method_id' => 'metode bayar',
             'payments.*.amount' => 'nominal bayar',

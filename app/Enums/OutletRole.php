@@ -38,6 +38,7 @@ enum OutletRole: string
                 Ability::Products,
                 Ability::BankAccounts,
                 Ability::PaymentMethods,
+                Ability::Discounts,
                 Ability::Stocks,
                 Ability::Expenses,
                 Ability::Reports,

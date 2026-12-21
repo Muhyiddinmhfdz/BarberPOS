@@ -147,8 +147,11 @@ Form tambah/edit memakai modal (`components/datatable/FormModal.jsx`; di luar ta
 - Tabel `transactions` (outlet_id, uuid, number, kasir, pelanggan, subtotal, diskon item, diskon transaksi, total, dibayar, kembalian),
   `transaction_items` (snapshot nama/harga/barber/% komisi) dan `transaction_payments` (snapshot metode, jenis, rekening, nominal, referensi).
 - `POST /pos/api/transactions` → `StoreTransactionRequest` (sanitizer, termasuk baris `items`/`payments`) → `App\Services\TransactionService`.
-  Browser hanya mengirim ID, jumlah, diskon dan nominal bayar; harga & total dihitung ulang di server dari data outlet aktif.
-- Diskon: `App\Enums\DiscountType::apply()` (bilangan bulat, persen dalam basis poin). Rumus yang sama ada di
+  Browser hanya mengirim ID (item, kapster, `discount_id` master), jumlah dan nominal bayar; harga, diskon & total dihitung ulang di server dari data outlet aktif.
+- Diskon dari master `discounts` (`scope` item/transaction, `type` amount/percent). Diskon nonaktif, milik outlet lain,
+  atau scope-nya tidak cocok ditolak (422 di `items.N.discount_id` / `discount_id`). ID + nama + nilai disalin ke transaksi.
+  Kasir memilih diskon di modal Bayar (`features/pos/components/PaymentModal.jsx`).
+- Rumus: `App\Enums\DiscountType::apply()` (bilangan bulat, persen dalam basis poin). Rumus yang sama ada di
   `resources/js/features/pos/lib/cart.js`, jadi total di layar = total tersimpan.
 - Aturan bayar: kurang bayar ditolak; non-tunai tidak boleh melebihi total (kembalian hanya dari tunai); metode tidak boleh dobel.
 - Nomor struk `KODEOUTLET-YYYYMMDD-0001`, tanggal menurut `config('pos.timezone')` (default Asia/Jakarta); baris outlet dikunci saat membuat nomor.
@@ -161,7 +164,7 @@ Form tambah/edit memakai modal (`components/datatable/FormModal.jsx`; di luar ta
 |---|:-:|:-:|:-:|
 | pos, transactions, customers | ✓ | ✓ | ✓ |
 | customers.delete (hapus & pulihkan pelanggan) | ✓ | ✓ | – |
-| barbers, services, products, bank-accounts, payment-methods, stocks, expenses, reports | ✓ | ✓ | – |
+| barbers, services, products, discounts, bank-accounts, payment-methods, stocks, expenses, reports | ✓ | ✓ | – |
 | reports.sensitive, settings, manage.outlets, manage.users | ✓ | – | – |
 
 Ubah matriks di `OutletRole::abilities()`; route, sidebar (prop `menu`) dan prop `can` di React ikut otomatis.

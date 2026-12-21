@@ -2,11 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Enums\DiscountScope;
+use App\Enums\DiscountType;
 use App\Enums\OutletRole;
 use App\Enums\PaymentType;
 use App\Models\BankAccount;
 use App\Models\Barber;
 use App\Models\Customer;
+use App\Models\Discount;
 use App\Models\Outlet;
 use App\Models\PaymentMethod;
 use App\Models\Product;
@@ -92,6 +95,15 @@ class DatabaseSeeder extends Seeder
             ['Transfer Mandiri', PaymentType::Transfer, $mandiri->id],
         ] as [$name, $type, $bankId]) {
             $this->seedFor($outlet, PaymentMethod::class, ['name' => $name], ['type' => $type, 'bank_account_id' => $bankId, 'is_active' => true]);
+        }
+
+        foreach ([
+            ['Member 10%', DiscountType::Percent, 10, DiscountScope::Item],
+            ['Pelajar Rp 5.000', DiscountType::Amount, 5000, DiscountScope::Item],
+            ['Promo Hari Ini 15%', DiscountType::Percent, 15, DiscountScope::Transaction],
+            ['Potongan Rp 10.000', DiscountType::Amount, 10000, DiscountScope::Transaction],
+        ] as [$name, $type, $value, $scope]) {
+            $this->seedFor($outlet, Discount::class, ['name' => $name], ['type' => $type, 'value' => $value, 'scope' => $scope, 'is_active' => true]);
         }
 
         foreach ([['Budi Santoso', true], ['Rudi Hartono', false]] as $i => [$name, $member]) {

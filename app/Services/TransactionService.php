@@ -2,10 +2,11 @@
 
 namespace App\Services;
 
-use App\Enums\DiscountType;
+use App\Enums\DiscountScope;
 use App\Enums\PaymentType;
 use App\Models\Barber;
 use App\Models\Customer;
+use App\Models\Discount;
 use App\Models\Outlet;
 use App\Models\PaymentMethod;
 use App\Models\Product;
@@ -19,8 +20,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Menyimpan transaksi POS.
  *
- * Frontend hanya mengirim ID, jumlah, diskon dan nominal bayar. Nama, harga,
- * kapster dan metode bayar diambil ulang dari database outlet aktif lalu semua
+ * Frontend hanya mengirim ID (item, kapster, diskon master), jumlah dan nominal bayar.
+ * Nama, harga, kapster, diskon dan metode bayar diambil ulang dari database outlet aktif lalu semua
  * total dihitung di sini, jadi harga tidak bisa dimanipulasi dari browser.
  */
 class TransactionService
@@ -40,19 +41,21 @@ class TransactionService
             return [$existing, false];
         }
 
-        $lines = $this->lines($data['items']);
+        $discounts = $this->discounts($data);
+        $lines = $this->lines($data['items'], $discounts);
         $subtotal = $lines->sum('subtotal');
         $itemDiscount = $lines->sum('discount_amount');
         $afterItems = $subtotal - $itemDiscount;
 
-        [$discountType, $discountValue, $discountAmount] = $this->discount($data, $afterItems, 'discount_value');
+        $discount = $this->discountFor($discounts, $data['discount_id'] ?? null, DiscountScope::Transaction, 'discount_id');
+        $discountAmount = $discount?->apply($afterItems) ?? 0;
         $total = $afterItems - $discountAmount;
 
         $payments = $this->payments($data['payments'] ?? [], $total);
         $paid = $payments->sum('amount');
         $customer = isset($data['customer_id']) ? Customer::find($data['customer_id']) : null;
 
-        $transaction = DB::transaction(function () use ($data, $cashier, $lines, $subtotal, $itemDiscount, $discountType, $discountValue, $discountAmount, $total, $payments, $paid, $customer) {
+        $transaction = DB::transaction(function () use ($data, $cashier, $lines, $subtotal, $itemDiscount, $discount, $discountAmount, $total, $payments, $paid, $customer) {
             $transaction = new Transaction;
             $transaction->forceFill([
                 'uuid' => $data['uuid'],
@@ -62,8 +65,10 @@ class TransactionService
                 'customer_name' => $customer?->name,
                 'subtotal' => $subtotal,
                 'item_discount' => $itemDiscount,
-                'discount_type' => $discountType,
-                'discount_value' => $discountValue,
+                'discount_id' => $discount?->id,
+                'discount_name' => $discount?->name,
+                'discount_type' => $discount?->type,
+                'discount_value' => $discount?->value ?? 0,
                 'discount_amount' => $discountAmount,
                 'total' => $total,
                 'paid_amount' => $paid,
@@ -99,9 +104,10 @@ class TransactionService
 
     /**
      * @param  list<array<string, mixed>>  $items
+     * @param  Collection<int, Discount>  $discounts
      * @return Collection<int, array<string, mixed>>
      */
-    private function lines(array $items): Collection
+    private function lines(array $items, Collection $discounts): Collection
     {
         $ids = fn (string $type, string $key = 'id') => collect($items)->where('type', $type)->pluck($key)->filter()->unique()->all();
 
@@ -113,7 +119,7 @@ class TransactionService
         $barbers = Barber::where('is_active', true)->findMany($ids('service', 'barber_id'))->keyBy('id');
 
         $errors = [];
-        $lines = collect($items)->map(function (array $item, int $i) use ($catalog, $barbers, &$errors) {
+        $lines = collect($items)->map(function (array $item, int $i) use ($catalog, $barbers, $discounts, &$errors) {
             $model = $catalog[$item['type']]->get($item['id']);
 
             if (! $model) {
@@ -132,7 +138,8 @@ class TransactionService
             }
 
             $subtotal = $model->price * $item['quantity'];
-            [$discountType, $discountValue, $discountAmount] = $this->discount($item, $subtotal, "items.{$i}.discount_value", $model->name, $errors);
+            $discount = $this->discountFor($discounts, $item['discount_id'] ?? null, DiscountScope::Item, "items.{$i}.discount_id", $model->name, $errors);
+            $discountAmount = $discount?->apply($subtotal) ?? 0;
 
             return [
                 'item_type' => $item['type'],
@@ -141,8 +148,10 @@ class TransactionService
                 'price' => $model->price,
                 'quantity' => $item['quantity'],
                 'subtotal' => $subtotal,
-                'discount_type' => $discountType,
-                'discount_value' => $discountValue,
+                'discount_id' => $discount?->id,
+                'discount_name' => $discount?->name,
+                'discount_type' => $discount?->type,
+                'discount_value' => $discount?->value ?? 0,
                 'discount_amount' => $discountAmount,
                 'total' => $subtotal - $discountAmount,
                 'barber_id' => $barber?->id,
@@ -159,35 +168,46 @@ class TransactionService
     }
 
     /**
-     * Hitung diskon (item atau transaksi). Persen maks. 100, nominal maks. sebesar harga.
+     * Diskon master yang dipakai keranjang ini (aktif, milik outlet aktif lewat global scope).
      *
      * @param  array<string, mixed>  $data
-     * @param  array<string, string>|null  $errors  diisi (bukan dilempar) jika diberikan
-     * @return array{0: DiscountType|null, 1: float, 2: int}
+     * @return Collection<int, Discount>
      */
-    private function discount(array $data, int $base, string $key, ?string $name = null, ?array &$errors = null): array
+    private function discounts(array $data): Collection
     {
-        $type = DiscountType::tryFrom((string) ($data['discount_type'] ?? ''));
-        $value = (float) ($data['discount_value'] ?? 0);
+        $ids = collect($data['items'])->pluck('discount_id')->push($data['discount_id'] ?? null)->filter()->unique()->all();
 
-        if (! $type || $value <= 0) {
-            return [null, 0, 0];
+        return $ids ? Discount::where('is_active', true)->findMany($ids)->keyBy('id') : collect();
+    }
+
+    /**
+     * Ambil diskon master untuk item / transaksi. Diskon yang sudah tidak aktif,
+     * milik outlet lain, atau jenisnya tidak cocok ditolak.
+     *
+     * @param  Collection<int, Discount>  $discounts
+     * @param  array<string, string>|null  $errors  diisi (bukan dilempar) jika diberikan
+     */
+    private function discountFor(Collection $discounts, mixed $id, DiscountScope $scope, string $key, ?string $name = null, ?array &$errors = null): ?Discount
+    {
+        if (empty($id)) {
+            return null;
         }
 
-        $target = $name ? "untuk {$name} " : '';
+        $discount = $discounts->get($id);
+        $target = $name ? " untuk {$name}" : '';
         $message = match (true) {
-            $type === DiscountType::Percent && $value > 100 => "Diskon {$target}maksimal 100%.",
-            $type === DiscountType::Amount && $value > $base => "Diskon {$target}melebihi harga (maks. Rp ".number_format($base, 0, ',', '.').').',
+            ! $discount => "Diskon{$target} tidak tersedia lagi (dihapus atau dinonaktifkan). Pilih diskon lain.",
+            $discount->scope !== $scope => "Diskon {$discount->name} hanya untuk ".strtolower($discount->scope->label()).'.',
             default => null,
         };
 
         if ($message) {
             $errors === null ? throw ValidationException::withMessages([$key => $message]) : $errors[$key] = $message;
 
-            return [null, 0, 0];
+            return null;
         }
 
-        return [$type, $value, $type->apply($base, $value)];
+        return $discount;
     }
 
     /**

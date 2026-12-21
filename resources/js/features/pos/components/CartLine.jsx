@@ -1,12 +1,9 @@
-import { useState } from 'react';
 import Icon from '../../../components/Icon';
 import { cx } from '../../../components/ui';
 import { formatRupiah } from '../../../lib/format';
-import DiscountInput from './DiscountInput';
 
-/** Satu baris keranjang: jumlah, diskon item, hapus. */
+/** Satu baris keranjang: jumlah dan hapus (diskon dipilih di modal Bayar). */
 export default function CartLine({ line, dispatch, disabled, serverError }) {
-    const [showDiscount, setShowDiscount] = useState(!!line.discount_value);
     const update = (changes) => dispatch({ type: 'update', key: line.key, changes });
     const setQty = (q) => update({ quantity: Math.max(1, Math.min(999, q)) });
 
@@ -19,10 +16,7 @@ export default function CartLine({ line, dispatch, disabled, serverError }) {
                         {formatRupiah(line.price)} {line.quantity > 1 && `× ${line.quantity}`}
                     </p>
                 </div>
-                <div className="text-right">
-                    {line.discount > 0 && <p className="text-xs tabular-nums text-slate-400 line-through">{formatRupiah(line.subtotal)}</p>}
-                    <p className="font-semibold tabular-nums text-slate-900">{formatRupiah(line.total)}</p>
-                </div>
+                <p className="font-semibold tabular-nums text-slate-900">{formatRupiah(line.subtotal)}</p>
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -49,36 +43,7 @@ export default function CartLine({ line, dispatch, disabled, serverError }) {
                         <Icon name="plus" className="h-4 w-4" />
                     </button>
                 </div>
-
-
-                <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => {
-                        if (showDiscount) update({ discount_value: '' });
-                        setShowDiscount(!showDiscount);
-                    }}
-                    className={cx(
-                        'ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium',
-                        showDiscount || line.discount > 0 ? 'bg-amber-100 text-amber-800' : 'text-slate-500 hover:bg-slate-100',
-                    )}
-                >
-                    <Icon name="percent" className="h-3.5 w-3.5" /> {line.discount > 0 ? `-${formatRupiah(line.discount)}` : 'Diskon'}
-                </button>
             </div>
-
-            {showDiscount && (
-                <div className="mt-2">
-                    <DiscountInput
-                        size="sm"
-                        autoFocus
-                        type={line.discount_type}
-                        value={line.discount_value}
-                        error={line.error}
-                        onChange={({ type, value }) => update({ discount_type: type, discount_value: value })}
-                    />
-                </div>
-            )}
 
             {serverError && <p className="mt-1.5 text-xs text-red-600">{serverError}</p>}
         </li>

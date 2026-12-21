@@ -17,7 +17,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | Management Outlet & User | ✅ |
 | Tampilan (Inertia + React + Tailwind) | ✅ |
 | Layar POS (katalog, keranjang, diskon, bayar split, struk) | ✅ |
-| Data master (Layanan, Produk, Kapster, Pelanggan, Metode Bayar, Rekening Bank) | ✅ |
+| Data master (Layanan, Produk, Kapster, Pelanggan, Diskon, Metode Bayar, Rekening Bank) | ✅ |
 | Simpan transaksi & struk | ✅ |
 | Riwayat transaksi, void/refund, komisi | ⬜ |
 | Mode offline + Sync | ⬜ |
@@ -112,7 +112,9 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Pilih kapster (opsional) lewat modal (kartu kapster, cari jika banyak) di bawah kolom pelanggan, berlaku untuk semua layanan di keranjang (produk tanpa kapster)
 - [x] Pelanggan (opsional): cari nama / nomor HP
 - [x] Tambah pelanggan baru dari POS lewat modal (tombol + / dari hasil cari, nama atau nomor HP terisi otomatis), langsung terpilih di keranjang
-- [x] Diskon **per item** dan **per transaksi**, masing-masing Rp atau %
+- [x] Master **Diskon** (nama, Rp atau %, berlaku per item / per transaksi, aktif/nonaktif); kasir tidak bisa mengetik diskon bebas
+- [x] Diskon dipilih di **modal Bayar**: modal menampilkan daftar layanan & produk yang dipesan, tiap item bisa diberi diskon item, plus satu diskon transaksi; nominal bayar ikut menyesuaikan
+- [x] Nama & nilai diskon disalin ke transaksi (struk lama tidak berubah walau master diskon diedit/dihapus)
 - [x] Tombol **Bayar** (atau F2): satu metode atau **split** (maks. 5, mis. QRIS + tunai), tombol uang cepat (uang pas, 50rb, 100rb…), kembalian otomatis, no. referensi untuk QRIS/transfer, catatan
 - [x] Aturan bayar: tidak boleh kurang; kembalian hanya dari tunai (QRIS/transfer tidak boleh melebihi total)
 - [x] **Transaksi disimpan ke database**: harga, nama, kapster (+ % komisi saat itu) dan metode bayar disalin ke transaksi, jadi struk lama tidak berubah walau data master diedit
@@ -144,7 +146,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (Tunai, QRIS, Transfer BCA, Transfer Mandiri), 8 layanan (termasuk 5 jenis potong rambut: Potong Rambut, Potong Anak, Skin Fade, Undercut, Pompadour), 4 produk, 3 kapster, 2 pelanggan.
 
 ### 9. Pengujian & dokumentasi
-- [x] 187 test otomatis, semua lulus
+- [x] 199 test otomatis, semua lulus
 - [x] Diuji di Chrome (desktop & tampilan HP), tanpa error
 - [x] Dokumentasi arsitektur: [docs/ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -216,7 +218,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 ## Keputusan yang perlu ditentukan sebelum modul POS
 
 - [x] Metode pembayaran: master Metode Bayar (Tunai / QRIS / Transfer) + Rekening Bank, bisa split
-- [x] Diskon: per item **dan** per transaksi (Rp atau %)
+- [x] Diskon: dari master diskon, dipilih di modal Bayar, per item **dan** per transaksi (Rp atau %)
 - [x] Kapster: opsional, satu pilihan per transaksi (di bawah pelanggan) untuk semua layanan
 - [ ] Skema komisi kapster
 - [ ] Pakai member / pelanggan atau tidak

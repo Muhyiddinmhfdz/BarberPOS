@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react';
 
-const empty = () => ({ lines: [], customer: null, barber_id: '', discount: { type: 'amount', value: '' }, notes: '' });
+const empty = () => ({ lines: [], customer: null, barber_id: '', notes: '' });
 
 let seq = 0;
 const key = () => `l${Date.now().toString(36)}${(seq++).toString(36)}`;
@@ -9,12 +9,12 @@ function reducer(state, action) {
     switch (action.type) {
         case 'add': {
             const { item, kind } = action;
-            // Item sama (tanpa diskon item) cukup ditambah jumlahnya.
-            const existing = state.lines.find((l) => l.type === kind && l.id === item.id && !l.discount_value);
+            // Item yang sama cukup ditambah jumlahnya.
+            const existing = state.lines.find((l) => l.type === kind && l.id === item.id);
             if (existing) {
                 return { ...state, lines: state.lines.map((l) => (l === existing ? { ...l, quantity: Math.min(999, l.quantity + 1) } : l)) };
             }
-            const line = { key: key(), type: kind, id: item.id, name: item.name, price: item.price, quantity: 1, discount_type: 'amount', discount_value: '' };
+            const line = { key: key(), type: kind, id: item.id, name: item.name, price: item.price, quantity: 1 };
             return { ...state, lines: [...state.lines, line] };
         }
         case 'update':
@@ -44,7 +44,10 @@ export function useCart(outletId, catalog) {
     const [cart, dispatch] = useReducer(reducer, null, () => {
         try {
             const saved = JSON.parse(localStorage.getItem(storageKey));
-            return saved?.lines ? { ...empty(), ...saved } : empty();
+            // Keranjang versi lama (diskon di keranjang) cukup dibuang field diskonnya.
+            if (!saved?.lines) return empty();
+            const { discount, ...rest } = saved; // eslint-disable-line no-unused-vars
+            return { ...empty(), ...rest, lines: rest.lines.map(({ discount_type, discount_value, ...l }) => l) }; // eslint-disable-line no-unused-vars
         } catch {
             return empty();
         }

@@ -9,7 +9,7 @@ import TopBar from './components/TopBar';
 import { useBootstrap } from './hooks/useBootstrap';
 import { useCart } from './hooks/useCart';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { computeTotals, newUuid, toPayload } from './lib/cart';
+import { computeTotals, emptyDiscounts, newUuid, toPayload } from './lib/cart';
 
 export default function PosApp({ config }) {
     const online = useOnlineStatus();
@@ -40,11 +40,19 @@ export default function PosApp({ config }) {
 function Register({ data, config, online, reload, reloading }) {
     const [cart, dispatch] = useCart(data.outlet.id, data.catalog);
     const totals = useMemo(() => computeTotals(cart), [cart]);
+    // Diskon dipilih di modal Bayar dari master diskon.
+    const [discounts, setDiscounts] = useState(emptyDiscounts);
+    const payTotals = useMemo(() => computeTotals(cart, data.catalog.discounts ?? [], discounts), [cart, data.catalog.discounts, discounts]);
     const [paying, setPaying] = useState(false);
     const [checkout, setCheckout] = useState({ uuid: null, processing: false, error: null, errors: {} });
     const [receipt, setReceipt] = useState(null);
 
-    const canPay = cart.lines.length > 0 && !totals.hasError && online;
+    const canPay = cart.lines.length > 0 && online;
+
+    // Keranjang dikosongkan: pilihan diskon ikut direset.
+    useEffect(() => {
+        if (cart.lines.length === 0) setDiscounts(emptyDiscounts());
+    }, [cart.lines.length]);
     const openPayment = useCallback(() => {
         if (!canPay) return;
         // UUID dibuat sekali per keranjang: kalau koneksi putus lalu dikirim ulang, server tidak membuat transaksi dobel.
@@ -68,7 +76,7 @@ function Register({ data, config, online, reload, reloading }) {
         setCheckout((c) => ({ ...c, processing: true, error: null, errors: {} }));
 
         try {
-            const res = await http.post(config.transactionsUrl, toPayload(cart, checkout.uuid, payments));
+            const res = await http.post(config.transactionsUrl, toPayload(cart, payTotals, checkout.uuid, payments));
             setPaying(false);
             setReceipt(res.data);
             setCheckout({ uuid: null, processing: false, error: null, errors: {} });
@@ -79,10 +87,11 @@ function Register({ data, config, online, reload, reloading }) {
             if (e.status === 409 && e.payload?.redirect) return (window.location.href = e.payload.redirect);
 
             const firstError = Object.values(e.errors ?? {})[0];
-            const itemProblem = Object.keys(e.errors ?? {}).some((k) => k.startsWith('items') || k === 'discount_value' || k === 'customer_id');
+            // Diskon salah ditampilkan di modal; masalah item/kapster/pelanggan diperbaiki di keranjang.
+            const itemProblem = Object.keys(e.errors ?? {}).some((k) => (k.startsWith('items') && !k.endsWith('.discount_id')) || k === 'customer_id');
             setCheckout((c) => ({ ...c, processing: false, error: firstError ?? e.message, errors: e.errors ?? {} }));
 
-            // Masalah di keranjang (item nonaktif, diskon, dll): tutup dialog supaya kasir bisa memperbaiki.
+            // Masalah di keranjang (item nonaktif, kapster, dll): tutup dialog supaya kasir bisa memperbaiki.
             if (itemProblem) {
                 setPaying(false);
                 toast.error(firstError);
@@ -117,7 +126,10 @@ function Register({ data, config, online, reload, reloading }) {
 
             <PaymentModal
                 show={paying}
-                total={totals.total}
+                totals={payTotals}
+                discounts={data.catalog.discounts ?? []}
+                selected={discounts}
+                onDiscounts={setDiscounts}
                 methods={data.catalog.payment_methods}
                 notes={cart.notes}
                 onNotes={(notes) => dispatch({ type: 'set', changes: { notes } })}

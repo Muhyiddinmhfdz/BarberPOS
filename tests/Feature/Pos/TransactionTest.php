@@ -4,6 +4,7 @@ use App\Enums\OutletRole;
 use App\Models\BankAccount;
 use App\Models\Barber;
 use App\Models\Customer;
+use App\Models\Discount;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\Service;
@@ -38,6 +39,9 @@ beforeEach(function () {
 });
 
 test('bootstrap includes the active catalog of the current outlet only', function () {
+    Discount::factory()->percent(10)->create(['outlet_id' => $this->outlet->id]);
+    Discount::factory()->create(['outlet_id' => $this->outlet->id, 'is_active' => false]);
+    Discount::factory()->create(['outlet_id' => $this->other->id]);
     Service::factory()->create(['outlet_id' => $this->outlet->id, 'is_active' => false]);
     Service::factory()->create(['outlet_id' => $this->other->id]);
 
@@ -49,6 +53,8 @@ test('bootstrap includes the active catalog of the current outlet only', functio
         ->assertJsonCount(1, 'catalog.products')
         ->assertJsonCount(1, 'catalog.barbers')
         ->assertJsonCount(3, 'catalog.payment_methods')
+        ->assertJsonCount(1, 'catalog.discounts')
+        ->assertJsonPath('catalog.discounts.0.label', '10%')
         ->assertJsonPath('catalog.payment_methods.0.type', 'cash')
         ->assertJsonPath('catalog.payment_methods.2.type', 'transfer');
 });
@@ -81,25 +87,85 @@ test('cashier saves a transaction and the server computes every amount', functio
         ->and($trx->payments->sole()->method_name)->toBe('Tunai');
 });
 
-test('item and transaction discounts (amount and percent) are applied in order', function () {
+test('item and transaction discounts from the master are applied in order and snapshotted', function () {
+    $in = ['outlet_id' => $this->outlet->id];
+    $student = Discount::factory()->amount(5000)->create([...$in, 'name' => 'Pelajar']);
+    $member = Discount::factory()->percent(10)->create([...$in, 'name' => 'Member']);
+    $promo = Discount::factory()->percent(12.5)->forTransaction()->create([...$in, 'name' => 'Promo']);
+
     actingInOutlet($this->cashier, $this->outlet)
         ->postJson(route('pos.api.transactions.store'), ($this->pay)([
             'items' => [
-                ['type' => 'service', 'id' => $this->haircut->id, 'quantity' => 1, 'discount_type' => 'amount', 'discount_value' => '5.000'],
-                ['type' => 'product', 'id' => $this->pomade->id, 'quantity' => 2, 'discount_type' => 'percent', 'discount_value' => '10'],
+                ['type' => 'service', 'id' => $this->haircut->id, 'quantity' => 1, 'discount_id' => $student->id],
+                // nilai diskon dari browser diabaikan, hanya ID master yang dipakai
+                ['type' => 'product', 'id' => $this->pomade->id, 'quantity' => 2, 'discount_id' => $member->id, 'discount_type' => 'percent', 'discount_value' => 100],
             ],
             // subtotal 215.000 - diskon item (5.000 + 17.000) = 193.000, lalu diskon 12,5% = 24.125
-            'discount_type' => 'percent',
-            'discount_value' => '12,5',
+            'discount_id' => $promo->id,
             'payments' => [['payment_method_id' => $this->cash->id, 'amount' => 168875]],
         ]))
         ->assertCreated()
         ->assertJsonPath('data.subtotal', 215000)
         ->assertJsonPath('data.item_discount', 22000)
         ->assertJsonPath('data.discount_amount', 24125)
+        ->assertJsonPath('data.discount_name', 'Promo')
+        ->assertJsonPath('data.items.0.discount_name', 'Pelajar')
         ->assertJsonPath('data.total', 168875)
         ->assertJsonPath('data.change_amount', 0);
+
+    // Master diubah/dihapus: transaksi lama tetap sama.
+    $promo->update(['value' => 50, 'name' => 'Promo Baru']);
+    $member->delete();
+    $trx = Transaction::sole();
+    expect($trx->discount_name)->toBe('Promo')
+        ->and($trx->discount_value)->toBe(12.5)
+        ->and($trx->discount_id)->toBe($promo->id)
+        ->and($trx->items[1]->discount_name)->toBe('Member')
+        ->and($trx->items[1]->discount_amount)->toBe(17000);
 });
+
+test('an amount discount larger than the price only reduces it to zero', function () {
+    $big = Discount::factory()->amount(100000)->create(['outlet_id' => $this->outlet->id]);
+
+    actingInOutlet($this->cashier, $this->outlet)
+        ->postJson(route('pos.api.transactions.store'), ($this->pay)([
+            'items' => [['type' => 'service', 'id' => $this->haircut->id, 'quantity' => 1, 'discount_id' => $big->id]],
+            'payments' => [],
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.items.0.discount_amount', 45000)
+        ->assertJsonPath('data.total', 0);
+});
+
+test('only active master discounts of the right scope and outlet can be used', function (string $case, string $field) {
+    $in = ['outlet_id' => $this->outlet->id];
+    $discount = match ($case) {
+        'nonaktif' => Discount::factory()->create([...$in, 'is_active' => false]),
+        'terhapus' => tap(Discount::factory()->create($in))->delete(),
+        'outlet lain' => Discount::factory()->create(['outlet_id' => $this->other->id]),
+        'item dipakai transaksi', 'tidak ada' => Discount::factory()->create($in),
+        'transaksi dipakai item' => Discount::factory()->forTransaction()->create($in),
+    };
+    $id = $case === 'tidak ada' ? 999999 : $discount->id;
+
+    $payload = $field === 'discount_id'
+        ? ['discount_id' => $id]
+        : ['items' => [['type' => 'service', 'id' => $this->haircut->id, 'quantity' => 1, 'discount_id' => $id]], 'payments' => [['payment_method_id' => $this->cash->id, 'amount' => 45000]]];
+
+    actingInOutlet($this->cashier, $this->outlet)
+        ->postJson(route('pos.api.transactions.store'), ($this->pay)($payload))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field);
+
+    expect(Transaction::withoutGlobalScopes()->count())->toBe(0);
+})->with([
+    ['nonaktif', 'items.0.discount_id'],
+    ['terhapus', 'items.0.discount_id'],
+    ['outlet lain', 'items.0.discount_id'],
+    ['tidak ada', 'discount_id'],
+    ['item dipakai transaksi', 'discount_id'],
+    ['transaksi dipakai item', 'items.0.discount_id'],
+]);
 
 test('split payment combines cash, qris and transfer with change from cash', function () {
     actingInOutlet($this->cashier, $this->outlet)
@@ -133,24 +199,11 @@ test('payment rules: underpaid, non-cash overpay and duplicate methods are rejec
     'metode dobel' => [[['payment_method_id' => 'cash', 'amount' => 100000], ['payment_method_id' => 'cash', 'amount' => 200000]], 'payments.1.payment_method_id'],
 ]);
 
-test('discount limits are enforced', function (array $overrides, string $field) {
+test('an unknown item is rejected', function () {
     actingInOutlet($this->cashier, $this->outlet)
-        ->postJson(route('pos.api.transactions.store'), ($this->pay)($overrides))
+        ->postJson(route('pos.api.transactions.store'), ($this->pay)(['items' => [['type' => 'service', 'id' => 0, 'quantity' => 1]]]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors($field);
-})->with([
-    'item nominal > harga' => [['items' => [['type' => 'service', 'id' => 0, 'quantity' => 1]]], 'items.0.id'],
-    'transaksi persen > 100' => [['discount_type' => 'percent', 'discount_value' => 150], 'discount_value'],
-    'transaksi nominal > total' => [['discount_type' => 'amount', 'discount_value' => 999999], 'discount_value'],
-]);
-
-test('item discount larger than the line is rejected', function () {
-    actingInOutlet($this->cashier, $this->outlet)
-        ->postJson(route('pos.api.transactions.store'), ($this->pay)([
-            'items' => [['type' => 'service', 'id' => $this->haircut->id, 'quantity' => 1, 'discount_type' => 'amount', 'discount_value' => 50000]],
-        ]))
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('items.0.discount_value');
+        ->assertJsonValidationErrors('items.0.id');
 });
 
 test('items, barbers, customers and payment methods of another outlet are rejected', function () {

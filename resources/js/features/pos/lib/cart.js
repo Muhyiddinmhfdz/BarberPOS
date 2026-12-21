@@ -1,21 +1,10 @@
 /**
  * Perhitungan keranjang di layar POS.
  *
- * Rumus diskon SAMA PERSIS dengan App\Enums\DiscountType::apply() di server
+ * Diskon dipilih dari master diskon di modal Bayar. Rumus diskon SAMA PERSIS dengan App\Enums\DiscountType::apply() di server
  * (bilangan bulat, persen dalam basis poin), jadi total yang dilihat kasir
  * = total yang disimpan. Server tetap menghitung ulang semuanya.
  */
-
-/** "12,5" -> 12.5 ; "Rp 5.000" -> 5000 (untuk nominal). */
-export function parseDiscount(type, raw) {
-    if (raw === '' || raw === null || raw === undefined) return 0;
-    if (type === 'percent') {
-        const n = parseFloat(String(raw).replace(',', '.').replace(/[^\d.]/g, ''));
-        return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
-    }
-    const digits = String(raw).replace(/\D/g, '');
-    return digits ? Number(digits.slice(0, 12)) : 0;
-}
 
 /** Besar potongan dalam rupiah, tidak pernah lebih dari base. */
 export function discountAmount(type, value, base) {
@@ -24,60 +13,53 @@ export function discountAmount(type, value, base) {
     return Math.max(0, Math.min(base, amount));
 }
 
-/** Pesan jika diskon melewati batas (sama dengan validasi server). */
-export function discountError(type, value, base) {
-    if (!type || !value) return null;
-    if (type === 'percent' && value > 100) return 'Maksimal 100%.';
-    if (type === 'amount' && value > base) return 'Melebihi harga.';
-    return null;
-}
+/** Pilihan diskon kosong: { items: { [line.key]: discountId }, transaction: discountId }. */
+export const emptyDiscounts = () => ({ items: {}, transaction: '' });
 
-export function computeLine(line) {
-    const subtotal = line.price * line.quantity;
-    const value = parseDiscount(line.discount_type, line.discount_value);
-    const discount = discountAmount(line.discount_type, value, subtotal);
-    return { subtotal, discount, total: subtotal - discount, error: discountError(line.discount_type, value, subtotal) };
-}
+/**
+ * Hitung total keranjang. Diskon dipilih dari master di modal Bayar;
+ * ID yang sudah tidak ada di katalog (dinonaktifkan) diabaikan.
+ */
+export function computeTotals(cart, discounts = [], selected = emptyDiscounts()) {
+    const find = (id, scope) => (id ? discounts.find((d) => d.id === Number(id) && d.scope === scope) ?? null : null);
 
-export function computeTotals(cart) {
-    const lines = cart.lines.map((l) => ({ ...l, ...computeLine(l) }));
+    const lines = cart.lines.map((l) => {
+        const subtotal = l.price * l.quantity;
+        const discount = find(selected.items[l.key], 'item');
+        const amount = discount ? discountAmount(discount.type, discount.value, subtotal) : 0;
+        return { ...l, subtotal, discountRef: discount, discount: amount, total: subtotal - amount };
+    });
     const subtotal = lines.reduce((s, l) => s + l.subtotal, 0);
     const itemDiscount = lines.reduce((s, l) => s + l.discount, 0);
     const afterItems = subtotal - itemDiscount;
-    const value = parseDiscount(cart.discount.type, cart.discount.value);
-    const discount = discountAmount(cart.discount.type, value, afterItems);
+    const trx = find(selected.transaction, 'transaction');
+    const discount = trx ? discountAmount(trx.type, trx.value, afterItems) : 0;
 
     return {
         lines,
         count: lines.reduce((s, l) => s + l.quantity, 0),
         subtotal,
         itemDiscount,
+        transactionDiscount: trx,
         discount,
-        discountError: discountError(cart.discount.type, value, afterItems),
         total: afterItems - discount,
-        hasError: lines.some((l) => l.error) || !!discountError(cart.discount.type, value, afterItems),
     };
 }
 
-/** Data yang dikirim ke POST /pos/api/transactions (hanya ID, jumlah, diskon). */
-export function toPayload(cart, uuid, payments) {
-    const disc = (type, raw) => {
-        const value = parseDiscount(type, raw);
-        return value > 0 ? { discount_type: type, discount_value: value } : {};
-    };
-
+/** Data yang dikirim ke POST /pos/api/transactions (hanya ID dan jumlah; harga & diskon dihitung server). */
+export function toPayload(cart, totals, uuid, payments) {
     return {
         uuid,
         customer_id: cart.customer?.id ?? null,
         notes: cart.notes || null,
-        ...disc(cart.discount.type, cart.discount.value),
-        items: cart.lines.map((l) => ({
+        discount_id: totals.transactionDiscount?.id ?? null,
+        items: totals.lines.map((l) => ({
             type: l.type,
             id: l.id,
             quantity: l.quantity,
-            // satu barber untuk semua layanan di transaksi ini (produk tanpa barber)
+            // satu kapster untuk semua layanan di transaksi ini (produk tanpa kapster)
             barber_id: l.type === 'service' ? cart.barber_id || null : null,
-            ...disc(l.discount_type, l.discount_value),
+            discount_id: l.discountRef?.id ?? null,
         })),
         payments: payments.map((p) => ({ payment_method_id: p.method_id, amount: Number(p.amount) || 0, reference: p.reference || null })),
     };

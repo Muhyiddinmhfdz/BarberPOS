@@ -43,6 +43,7 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         'customers' => [MasterData\CustomerController::class, 'customer'],
         'bank-accounts' => [MasterData\BankAccountController::class, 'bank_account'],
         'payment-methods' => [MasterData\PaymentMethodController::class, 'payment_method'],
+        'discounts' => [MasterData\DiscountController::class, 'discount'],
     ];
 
     foreach ($masterData as $name => [$controller, $param]) {

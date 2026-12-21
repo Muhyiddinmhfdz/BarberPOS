@@ -66,14 +66,14 @@ function Receipt({ receipt: r }) {
                 <div key={i} className="mb-1">
                     <p className="font-semibold">{item.name}</p>
                     <Line left={`${item.quantity} x ${formatRupiah(item.price)}`} right={formatRupiah(item.subtotal)} />
-                    {item.discount_amount > 0 && <Line left="  Diskon" right={`-${formatRupiah(item.discount_amount)}`} />}
+                    {item.discount_amount > 0 && <Line left={`  ${item.discount_name ?? 'Diskon'}`} right={`-${formatRupiah(item.discount_amount)}`} />}
                     {item.barber && <p className="text-slate-500">  Kapster: {item.barber}</p>}
                 </div>
             ))}
             <Divider />
             <Line left="Subtotal" right={formatRupiah(r.subtotal)} />
             {r.item_discount > 0 && <Line left="Diskon item" right={`-${formatRupiah(r.item_discount)}`} />}
-            {r.discount_amount > 0 && <Line left="Diskon" right={`-${formatRupiah(r.discount_amount)}`} />}
+            {r.discount_amount > 0 && <Line left={r.discount_name ?? 'Diskon'} right={`-${formatRupiah(r.discount_amount)}`} />}
             <Line left={<b>TOTAL</b>} right={<b>{formatRupiah(r.total)}</b>} />
             <Divider />
             {r.payments.map((p, i) => (
