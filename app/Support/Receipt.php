@@ -26,7 +26,14 @@ class Receipt
             'number' => $transaction->number,
             'paid_at' => $transaction->paid_at->toIso8601String(),
             'paid_at_local' => $local($transaction->paid_at),
-            'outlet' => ['name' => $outlet->name, 'address' => $outlet->address, 'phone' => $outlet->phone],
+            'outlet' => [
+                'name' => $outlet->name,
+                'address' => $outlet->address,
+                'phone' => $outlet->phone,
+                'header' => $outlet->setting('receipt_header'),
+                'logo_url' => $outlet->setting('show_logo') ? $outlet->logoUrl() : null,
+            ],
+            'footer' => $outlet->setting('receipt_footer'),
             'cashier' => $transaction->cashier?->name,
             'customer' => $transaction->customer_name,
             'items' => $transaction->items->map(fn (TransactionItem $i) => [

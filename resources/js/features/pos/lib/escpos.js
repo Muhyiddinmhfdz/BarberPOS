@@ -110,7 +110,8 @@ export function receiptBytes(r, { paper = 58, reprint = false } = {}) {
     b.raw(CMD.center).raw(CMD.boldOn).raw(CMD.tall);
     wrap(r.outlet.name, width).forEach((l) => b.text(l));
     b.raw(CMD.normal).raw(CMD.boldOff);
-    if (r.outlet.address) b.lines(r.outlet.address);
+    if (r.outlet.header) b.lines(r.outlet.header);
+    if (r.outlet.address) r.outlet.address.split('\n').forEach((l) => b.lines(l));
     if (r.outlet.phone) b.text(`Telp. ${r.outlet.phone}`);
     if (r.voided) b.text('').raw(CMD.boldOn).raw(CMD.big).text('BATAL').raw(CMD.normal).raw(CMD.boldOff);
     if (reprint) b.text('-- CETAK ULANG --');
@@ -154,7 +155,13 @@ export function receiptBytes(r, { paper = 58, reprint = false } = {}) {
         if (r.void_reason) b.lines(`Alasan: ${r.void_reason}`);
     }
 
-    b.rule().raw(CMD.center).lines('Terima kasih atas kunjungan Anda').raw(CMD.left);
+    // Pesan penutup dari Setting (default: "Terima kasih atas kunjungan Anda").
+    const footer = r.footer === undefined ? 'Terima kasih atas kunjungan Anda' : r.footer;
+    if (footer) {
+        b.rule().raw(CMD.center);
+        footer.split('\n').forEach((l) => b.lines(l));
+        b.raw(CMD.left);
+    }
     return b.build();
 }
 

@@ -11,6 +11,8 @@ use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OutletSelectionController;
 use App\Http\Controllers\Pos;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TransactionHistoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -104,9 +106,19 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         Route::get('{cashSession}', 'show')->name('show');
     });
 
-    // Sementara: halaman "segera hadir" untuk modul yang belum selesai.
-    Route::get('reports', ModuleController::class)->defaults('module', 'reports')->middleware('can:reports')->name('reports.index');
-    Route::get('settings', ModuleController::class)->defaults('module', 'settings')->middleware('can:settings')->name('settings.edit');
+    // Laporan (owner & admin; laba rugi & gabungan outlet khusus owner).
+    Route::middleware('can:reports')->controller(ReportController::class)->prefix('reports')->name('reports.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->name('export');
+    });
+
+    // Setting outlet aktif (owner).
+    Route::middleware('can:settings')->controller(SettingController::class)->prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->name('update');
+        Route::post('logo', 'logo')->name('logo');
+        Route::delete('logo', 'deleteLogo')->name('logo.destroy');
+    });
 
     // Placeholder modul POS yang belum dibuat, dilindungi Gate sesuai role outlet aktif.
     foreach (collect(config('pos.modules'))->whereNull('route') as $key => $module) {

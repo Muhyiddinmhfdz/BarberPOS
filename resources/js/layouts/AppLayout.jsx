@@ -24,15 +24,15 @@ export default function AppLayout({ title, header, children }) {
             {drawerOpen && <div className="fixed inset-0 z-40 bg-slate-900/60 lg:hidden" onClick={() => setDrawerOpen(false)} />}
 
             <aside
-                className={`fixed inset-y-0 left-0 z-50 w-64 transform bg-slate-900 transition-transform duration-200 lg:translate-x-0 ${
+                className={`fixed inset-y-0 left-0 z-50 w-64 transform print:hidden bg-slate-900 transition-transform duration-200 lg:translate-x-0 ${
                     drawerOpen ? 'translate-x-0' : '-translate-x-full'
                 }`}
             >
                 <Sidebar onClose={() => setDrawerOpen(false)} />
             </aside>
 
-            <div className="lg:pl-64">
-                <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
+            <div className="lg:pl-64 print:pl-0">
+                <header className="sticky top-0 z-30 flex h-16 print:hidden items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
                     <button type="button" onClick={() => setDrawerOpen(true)} className="-ml-1 rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Buka menu">
                         <Icon name="menu" />
                     </button>

@@ -8,6 +8,7 @@ Laravel 13 · PHP 8.4 · MySQL 9 · Inertia v3 + React 19 · Tailwind · Vite ·
 composer install && npm install && npm run build
 cp .env.example .env && php artisan key:generate   # lalu isi DB_* di .env
 php artisan migrate --seed
+php artisan storage:link # wajib (juga saat deploy): logo outlet disimpan di storage/app/public/logos
 php artisan serve        # http://127.0.0.1:8000
 npm run dev              # terminal kedua saat development (hot reload React)
 php artisan test         # seluruh test (SQLite in-memory, tidak menyentuh MySQL)
@@ -189,14 +190,59 @@ bukan `<input type="date">` bawaan browser:
 - Frontend: `pages/Transactions/Index.jsx` + `features/transactions/TransactionDetailModal.jsx`
   (cetak ulang & form void dengan alasan cepat).
 
+## Stok, pembelian & HPP
+
+- Semua perubahan stok lewat `App\Services\StockService::move()` di dalam `DB::transaction` dengan
+  `lockForUpdate` pada produk; setiap perubahan dicatat di `stock_movements` (jumlah bertanda, stok sesudah,
+  referensi polymorphic + nomor). Jenis: sale, sale_void, purchase, purchase_void, adjust_in, adjust_out, opname.
+- Penjualan mengurangi stok, void transaksi mengembalikannya. Stok minus diizinkan bila setting
+  `allow_negative_stock` aktif (default), bila tidak → 422 pada `items.{i}.quantity`.
+- HPP (`products.cost`) = rata-rata tertimbang bergerak, diperbarui oleh pembelian & stok masuk ber-harga
+  (`StockService::receive()`). HPP disalin ke `transaction_items.cost` saat terjual. Void pembelian
+  mengurangi stok tetapi tidak mengubah HPP.
+- Pembelian (`PurchaseService`): nomor `PB-{kode}-{Ymd}-001`, supplier disalin (snapshot), `paid_from`
+  = `cash_drawer` (mengurangi kas laci) atau `other`. Supplier & pembelian memakai ability `stocks`.
+
+## Komisi kapster
+
+- Saat transaksi disimpan, `TransactionService::allocate()` membagi diskon transaksi ke tiap baris secara
+  proporsional (`net_total`) lalu menghitung `commission_amount` = % komisi kapster × dasar komisi.
+  Dasar komisi = setting `commission_base`: `net` (default, setelah diskon) atau `gross`.
+- Angka disalin per item, jadi perubahan % komisi tidak mengubah transaksi lama.
+
+## Pengeluaran & kas laci
+
+- Pengeluaran: master-data biasa (soft delete) + kategori; `paid_from` seperti pembelian.
+- Kas (`CashService`): satu sesi terbuka per outlet. Kas seharusnya = modal awal + penjualan tunai bersih
+  (dikurangi kembalian) − refund (void transaksi tunai yang dibayar sebelum sesi) + kas masuk − kas keluar
+  − pengeluaran & pembelian dari kas laci. Saat tutup, ringkasan disimpan (`summary` json) + selisih.
+- Setting `require_cash_session` (default off) mewajibkan kas dibuka sebelum transaksi POS (422 `cash_session`).
+
+## Setting outlet
+
+- `outlets.settings` (json) dengan default di `Outlet::SETTING_DEFAULTS`; baca via `$outlet->setting('key')`.
+- Halaman `/settings` (owner): identitas, struk (logo, tagline, footer), aturan operasional. Logo diunggah
+  ke disk `public` (`logos/`), tampil di struk browser; printer Bluetooth mencetak teks saja (tanpa logo).
+
+## Laporan & dashboard
+
+- `App\Services\ReportService::make($outletIds, $from, $to)`: query builder tanpa global scope agar bisa
+  menggabungkan outlet → pemanggil WAJIB memastikan hak akses. Transaksi void tidak dihitung; tanggal
+  dikelompokkan menurut `pos.timezone`.
+- `ReportController`: tab summary / barbers / items / payments / profit (profit = `reports.sensitive`).
+  `scope=all` (gabungan) hanya untuk owner yang memiliki >1 outlet aktif (id dari `ownedOutlets()`).
+  Export Excel memakai openspout (`detectFormulas: false` agar teks user tidak jadi rumus); PDF lewat print browser
+  (sidebar/header disembunyikan dengan `print:hidden`).
+- Dashboard memakai service yang sama untuk outlet aktif; omzet & grafik hanya untuk ability `reports`.
+
 ## Matriks hak akses
 
 | Ability | Owner | Admin | Cashier |
 |---|:-:|:-:|:-:|
-| pos, transactions, customers | ✓ | ✓ | ✓ |
+| pos, transactions, customers, cash (buka/tutup kas) | ✓ | ✓ | ✓ |
 | customers.delete (hapus & pulihkan pelanggan) | ✓ | ✓ | – |
 | transactions.void (batalkan transaksi; admin hanya hari ini) | ✓ | ✓ | – |
-| barbers, services, products, discounts, bank-accounts, payment-methods, stocks, expenses, reports | ✓ | ✓ | – |
+| barbers, services, products, discounts, bank-accounts, payment-methods, stocks (+ pembelian & supplier), expenses, reports | ✓ | ✓ | – |
 | reports.sensitive, settings, manage.outlets, manage.users | ✓ | – | – |
 
 Ubah matriks di `OutletRole::abilities()`; route, sidebar (prop `menu`) dan prop `can` di React ikut otomatis.

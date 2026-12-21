@@ -35,7 +35,9 @@ const FRIENDLY = {
 
 const xsrfToken = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
 
+/** body = objek (dikirim JSON) atau FormData (unggah file, mis. logo). */
 export async function request(url, { method = 'GET', body, timeout = 20000 } = {}) {
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
     let response;
@@ -48,10 +50,10 @@ export async function request(url, { method = 'GET', body, timeout = 20000 } = {
             headers: {
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
-                ...(body !== undefined && { 'Content-Type': 'application/json' }),
+                ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
                 ...(method !== 'GET' && { 'X-XSRF-TOKEN': xsrfToken() }),
             },
-            body: body !== undefined ? JSON.stringify(body) : undefined,
+            body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
         });
     } catch (e) {
         const message = e.name === 'AbortError' ? 'Server terlalu lama merespons. Coba lagi.' : FRIENDLY[0];
@@ -83,4 +85,5 @@ export const http = {
     put: (url, body = {}) => request(url, { method: 'PUT', body }),
     patch: (url, body = {}) => request(url, { method: 'PATCH', body }),
     delete: (url) => request(url, { method: 'DELETE' }),
+    upload: (url, formData) => request(url, { method: 'POST', body: formData, timeout: 60000 }),
 };

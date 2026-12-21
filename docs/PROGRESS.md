@@ -171,11 +171,11 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 ### Menu modul
 - [x] Menu & halaman tersedia, dilindungi hak akses
 - [x] Layanan, Produk, Kapster, Pelanggan sudah berisi
-- [ ] Transaksi, Stok, Pengeluaran, Laporan, Setting (masih halaman "segera hadir")
+- [x] Transaksi, Kas, Stok, Pembelian, Pengeluaran, Laporan, Setting sudah berisi
 
 ### Dashboard
 - [x] Kartu statistik
-- [ ] Angka statistik asli (masih 0 sampai ada transaksi)
+- [x] Angka asli: omzet & transaksi hari ini vs kemarin, pelanggan, status kas, grafik 7/30 hari, kapster tersibuk, transaksi terakhir, stok menipis (omzet hanya untuk owner/admin)
 
 ---
 
@@ -202,18 +202,21 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [ ] Penanganan konflik stok setelah sync
 
 ### Operasional
-- [ ] Stok & pergerakan stok
-- [ ] Pengeluaran
-- [ ] Kas / buka-tutup kasir
-- [ ] Komisi kapster
+- [x] Stok produk: berkurang otomatis saat terjual, kembali saat void, stok masuk / keluar / opname, kartu stok, peringatan stok menipis (min. stok)
+- [x] Pembelian dari supplier (stok masuk + HPP rata-rata), void pembelian, master supplier
+- [x] Pengeluaran + kategori, sumber dana (kas laci / di luar kas)
+- [x] Kas laci: buka (modal awal), kas masuk/keluar, tutup dengan hitung fisik & selisih, riwayat sesi
+- [x] Komisi kapster disimpan per item transaksi (dasar net/gross bisa diatur)
 
 ### Laporan
-- [ ] Penjualan harian / per periode
-- [ ] Per kapster, per layanan, per produk
-- [ ] Laporan sensitif (laba/rugi, konsolidasi outlet) khusus owner
+- [x] Penjualan harian / per periode (datepicker rentang + pilihan cepat), grafik per hari
+- [x] Per kapster (+ komisi), per layanan & produk (terlaris, HPP, laba kotor), per metode bayar
+- [x] Laba rugi & gabungan semua outlet milik owner (khusus owner)
+- [x] Export Excel (.xlsx) & cetak / simpan PDF
 
 ### Setting
-- [ ] Pengaturan outlet (struk, pajak, dll.)
+- [x] Pengaturan outlet: identitas, logo, tagline & footer struk, wajib buka kas, izinkan stok minus, dasar komisi
+- [ ] Pajak / service charge
 - [ ] Zona waktu tampilan WIB (data disimpan UTC)
 
 ### PWA & deploy
@@ -228,7 +231,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Metode pembayaran: master Metode Bayar (Tunai / QRIS / Transfer) + Rekening Bank, bisa split
 - [x] Diskon: dari master diskon, dipilih di modal Bayar, per item **dan** per transaksi (Rp atau %)
 - [x] Kapster: opsional, satu pilihan per transaksi (di bawah pelanggan) untuk semua layanan
-- [ ] Skema komisi kapster
+- [x] Skema komisi kapster: % per kapster, dari harga setelah diskon (bisa diganti ke harga kotor di Setting)
 - [ ] Pakai member / pelanggan atau tidak
 - [x] Cetak struk: printer thermal Bluetooth (otomatis setelah bayar) atau dialog print browser (USB/PDF)
 - [ ] Struk digital (WhatsApp / link)

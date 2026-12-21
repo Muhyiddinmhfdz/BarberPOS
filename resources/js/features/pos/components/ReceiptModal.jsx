@@ -106,8 +106,10 @@ export function Receipt({ receipt: r }) {
     return (
         <div id="receipt-print" className="mx-auto max-w-xs bg-white p-4 font-mono text-xs leading-relaxed text-slate-800 shadow-sm ring-1 ring-slate-200">
             <div className="text-center">
+                {r.outlet.logo_url && <img src={r.outlet.logo_url} alt="" className="mx-auto mb-2 max-h-16 object-contain grayscale" />}
                 <p className="text-sm font-bold">{r.outlet.name}</p>
-                {r.outlet.address && <p>{r.outlet.address}</p>}
+                {r.outlet.header && <p className="italic">{r.outlet.header}</p>}
+                {r.outlet.address && <p className="whitespace-pre-line">{r.outlet.address}</p>}
                 {r.outlet.phone && <p>Telp. {r.outlet.phone}</p>}
             </div>
             {r.voided && <p className="mt-2 border-2 border-red-500 py-0.5 text-center text-sm font-bold tracking-widest text-red-600">*** BATAL ***</p>}
@@ -144,8 +146,12 @@ export function Receipt({ receipt: r }) {
                     <p>Catatan: {r.notes}</p>
                 </>
             )}
-            <Divider />
-            <p className="text-center">Terima kasih atas kunjungan Anda</p>
+            {r.footer && (
+                <>
+                    <Divider />
+                    <p className="whitespace-pre-line text-center">{r.footer}</p>
+                </>
+            )}
         </div>
     );
 }
