@@ -38,6 +38,9 @@ class Outlet extends Model
         'require_cash_session' => false,                   // POS wajib buka kas dulu
         'allow_negative_stock' => true,                    // boleh jual walau stok tercatat habis
         'commission_base' => 'net',                        // App\Enums\CommissionBase
+        'attendance_lat' => null,                          // titik outlet untuk absensi (GPS)
+        'attendance_lng' => null,
+        'attendance_radius' => 100,                        // meter dari titik outlet
     ];
 
     /** Satu setting outlet (atau default-nya). */

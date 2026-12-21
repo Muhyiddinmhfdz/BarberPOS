@@ -81,7 +81,7 @@ export async function request(url, { method = 'GET', body, timeout = 20000 } = {
 
 export const http = {
     get: (url) => request(url),
-    post: (url, body = {}) => request(url, { method: 'POST', body }),
+    post: (url, body = {}, options = {}) => request(url, { method: 'POST', body, ...options }),
     put: (url, body = {}) => request(url, { method: 'PUT', body }),
     patch: (url, body = {}) => request(url, { method: 'PATCH', body }),
     delete: (url) => request(url, { method: 'DELETE' }),

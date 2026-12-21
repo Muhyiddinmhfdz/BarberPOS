@@ -43,6 +43,8 @@ enum OutletRole: string
                 Ability::Discounts,
                 Ability::Stocks,
                 Ability::Expenses,
+                Ability::Attendance,
+                Ability::ManageAttendance,
                 Ability::Reports,
             ],
             self::Cashier => [
@@ -50,6 +52,7 @@ enum OutletRole: string
                 Ability::Transactions,
                 Ability::Cash,
                 Ability::Customers,
+                Ability::Attendance,
             ],
         };
     }

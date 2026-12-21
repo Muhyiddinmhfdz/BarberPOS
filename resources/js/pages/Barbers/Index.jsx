@@ -1,3 +1,8 @@
+import { usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import Icon from '../../components/Icon';
+import FaceEnrollModal from '../../features/attendance/FaceEnrollModal';
+import { cx } from '../../components/ui';
 import { ActiveSwitch, StatusToggle, TitleCell, statusFilter, updatedColumn } from '../../components/datatable/cells';
 import MasterIndex from '../../components/datatable/MasterIndex';
 import { Field, Input } from '../../components/ui';
@@ -50,7 +55,28 @@ const form = {
     ),
 };
 
+/** Status wajah absensi; klik untuk daftar / daftar ulang. */
+function FaceCell({ barber, onOpen }) {
+    const done = barber.face_samples > 0;
+    return (
+        <button
+            type="button"
+            onClick={(e) => (e.stopPropagation(), onOpen(barber))}
+            className={cx(
+                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition',
+                done ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100' : 'bg-white text-slate-600 ring-slate-300 hover:bg-slate-50',
+            )}
+        >
+            <Icon name="face" className="h-3.5 w-3.5" /> {done ? 'Terdaftar' : 'Daftarkan'}
+        </button>
+    );
+}
+
 export default function Index(props) {
+    const { can } = usePage().props;
+    const [faceFor, setFaceFor] = useState(null);
+    const canFace = !!can['attendance.manage'];
+
     return (
         <MasterIndex
             {...props}
@@ -78,9 +104,20 @@ export default function Index(props) {
                         </div>
                     ),
                 },
+                ...(canFace
+                    ? [
+                          {
+                              key: 'face',
+                              label: 'Wajah absen',
+                              render: (b, ctx) => (ctx.trashed ? <span className="text-xs text-slate-400">-</span> : <FaceCell barber={b} onOpen={setFaceFor} />),
+                          },
+                      ]
+                    : []),
                 { key: 'is_active', label: 'Status', render: (b, ctx) => <StatusToggle item={b} ctx={ctx} /> },
                 updatedColumn,
             ]}
-        />
+        >
+            {canFace && <FaceEnrollModal barber={faceFor} onClose={() => setFaceFor(null)} />}
+        </MasterIndex>
     );
 }

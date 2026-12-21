@@ -7,7 +7,21 @@ import { http } from '../../lib/http';
 import { sanitize } from '../../lib/sanitize';
 import AppLayout from '../../layouts/AppLayout';
 
-const FIELDS = ['name', 'address', 'phone', 'email', 'receipt_header', 'receipt_footer', 'show_logo', 'require_cash_session', 'allow_negative_stock', 'commission_base'];
+const FIELDS = [
+    'name',
+    'address',
+    'phone',
+    'email',
+    'receipt_header',
+    'receipt_footer',
+    'show_logo',
+    'require_cash_session',
+    'allow_negative_stock',
+    'commission_base',
+    'attendance_lat',
+    'attendance_lng',
+    'attendance_radius',
+];
 const pick = (s) => Object.fromEntries(FIELDS.map((k) => [k, s[k] ?? (typeof s[k] === 'boolean' ? false : '')]));
 
 function Section({ icon, title, description, children }) {
@@ -125,6 +139,26 @@ export default function Edit({ settings: initial, commissionBases }) {
         }
     };
 
+    const [locating, setLocating] = useState(false);
+    /** Isi titik absensi dari GPS perangkat yang sedang dipakai (sebaiknya dari tablet di outlet). */
+    const useHere = () => {
+        if (!navigator.geolocation || !window.isSecureContext) return toast.error('Lokasi hanya bisa dibaca lewat HTTPS (atau localhost) di perangkat ber-GPS.');
+        setLocating(true);
+        navigator.geolocation.getCurrentPosition(
+            (p) => {
+                set('attendance_lat', p.coords.latitude.toFixed(6));
+                set('attendance_lng', p.coords.longitude.toFixed(6));
+                setLocating(false);
+                toast.success(`Lokasi terbaca (akurasi ± ${Math.round(p.coords.accuracy)} m). Jangan lupa simpan.`);
+            },
+            (e) => {
+                setLocating(false);
+                toast.error(e.code === 1 ? 'Izin lokasi ditolak browser.' : 'Lokasi belum terbaca. Pastikan GPS menyala lalu coba lagi.');
+            },
+            { enableHighAccuracy: true, timeout: 20000 },
+        );
+    };
+
     const removeLogo = async () => {
         if (!window.confirm('Hapus logo outlet?')) return;
         setUploading(true);
@@ -216,6 +250,38 @@ export default function Edit({ settings: initial, commissionBases }) {
                         <Field label="Pesan penutup" error={errors.receipt_footer} hint="Mis. ucapan terima kasih, akun Instagram, atau info promo.">
                             <Textarea rows={3} value={data.receipt_footer} onChange={(e) => set('receipt_footer', e.target.value)} maxLength={300} />
                         </Field>
+                    </Section>
+
+                    <Section icon="location" title="Absensi" description="Titik lokasi outlet: kapster hanya bisa absen (scan wajah) di sekitar titik ini.">
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <Field label="Latitude" error={errors.attendance_lat}>
+                                <Input value={data.attendance_lat} onChange={(e) => set('attendance_lat', e.target.value)} inputMode="decimal" placeholder="-7.566600" />
+                            </Field>
+                            <Field label="Longitude" error={errors.attendance_lng}>
+                                <Input value={data.attendance_lng} onChange={(e) => set('attendance_lng', e.target.value)} inputMode="decimal" placeholder="110.816600" />
+                            </Field>
+                            <Field label="Radius (meter)" error={errors.attendance_radius} hint="20 – 2000 m. Saran: 50–150 m.">
+                                <Input type="number" min={20} max={2000} step={10} value={data.attendance_radius} onChange={(e) => set('attendance_radius', e.target.value)} />
+                            </Field>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Button variant="secondary" onClick={useHere} disabled={locating}>
+                                <Icon name="location" className="h-4 w-4" /> {locating ? 'Membaca lokasi…' : 'Pakai lokasi perangkat ini'}
+                            </Button>
+                            {data.attendance_lat && data.attendance_lng && (
+                                <a
+                                    href={`https://www.google.com/maps?q=${encodeURIComponent(data.attendance_lat)},${encodeURIComponent(data.attendance_lng)}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-sm font-semibold text-amber-700 hover:underline"
+                                >
+                                    Cek di Google Maps
+                                </a>
+                            )}
+                        </div>
+                        <p className="text-xs text-slate-500">
+                            Tips: tekan "Pakai lokasi perangkat ini" dari tablet absen saat berada di outlet. Kosongkan latitude & longitude untuk menonaktifkan absen.
+                        </p>
                     </Section>
 
                     <Section icon="shield" title="Aturan operasional" description="Mengatur perilaku layar kasir dan perhitungan.">

@@ -207,6 +207,8 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Pembelian dari supplier (stok masuk + HPP rata-rata), void pembelian, master supplier
 - [x] Pembayaran pembelian terpisah: bisa dicicil, jatuh tempo, status Belum bayar / Sebagian / Lunas, hutang supplier, batalkan pembayaran
 - [x] Pengeluaran + kategori, dibayar dari akun Kas & Bank (kas laci atau rekening)
+- [x] Absensi kapster: scan wajah di tablet outlet (gratis, face-api di browser) + kedip mata + kunci lokasi GPS + selfie bukti; daftar wajah di menu Kapster; rekap di menu Absensi; titik lokasi di Setting
+- [ ] Absensi: jadwal shift & keterlambatan
 - [x] Pemasukan: Modal / setoran owner (bukan laba) & Pendapatan lain (masuk laba bersih), masuk ke akun Kas & Bank; ke Kas menambah kas laci
 - [ ] Saldo & mutasi per rekening bank
 - [x] Kas laci: buka (modal awal), kas masuk/keluar, tutup dengan hitung fisik & selisih, riwayat sesi

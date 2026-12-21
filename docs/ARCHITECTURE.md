@@ -231,6 +231,21 @@ bukan `<input type="date">` bawaan browser:
   bukan laba; di laporan laba rugi hanya catatan "Modal disetor") atau `other` (pendapatan lain, menambah laba bersih).
   Uang masuk ke akun Kas & Bank mana pun yang aktif (`FundSource::rules/resolve/banks(incoming: true)`), disimpan di
   `received_to`; akun kas → menambah kas laci (`CashService` baris `incomes`) dan wajib kas terbuka.
+
+## Absensi kapster (scan wajah + GPS)
+
+- Gratis, tanpa API luar: `@vladmandic/face-api` (dimuat lazy, chunk terpisah) + model di `public/models/face-api`
+  (tiny face detector, landmark 68, face recognition ± 7 MB). Helper browser: `resources/js/lib/face.js`.
+- Daftar wajah (menu Kapster, kolom "Wajah absen", ability `attendance.manage`): 3 sampel vektor 128 angka +
+  persetujuan kapster → `barber_faces` (foto tidak disimpan). `POST/DELETE barbers/{barber}/face`.
+- Mode tablet `attendance/kiosk` (ability `attendance`, termasuk kasir): pilih Masuk/Pulang → wajah → kedip mata
+  (cek liveness sederhana, EAR) → kirim vektor + selfie JPEG + GPS ke `attendance/scan` (throttle 30/menit).
+- `AttendanceService`: pencocokan DI SERVER (Euclidean < 0,5; ditolak bila dua kapster selisih < 0,04; hanya kapster
+  aktif outlet aktif), lokasi harus ≤ radius (+ akurasi GPS maks 50 m) dari titik di Setting → Absensi
+  (`attendance_lat/lng/radius` di `outlets.settings`). Satu baris `attendances` per kapster per tanggal lokal;
+  pulang menutup absen masuk hari ini/kemarin (shift malam). Selfie di disk `local` (privat), dilayani
+  `attendances/{id}/photo/{in|out}` khusus owner/admin.
+- Kamera & GPS browser butuh HTTPS (atau localhost): server produksi wajib HTTPS.
 - Kas (`CashService`): satu sesi terbuka per outlet. Kas seharusnya = modal awal + penjualan tunai bersih
   (dikurangi kembalian) − refund (void transaksi tunai yang dibayar sebelum sesi) + kas masuk − kas keluar
   (− pengeluaran / bayar supplier dari kas laci: hanya data lama). Saat tutup, ringkasan disimpan (`summary` json) + selisih.

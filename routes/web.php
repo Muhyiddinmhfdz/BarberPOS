@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Attendance;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Finance\CashController;
 use App\Http\Controllers\FirstOutletController;
@@ -108,6 +109,19 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         Route::post('movements', 'movement')->name('movements.store');
         Route::post('close', 'close')->name('close');
         Route::get('{cashSession}', 'show')->name('show');
+    });
+
+    // Absensi kapster: mode tablet (scan wajah + GPS) untuk semua role; rekap & daftar wajah owner/admin.
+    Route::middleware('can:attendance')->group(function () {
+        Route::get('attendance/kiosk', [Attendance\AttendanceKioskController::class, 'show'])->name('attendance.kiosk');
+        Route::post('attendance/scan', [Attendance\AttendanceKioskController::class, 'scan'])->name('attendance.scan')->middleware('throttle:30,1');
+    });
+    Route::middleware('can:attendance.manage')->group(function () {
+        Route::get('attendances', [Attendance\AttendanceController::class, 'index'])->name('attendances.index');
+        Route::get('attendances/{attendance}/photo/{type}', [Attendance\AttendanceController::class, 'photo'])->name('attendances.photo')->whereIn('type', ['in', 'out']);
+        Route::delete('attendances/{attendance}', [Attendance\AttendanceController::class, 'destroy'])->name('attendances.destroy');
+        Route::post('barbers/{barber}/face', [Attendance\BarberFaceController::class, 'store'])->name('barbers.face.store');
+        Route::delete('barbers/{barber}/face', [Attendance\BarberFaceController::class, 'destroy'])->name('barbers.face.destroy');
     });
 
     // Laporan (owner & admin; laba rugi & gabungan outlet khusus owner).

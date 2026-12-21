@@ -28,6 +28,9 @@ class UpdateSettingsRequest extends FormRequest
             'require_cash_session' => 'boolean',
             'allow_negative_stock' => 'boolean',
             'commission_base' => 'text',
+            'attendance_lat' => 'decimal',
+            'attendance_lng' => 'decimal',
+            'attendance_radius' => 'integer',
         ]));
     }
 
@@ -45,6 +48,9 @@ class UpdateSettingsRequest extends FormRequest
             'require_cash_session' => ['boolean'],
             'allow_negative_stock' => ['boolean'],
             'commission_base' => ['required', Rule::enum(CommissionBase::class)],
+            'attendance_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:attendance_lng'],
+            'attendance_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:attendance_lat'],
+            'attendance_radius' => ['sometimes', 'integer', 'min:20', 'max:2000'],
         ];
     }
 
@@ -57,6 +63,9 @@ class UpdateSettingsRequest extends FormRequest
             'receipt_header' => 'tagline struk',
             'receipt_footer' => 'pesan penutup struk',
             'commission_base' => 'dasar komisi',
+            'attendance_lat' => 'latitude',
+            'attendance_lng' => 'longitude',
+            'attendance_radius' => 'radius absensi',
         ];
     }
 

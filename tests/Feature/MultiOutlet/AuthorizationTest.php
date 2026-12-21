@@ -53,7 +53,7 @@ test('cashier cannot create outlets even by posting directly', function () {
 test('sidebar only receives menus the role can access', function () {
     actingInOutlet($this->cashier, $this->outlet)->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('menu', fn ($menu) => collect($menu)->pluck('key')->all() === ['pos', 'transactions', 'cash', 'customers'])
+            ->where('menu', fn ($menu) => collect($menu)->pluck('key')->all() === ['pos', 'transactions', 'cash', 'attendance-kiosk', 'customers'])
             ->where('can', fn ($can) => $can['pos'] && ! $can['reports'] && ! $can['manage.outlets'] && ! $can['manage.users']));
 
     actingInOutlet($this->owner, $this->outlet)->get('/dashboard')
