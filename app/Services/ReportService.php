@@ -200,6 +200,10 @@ class ReportService
         $purchases = (int) DB::table('purchases')->whereIn('outlet_id', $this->outletIds)->whereNull('voided_at')
             ->where('purchased_on', '>=', $this->from->toDateString())->where('purchased_on', '<', $this->to->addDay()->toDateString())->sum('total');
 
+        // Hutang supplier saat ini (sisa pembelian yang belum dibayar, tidak tergantung periode).
+        $payables = (int) DB::table('purchases')->whereIn('outlet_id', $this->outletIds)->whereNull('voided_at')
+            ->whereColumn('paid_amount', '<', 'total')->sum(DB::raw('total - paid_amount'));
+
         $revenue = $services + $products;
         $gross = $revenue - $cogs;
         $net = $gross - $commission - $expenseTotal;
@@ -216,6 +220,7 @@ class ReportService
             'net_profit' => $net,
             'margin' => $revenue ? round($net / $revenue * 100, 1) : 0,
             'purchases' => $purchases,
+            'payables' => $payables,
         ];
     }
 

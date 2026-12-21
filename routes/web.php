@@ -95,6 +95,9 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         Route::post('purchases', [PurchaseController::class, 'store'])->name('purchases.store');
         Route::get('purchases/{purchase}', [PurchaseController::class, 'show'])->name('purchases.show');
         Route::post('purchases/{purchase}/void', [PurchaseController::class, 'void'])->name('purchases.void');
+        // Pembayaran ke supplier dicatat terpisah dari input pembelian (bisa dicicil).
+        Route::post('purchases/{purchase}/payments', [PurchaseController::class, 'pay'])->name('purchases.payments.store');
+        Route::post('purchases/{purchase}/payments/{payment}/void', [PurchaseController::class, 'voidPayment'])->name('purchases.payments.void');
     });
 
     // Kas laci: semua role (kasir buka/tutup kas).

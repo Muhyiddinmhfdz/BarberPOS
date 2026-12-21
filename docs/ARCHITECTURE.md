@@ -200,8 +200,14 @@ bukan `<input type="date">` bawaan browser:
 - HPP (`products.cost`) = rata-rata tertimbang bergerak, diperbarui oleh pembelian & stok masuk ber-harga
   (`StockService::receive()`). HPP disalin ke `transaction_items.cost` saat terjual. Void pembelian
   mengurangi stok tetapi tidak mengubah HPP.
-- Pembelian (`PurchaseService`): nomor `PB-{kode}-{Ymd}-001`, supplier disalin (snapshot), `paid_from`
-  = `cash_drawer` (mengurangi kas laci) atau `other`. Supplier (menu Data Master) & pembelian memakai ability `stocks`.
+- Pembelian (`PurchaseService::create`): nomor `PB-{kode}-{Ymd}-001`, supplier disalin (snapshot), jatuh tempo
+  opsional (`due_on`). Input pembelian TIDAK mencatat uang keluar.
+- Pembayaran ke supplier dicatat terpisah di `purchase_payments` (`PurchaseService::pay` / `voidPayment`):
+  boleh dicicil, tidak boleh melebihi sisa, `paid_from` = `cash_drawer` (mengurangi kas laci) atau `other`.
+  `purchases.paid_amount` = jumlah pembayaran aktif (dijaga dengan `lockForUpdate`); status Belum bayar /
+  Sebagian / Lunas; sisa = hutang supplier (tampil di Pembelian, Supplier & Laporan Laba Rugi).
+  Pembelian yang masih punya pembayaran aktif tidak bisa dibatalkan (409).
+- Supplier (menu Data Master) & pembelian memakai ability `stocks`.
 
 ## Komisi kapster
 
@@ -215,7 +221,7 @@ bukan `<input type="date">` bawaan browser:
 - Pengeluaran: master-data biasa (soft delete) + kategori; `paid_from` seperti pembelian.
 - Kas (`CashService`): satu sesi terbuka per outlet. Kas seharusnya = modal awal + penjualan tunai bersih
   (dikurangi kembalian) − refund (void transaksi tunai yang dibayar sebelum sesi) + kas masuk − kas keluar
-  − pengeluaran & pembelian dari kas laci. Saat tutup, ringkasan disimpan (`summary` json) + selisih.
+  − pengeluaran & pembayaran supplier dari kas laci. Saat tutup, ringkasan disimpan (`summary` json) + selisih.
 - Setting `require_cash_session` (default off) mewajibkan kas dibuka sebelum transaksi POS (422 `cash_session`).
 
 ## Setting outlet

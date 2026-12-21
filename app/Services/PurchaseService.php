@@ -6,6 +6,7 @@ use App\Enums\MoneySource;
 use App\Enums\StockMovementType;
 use App\Models\Outlet;
 use App\Models\Purchase;
+use App\Models\PurchasePayment;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * Pembelian produk dari supplier: stok bertambah dan HPP rata-rata diperbarui.
  * Nama produk & supplier diambil ulang dari database outlet aktif (bukan dari browser).
+ *
+ * Pembayaran dicatat terpisah (pay / voidPayment): bisa dicicil, sisa = hutang supplier.
+ * purchases.paid_amount selalu = jumlah pembayaran yang tidak dibatalkan (dijaga di sini dengan lockForUpdate).
  */
 class PurchaseService
 {
@@ -53,7 +57,8 @@ class PurchaseService
                 'user_id' => $user->id,
                 'purchased_on' => $data['purchased_on'],
                 'total' => collect($data['items'])->sum(fn ($i) => $i['quantity'] * $i['unit_cost']),
-                'paid_from' => MoneySource::from($data['paid_from']),
+                'paid_amount' => 0,
+                'due_on' => $data['due_on'] ?? null,
                 'notes' => $data['notes'] ?? null,
             ])->save();
 
@@ -81,6 +86,9 @@ class PurchaseService
             if ($locked->isVoided()) {
                 abort(409, 'Pembelian ini sudah dibatalkan.');
             }
+            if ($locked->paid_amount > 0) {
+                abort(409, 'Pembelian ini sudah ada pembayarannya. Batalkan pembayarannya dulu, baru pembelian bisa dibatalkan.');
+            }
 
             $locked->forceFill(['voided_at' => now(), 'voided_by' => $user->id, 'void_reason' => $reason])->save();
 
@@ -89,6 +97,62 @@ class PurchaseService
             foreach ($items as $item) {
                 $this->stock->move($products->get($item->product_id), -$item->quantity, StockMovementType::PurchaseVoid, $locked, $locked->number, 'Batal: '.$reason, $item->unit_cost);
             }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Catat pembayaran ke supplier (boleh sebagian / cicilan, tidak boleh melebihi sisa).
+     *
+     * @param  array{paid_on: string, amount: int, paid_from: string, notes?: string|null}  $data
+     */
+    public function pay(Purchase $purchase, array $data, User $user): PurchasePayment
+    {
+        return DB::transaction(function () use ($purchase, $data, $user) {
+            $locked = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
+            if ($locked->isVoided()) {
+                abort(409, 'Pembelian ini sudah dibatalkan.');
+            }
+            $remaining = $locked->remaining();
+            if ($remaining <= 0) {
+                abort(409, 'Pembelian ini sudah lunas.');
+            }
+            if ($data['amount'] > $remaining) {
+                throw ValidationException::withMessages(['amount' => 'Melebihi sisa tagihan (Rp '.number_format($remaining, 0, ',', '.').').']);
+            }
+            if ($data['paid_on'] < $locked->purchased_on->toDateString()) {
+                throw ValidationException::withMessages(['paid_on' => 'Tanggal bayar tidak boleh sebelum tanggal pembelian.']);
+            }
+
+            $payment = new PurchasePayment;
+            $payment->forceFill([
+                'purchase_id' => $locked->id,
+                'paid_on' => $data['paid_on'],
+                'amount' => $data['amount'],
+                'paid_from' => MoneySource::from($data['paid_from']),
+                'notes' => $data['notes'] ?? null,
+                'user_id' => $user->id,
+            ])->save();
+
+            $locked->forceFill(['paid_amount' => $locked->paid_amount + $data['amount']])->save();
+
+            return $payment;
+        });
+    }
+
+    /** Batalkan satu pembayaran: sisa tagihan kembali bertambah. Data tetap tersimpan dengan tanda batal. */
+    public function voidPayment(PurchasePayment $payment, string $reason, User $user): PurchasePayment
+    {
+        return DB::transaction(function () use ($payment, $reason, $user) {
+            $purchase = Purchase::whereKey($payment->purchase_id)->lockForUpdate()->firstOrFail();
+            $locked = PurchasePayment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($locked->isVoided()) {
+                abort(409, 'Pembayaran ini sudah dibatalkan.');
+            }
+
+            $locked->forceFill(['voided_at' => now(), 'voided_by' => $user->id, 'void_reason' => $reason])->save();
+            $purchase->forceFill(['paid_amount' => max(0, $purchase->paid_amount - $locked->amount)])->save();
 
             return $locked;
         });

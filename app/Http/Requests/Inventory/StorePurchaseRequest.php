@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Inventory;
 
-use App\Enums\MoneySource;
 use App\Support\Sanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,7 +15,7 @@ class StorePurchaseRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $clean = Sanitizer::apply($this->all(), ['supplier_id' => 'integer', 'purchased_on' => 'text', 'paid_from' => 'text', 'notes' => 'multiline']);
+        $clean = Sanitizer::apply($this->all(), ['supplier_id' => 'integer', 'purchased_on' => 'text', 'due_on' => 'text', 'notes' => 'multiline']);
         $clean['items'] = Sanitizer::each($this->input('items'), ['product_id' => 'integer', 'quantity' => 'integer', 'unit_cost' => 'integer']);
         $this->merge($clean);
     }
@@ -30,7 +29,8 @@ class StorePurchaseRequest extends FormRequest
         return [
             'supplier_id' => ['nullable', 'integer', Rule::exists('suppliers', 'id')->where('outlet_id', $outlet)->whereNull('deleted_at')],
             'purchased_on' => ['required', 'date_format:Y-m-d', "before_or_equal:{$today}"],
-            'paid_from' => ['required', Rule::enum(MoneySource::class)],
+            // Pembayaran dicatat terpisah; jatuh tempo opsional untuk pembelian tempo/hutang.
+            'due_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:purchased_on'],
             'notes' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->where('outlet_id', $outlet)->whereNull('deleted_at')],
@@ -44,7 +44,7 @@ class StorePurchaseRequest extends FormRequest
         return [
             'supplier_id' => 'supplier',
             'purchased_on' => 'tanggal',
-            'paid_from' => 'sumber dana',
+            'due_on' => 'jatuh tempo',
             'notes' => 'catatan',
             'items' => 'daftar produk',
             'items.*.product_id' => 'produk',
@@ -59,6 +59,7 @@ class StorePurchaseRequest extends FormRequest
             'items.required' => 'Tambahkan minimal satu produk.',
             'items.*.product_id.distinct' => 'Produk ini sudah ada di daftar. Ubah jumlahnya saja.',
             'purchased_on.before_or_equal' => 'Tanggal tidak boleh setelah hari ini.',
+            'due_on.after_or_equal' => 'Jatuh tempo tidak boleh sebelum tanggal pembelian.',
         ];
     }
 }

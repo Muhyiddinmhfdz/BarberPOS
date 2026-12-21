@@ -10,7 +10,7 @@ export default function CashSummary({ summary, counted = null }) {
         { label: 'Kas masuk manual', value: summary.cash_in, sign: '+' },
         { label: 'Kas keluar manual', value: summary.cash_out, sign: '−' },
         { label: 'Pengeluaran dari kas laci', value: summary.expenses, sign: '−' },
-        { label: 'Pembelian dari kas laci', value: summary.purchases, sign: '−' },
+        { label: 'Bayar supplier dari kas laci', value: summary.purchases, sign: '−' },
     ].filter(Boolean);
     const diff = counted === null || counted === '' ? null : Number(counted) - summary.expected;
 

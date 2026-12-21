@@ -468,6 +468,7 @@ function ProfitTab({ p }) {
                 <Kpi label="Margin bersih" value={formatPercent(p.margin)} hint="Laba bersih ÷ penjualan bersih" tone={p.net_profit >= 0 ? 'bg-emerald-500' : 'bg-red-500'} />
                 <Kpi label="Total pengeluaran" value={formatRupiah(p.expense_total)} hint={`${p.expenses.length} kategori`} tone="bg-amber-400" />
                 <Kpi label="Pembelian stok" value={formatRupiah(p.purchases)} hint="Bukan biaya: masuk ke HPP saat produk terjual" tone="bg-sky-500" />
+                <Kpi label="Hutang supplier" value={formatRupiah(p.payables)} hint="Sisa pembelian yang belum dibayar (saat ini)" tone="bg-slate-900" />
             </div>
         </div>
     );

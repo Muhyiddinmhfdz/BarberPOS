@@ -5,17 +5,18 @@ import { Highlight } from '../../components/datatable/cells';
 import StatCards from '../../components/datatable/StatCards';
 import Icon from '../../components/Icon';
 import { cx } from '../../components/ui';
-import PurchaseDetailModal from '../../features/purchases/PurchaseDetailModal';
+import PurchaseDetailModal, { PAYMENT_BADGE } from '../../features/purchases/PurchaseDetailModal';
 import PurchaseFormModal from '../../features/purchases/PurchaseFormModal';
 import { datePresets, shortDate } from '../../lib/date';
 import { formatRupiah } from '../../lib/format';
 import AppLayout from '../../layouts/AppLayout';
 
-const RELOAD = ['items', 'stats', 'voidedCount', 'options'];
+const RELOAD = ['items', 'stats', 'voidedCount', 'openCount', 'options'];
 
-export default function Index({ items, filters, perPageOptions, stats, voidedCount, options, today }) {
+export default function Index({ items, filters, perPageOptions, stats, voidedCount, openCount, options, today }) {
     const [creating, setCreating] = useState(false);
-    const [detail, setDetail] = useState(null);
+    const [detail, setDetail] = useState(null); // { id, pay }
+    const open = (id, pay = false) => setDetail({ id, pay });
 
     // Dibuka dari tombol "Catat pembelian" di halaman Stok (?new=1).
     useEffect(() => {
@@ -38,7 +39,9 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                         </span>
                         <div>
                             <h1 className="text-xl font-semibold text-slate-900">Pembelian</h1>
-                            <p className="mt-0.5 text-sm text-slate-500">Belanja produk dari supplier. Setiap pembelian menambah stok & memperbarui harga modal.</p>
+                            <p className="mt-0.5 text-sm text-slate-500">
+                                Belanja produk dari supplier menambah stok & harga modal. Pembayaran ke supplier dicatat terpisah (bisa dicicil).
+                            </p>
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -74,7 +77,8 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                     name: 'status',
                     options: [
                         { value: null, label: 'Semua' },
-                        { value: 'done', label: 'Selesai' },
+                        { value: 'open', label: 'Belum lunas', count: openCount, icon: 'wallet' },
+                        { value: 'paid', label: 'Lunas', icon: 'check' },
                         { value: 'void', label: 'Batal', count: voidedCount, icon: 'x' },
                     ],
                 }}
@@ -84,16 +88,27 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                 ]}
                 emptyText={{ title: 'Belum ada pembelian', body: 'Catat belanja produk dari supplier agar stok & harga modal selalu akurat.' }}
                 onCreate={() => setCreating(true)}
-                onRowClick={(p) => setDetail(p.id)}
+                onRowClick={(p) => open(p.id)}
                 rowClassName={(p) => p.voided && 'bg-red-50/30 text-slate-500'}
                 renderActions={(p) => (
-                    <button
-                        type="button"
-                        onClick={() => setDetail(p.id)}
-                        className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900"
-                    >
-                        Detail
-                    </button>
+                    <div className="flex justify-end gap-1.5">
+                        {!p.voided && p.remaining > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => open(p.id, true)}
+                                className="rounded-lg bg-amber-400 px-2.5 py-1.5 text-xs font-semibold text-slate-900 hover:bg-amber-300"
+                            >
+                                Bayar
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => open(p.id)}
+                            className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                        >
+                            Detail
+                        </button>
+                    </div>
                 )}
                 columns={[
                     {
@@ -115,10 +130,22 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                     { key: 'supplier', label: 'Supplier', render: (p, ctx) => <Highlight text={p.supplier ?? '—'} query={ctx.search} /> },
                     { key: 'items', label: 'Produk', hideOnMobile: true, render: (p) => <span className="line-clamp-2 text-sm text-slate-600">{p.items}</span> },
                     {
-                        key: 'paid_from',
-                        label: 'Sumber',
-                        hideOnMobile: true,
-                        render: (p) => <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{p.paid_from}</span>,
+                        key: 'payment',
+                        label: 'Pembayaran',
+                        render: (p) =>
+                            p.voided ? (
+                                <span className="text-xs text-slate-400">-</span>
+                            ) : (
+                                <div>
+                                    <span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold', PAYMENT_BADGE[p.payment_status])}>{p.payment_label}</span>
+                                    {p.remaining > 0 && (
+                                        <p className={cx('mt-1 whitespace-nowrap text-xs', p.overdue ? 'font-medium text-red-600' : 'text-slate-500')}>
+                                            Sisa {formatRupiah(p.remaining)}
+                                            {p.due_on && ` · tempo ${shortDate(p.due_on, false)}`}
+                                        </p>
+                                    )}
+                                </div>
+                            ),
                     },
                     {
                         key: 'total',
@@ -134,8 +161,24 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                 ]}
             />
 
-            <PurchaseFormModal show={creating} onClose={() => setCreating(false)} onSaved={() => router.reload({ only: RELOAD })} options={options} today={today} />
-            <PurchaseDetailModal id={detail} onClose={() => setDetail(null)} onVoided={() => router.reload({ only: RELOAD })} />
+            <PurchaseFormModal
+                show={creating}
+                onClose={() => setCreating(false)}
+                onSaved={(p) => {
+                    router.reload({ only: RELOAD });
+                    open(p.id, true); // langsung tawarkan pembayaran (bisa ditutup bila tempo)
+                }}
+                options={options}
+                today={today}
+            />
+            <PurchaseDetailModal
+                id={detail?.id}
+                startPaying={detail?.pay}
+                onClose={() => setDetail(null)}
+                onChanged={() => router.reload({ only: RELOAD })}
+                sources={options.sources}
+                today={today}
+            />
         </AppLayout>
     );
 }

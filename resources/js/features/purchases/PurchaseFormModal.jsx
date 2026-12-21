@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import MoneyInput from '../../components/crud/MoneyInput';
 import FormModal from '../../components/datatable/FormModal';
 import { DatePicker } from '../../components/DatePicker';
-import SourcePicker from '../../components/form/SourcePicker';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { toast } from '../../components/Toast';
@@ -12,10 +11,11 @@ import { http } from '../../lib/http';
 import { cleanText } from '../../lib/sanitize';
 import { supplierForm } from './supplierForm';
 
-const empty = (today) => ({ supplier_id: '', purchased_on: today, paid_from: 'other', notes: '', items: [] });
+const empty = (today) => ({ supplier_id: '', purchased_on: today, due_on: null, notes: '', items: [] });
 
 /**
- * Catat pembelian: pilih supplier, tanggal, produk (jumlah + harga beli), sumber dana.
+ * Catat pembelian: pilih supplier, tanggal, produk (jumlah + harga beli), jatuh tempo (opsional).
+ * Pembayaran ke supplier dicatat terpisah (di detail pembelian), bisa dicicil.
  * Dikirim via fetch JSON; teks dibersihkan; try/catch; error per baris ditampilkan di baris itu.
  */
 export default function PurchaseFormModal({ show, onClose, onSaved, options, today }) {
@@ -75,7 +75,7 @@ export default function PurchaseFormModal({ show, onClose, onSaved, options, tod
             const payload = {
                 supplier_id: data.supplier_id || null,
                 purchased_on: data.purchased_on,
-                paid_from: data.paid_from,
+                due_on: data.due_on || null,
                 notes: cleanText(data.notes) || null,
                 items: data.items.map((i) => ({ product_id: i.product_id, quantity: Number(i.quantity), unit_cost: Number(i.unit_cost || 0) })),
             };
@@ -263,11 +263,27 @@ export default function PurchaseFormModal({ show, onClose, onSaved, options, tod
                             )}
                         </div>
 
-                        <SourcePicker value={data.paid_from} onChange={(v) => set('paid_from', v)} options={options.sources} error={errors.paid_from} />
+                        <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">
+                            <Field label="Jatuh tempo bayar" error={errors.due_on} hint="Opsional, untuk pembelian tempo / hutang">
+                                <div className="mt-1">
+                                    <DatePicker value={data.due_on} onChange={(v) => set('due_on', v)} min={data.purchased_on} today={today} placeholder="Tidak ada" />
+                                </div>
+                            </Field>
+                            <Field label="Catatan" error={errors.notes}>
+                                <Textarea
+                                    rows={2}
+                                    value={data.notes}
+                                    onChange={(e) => set('notes', e.target.value)}
+                                    maxLength={500}
+                                    placeholder="Opsional, mis. nomor nota supplier"
+                                />
+                            </Field>
+                        </div>
 
-                        <Field label="Catatan" error={errors.notes}>
-                            <Textarea rows={2} value={data.notes} onChange={(e) => set('notes', e.target.value)} maxLength={500} placeholder="Opsional, mis. nomor nota supplier" />
-                        </Field>
+                        <p className="flex items-start gap-2 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800 ring-1 ring-sky-100">
+                            <Icon name="wallet" className="mt-0.5 h-4 w-4 shrink-0" />
+                            Pembayaran ke supplier dicatat terpisah setelah pembelian disimpan (bisa langsung lunas atau dicicil).
+                        </p>
 
                         {failure && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{failure}</p>}
                     </div>

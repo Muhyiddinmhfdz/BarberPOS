@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { StatusToggle, TitleCell, statusFilter, updatedColumn } from '../../components/datatable/cells';
 import MasterIndex from '../../components/datatable/MasterIndex';
 import Icon from '../../components/Icon';
+import { formatRupiah } from '../../lib/format';
 import { supplierForm as form } from '../../features/purchases/supplierForm';
 
 export default function Index(props) {
@@ -43,6 +44,17 @@ export default function Index(props) {
                             </a>
                         ) : (
                             <span className="text-slate-400">-</span>
+                        ),
+                },
+                {
+                    key: 'payable',
+                    label: 'Hutang',
+                    align: 'right',
+                    render: (s) =>
+                        s.payable > 0 ? (
+                            <span className="whitespace-nowrap font-semibold tabular-nums text-amber-700">{formatRupiah(s.payable)}</span>
+                        ) : (
+                            <span className="text-xs text-slate-400">Lunas</span>
                         ),
                 },
                 { key: 'notes', label: 'Catatan', hideOnMobile: true, render: (s) => <span className="line-clamp-2 text-sm text-slate-500">{s.notes || '-'}</span> },

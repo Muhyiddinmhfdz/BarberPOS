@@ -154,6 +154,7 @@ class ReportController extends Controller
             ['Laba bersih', $p['net_profit']],
             [],
             ['Catatan: pembelian stok (bukan biaya)', $p['purchases']],
+            ['Hutang supplier saat ini', $p['payables']],
         ];
 
         return ['Laporan Laba Rugi', ['Keterangan', 'Jumlah (Rp)'], $rows];

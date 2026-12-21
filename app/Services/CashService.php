@@ -8,7 +8,7 @@ use App\Models\CashMovement;
 use App\Models\CashSession;
 use App\Models\Expense;
 use App\Models\Outlet;
-use App\Models\Purchase;
+use App\Models\PurchasePayment;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -118,7 +118,8 @@ class CashService
 
         $movements = CashMovement::where('cash_session_id', $session->id)->get();
         $expenses = (int) Expense::where('paid_from', MoneySource::CashDrawer)->whereBetween('created_at', [$from, $until])->sum('amount');
-        $purchases = (int) Purchase::where('paid_from', MoneySource::CashDrawer)->whereNull('voided_at')->whereBetween('created_at', [$from, $until])->sum('total');
+        // Pembayaran ke supplier dari kas laci (dicatat terpisah dari pembeliannya).
+        $purchases = (int) PurchasePayment::where('paid_from', MoneySource::CashDrawer)->whereNull('voided_at')->whereBetween('created_at', [$from, $until])->sum('amount');
 
         $row = [
             'opening' => $session->opening_cash,
