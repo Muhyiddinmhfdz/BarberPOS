@@ -219,10 +219,14 @@ bukan `<input type="date">` bawaan browser:
 ## Pengeluaran & kas laci
 
 - Pengeluaran: master-data biasa (soft delete) + kategori.
-- Sumber dana uang keluar (pengeluaran & pembayaran supplier) = **salah satu rekening di master Rekening Bank**
-  (aktif, milik outlet), lewat `App\Support\FundSource`. Disimpan `paid_from = bank`, `bank_account_id` +
-  salinan `bank_label`. Nilai lama (kas laci / uang owner / di luar kas) hanya untuk data lama; kas laci
-  sekarang hanya berisi tunai penjualan + kas masuk/keluar manual. Saldo rekening bank belum dihitung.
+- Master **Kas & Bank** (`bank_accounts`): `type` = `cash` (cukup nama, mis. "Kas") atau `bank` (bank, nomor, atas nama),
+  plus saklar `for_sales` (boleh jadi tujuan metode bayar QRIS/transfer; hanya akun bank) dan `for_purchases`
+  (muncul di pilihan "Dibayar dari"). Tiap outlet baru otomatis punya akun kas "Kas" (`OutletService`).
+  Akun yang dipakai metode bayar tidak bisa diubah jadi kas atau dimatikan `for_sales`.
+- Sumber dana uang keluar (pengeluaran & pembayaran supplier) = salah satu akun Kas & Bank (aktif, outlet aktif,
+  `for_purchases`) lewat `App\Support\FundSource`. Disimpan `bank_account_id` + salinan `bank_label`;
+  akun kas → `paid_from = cash_drawer` (ikut mengurangi kas laci di `CashService`, wajib ada sesi kas terbuka,
+  kecuali data lama yang tetap pakai akun yang sama), akun bank → `paid_from = bank`. Saldo rekening bank belum dihitung.
 - Kas (`CashService`): satu sesi terbuka per outlet. Kas seharusnya = modal awal + penjualan tunai bersih
   (dikurangi kembalian) − refund (void transaksi tunai yang dibayar sebelum sesi) + kas masuk − kas keluar
   (− pengeluaran / bayar supplier dari kas laci: hanya data lama). Saat tutup, ringkasan disimpan (`summary` json) + selisih.

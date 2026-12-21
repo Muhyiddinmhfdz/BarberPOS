@@ -2,14 +2,18 @@ import { Link, usePage } from '@inertiajs/react';
 import Icon from '../Icon';
 import { cx } from '../ui';
 
-/** Rekening awal: langsung terpilih bila hanya ada satu rekening aktif. */
-export const defaultBank = (banks) => (banks.length === 1 ? banks[0].id : null);
+/** Akun awal: langsung terpilih bila hanya ada satu akun yang bisa dipakai. */
+export const defaultBank = (banks) => {
+    const usable = banks.filter((b) => b.available);
+    return usable.length === 1 ? usable[0].id : null;
+};
 
 /**
- * Sumber dana uang keluar = salah satu rekening di master Rekening Bank (outlet aktif).
- * banks = [{ id, bank, number, holder, label }] dari App\Support\FundSource::banks().
+ * Sumber dana uang keluar = salah satu akun di master Kas & Bank yang ditandai "untuk pembelian".
+ * banks = [{ id, type, bank, number, holder, label, available }] dari App\Support\FundSource::banks().
+ * Akun kas tidak tersedia saat kas laci tutup (server juga menolak), kecuali `keepId` (catatan lama yang diedit).
  */
-export default function SourcePicker({ value, onChange, banks, error, label = 'Dibayar dari rekening' }) {
+export default function SourcePicker({ value, onChange, banks, error, label = 'Dibayar dari', keepId = null }) {
     const { can } = usePage().props;
 
     if (!banks.length) {
@@ -17,13 +21,13 @@ export default function SourcePicker({ value, onChange, banks, error, label = 'D
             <div>
                 <p className="text-sm font-medium text-slate-700">{label}</p>
                 <div className="mt-1 rounded-lg border border-dashed border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-800">
-                    Belum ada rekening bank aktif.{' '}
+                    Belum ada akun kas / bank untuk pembelian.{' '}
                     {can['bank-accounts'] ? (
                         <Link href={route('bank-accounts.index')} className="font-semibold underline">
-                            Tambah rekening
+                            Atur di Kas & Bank
                         </Link>
                     ) : (
-                        'Minta owner/admin menambahkan rekening'
+                        'Minta owner/admin mengaturnya'
                     )}{' '}
                     dulu.
                 </div>
@@ -38,15 +42,19 @@ export default function SourcePicker({ value, onChange, banks, error, label = 'D
             <div className={cx('mt-1 grid gap-2', banks.length > 1 && 'sm:grid-cols-2')}>
                 {banks.map((b) => {
                     const active = value === b.id;
+                    const locked = !b.available && b.id !== keepId;
+                    const cash = b.type === 'cash';
                     return (
                         <button
                             key={b.id}
                             type="button"
+                            disabled={locked}
                             onClick={() => onChange(b.id)}
                             aria-pressed={active}
                             className={cx(
                                 'flex items-center gap-3 rounded-lg border p-3 text-left transition',
                                 active ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-400' : 'border-slate-200 hover:bg-slate-50',
+                                locked && 'cursor-not-allowed bg-slate-50 opacity-70 hover:bg-slate-50',
                             )}
                         >
                             <span
@@ -55,13 +63,21 @@ export default function SourcePicker({ value, onChange, banks, error, label = 'D
                                     active ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-500',
                                 )}
                             >
-                                <Icon name="bank" className="h-5 w-5" />
+                                <Icon name={cash ? 'cash' : 'bank'} className="h-5 w-5" />
                             </span>
                             <span className="min-w-0">
                                 <span className="block text-sm font-semibold text-slate-900">
-                                    {b.bank} <span className="font-mono font-medium text-slate-600">{b.number}</span>
+                                    {b.bank} {b.number && <span className="font-mono font-medium text-slate-600">{b.number}</span>}
                                 </span>
-                                <span className="block truncate text-xs text-slate-500">a.n. {b.holder}</span>
+                                {cash ? (
+                                    locked ? (
+                                        <span className="block text-xs font-medium text-red-600">Kas laci sedang tutup</span>
+                                    ) : (
+                                        <span className="block text-xs text-slate-500">Tunai dari laci, memotong kas</span>
+                                    )
+                                ) : (
+                                    <span className="block truncate text-xs text-slate-500">a.n. {b.holder}</span>
+                                )}
                             </span>
                             {active && <Icon name="check" className="ml-auto h-5 w-5 shrink-0 text-amber-600" />}
                         </button>
@@ -69,6 +85,15 @@ export default function SourcePicker({ value, onChange, banks, error, label = 'D
                 })}
             </div>
             {error && <p className="mt-1.5 text-sm text-red-600">{error}</p>}
+            {banks.some((b) => b.type === 'cash' && !b.available && b.id !== keepId) && (
+                <p className="mt-1.5 text-xs text-slate-500">
+                    Mau bayar tunai dari laci?{' '}
+                    <Link href={route('cash.index')} className="font-semibold text-amber-700 hover:underline">
+                        Buka kas
+                    </Link>{' '}
+                    dulu.
+                </p>
+            )}
         </div>
     );
 }

@@ -131,7 +131,7 @@ class ExpenseController extends MasterDataController
     private function fill(Expense $expense, array $data): Expense
     {
         $category = ExpenseCategory::findOrFail($data['expense_category_id']);
-        $source = FundSource::resolve($data); // sumber dana = rekening bank outlet
+        $source = FundSource::resolve($data, $expense->exists ? $expense->getOriginal('bank_account_id') : null);
         $expense->fill(collect($data)->except(['bank_account_id'])->all());
         $expense->forceFill($source);
         $expense->expense_category_id = $category->id;

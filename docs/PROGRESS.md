@@ -106,6 +106,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] **Rekening Bank**: nama bank, nomor rekening (spasi/strip dibuang otomatis), atas nama; tidak bisa dihapus/dinonaktifkan selama masih dipakai metode bayar
 - [x] **Metode Bayar**: nama + jenis (**Tunai / QRIS / Transfer**) + rekening bank. Transfer wajib pilih rekening, QRIS opsional, tunai tanpa rekening. Filter per jenis.
 - [x] Menu Metode Bayar & Rekening Bank hanya owner & admin
+- [x] **Kas & Bank** (pengganti Rekening Bank): jenis akun Kas / Rekening bank, saklar "Untuk penjualan" & "Untuk pembelian & pengeluaran", akun Kas otomatis per outlet; bayar dari Kas memotong kas laci dan butuh kas terbuka; metode bayar QRIS/transfer hanya memakai rekening bertanda penjualan
 
 ### 6b. Layar POS & transaksi
 - [x] Katalog layanan & produk aktif: tab Semua/Layanan/Produk, cari (tekan "/", Enter = tambah hasil pertama), badge jumlah di keranjang
@@ -205,7 +206,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Stok produk: berkurang otomatis saat terjual, kembali saat void, stok masuk / keluar / opname, kartu stok, peringatan stok menipis (min. stok)
 - [x] Pembelian dari supplier (stok masuk + HPP rata-rata), void pembelian, master supplier
 - [x] Pembayaran pembelian terpisah: bisa dicicil, jatuh tempo, status Belum bayar / Sebagian / Lunas, hutang supplier, batalkan pembayaran
-- [x] Pengeluaran + kategori, dibayar dari rekening bank (master Rekening Bank)
+- [x] Pengeluaran + kategori, dibayar dari akun Kas & Bank (kas laci atau rekening)
 - [ ] Saldo & mutasi per rekening bank
 - [x] Kas laci: buka (modal awal), kas masuk/keluar, tutup dengan hitung fisik & selisih, riwayat sesi
 - [x] Komisi kapster disimpan per item transaksi (dasar net/gross bisa diatur)

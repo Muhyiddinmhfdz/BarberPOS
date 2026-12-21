@@ -18,8 +18,9 @@ export default function Index(props) {
             expense_category_id: e?.expense_category_id ?? '',
             amount: e?.amount ?? '',
             description: e?.description ?? '',
-            // Catatan lama (kas laci / uang owner) harus dipilihkan rekening saat diedit.
+            // Catatan lama tanpa akun (uang owner / di luar kas) harus dipilihkan akun saat diedit.
             bank_account_id: e ? (banks.some((b) => b.id === e.bank_account_id) ? e.bank_account_id : null) : defaultBank(banks),
+            original_bank_account_id: e?.bank_account_id ?? null,
         }),
         fields: ({ data, setData, errors, firstInput }) => (
             <>
@@ -54,7 +55,13 @@ export default function Index(props) {
                     <MoneyInput value={data.amount} onChange={(v) => setData('amount', v)} placeholder="0" required />
                 </Field>
                 <div className="sm:col-span-2">
-                    <SourcePicker value={data.bank_account_id} onChange={(id) => setData('bank_account_id', id)} banks={banks} error={errors.bank_account_id} />
+                    <SourcePicker
+                        value={data.bank_account_id}
+                        onChange={(id) => setData('bank_account_id', id)}
+                        banks={banks}
+                        error={errors.bank_account_id}
+                        keepId={data.original_bank_account_id}
+                    />
                 </div>
             </>
         ),
@@ -84,7 +91,7 @@ export default function Index(props) {
             filterControls={[
                 { type: 'daterange', from: 'from', to: 'to', label: 'Tanggal', presets: datePresets(today), max: today },
                 { name: 'category', label: 'Kategori', options: categories.map((c) => ({ value: c.id, label: c.name })) },
-                { name: 'bank', label: 'Rekening', options: banks.map((b) => ({ value: b.id, label: b.label })) },
+                { name: 'bank', label: 'Akun', options: banks.map((b) => ({ value: b.id, label: b.label })) },
             ]}
             emptyText={{ title: 'Belum ada pengeluaran', body: 'Catat biaya operasional agar laporan laba rugi akurat.' }}
             columns={[
@@ -109,10 +116,19 @@ export default function Index(props) {
                 },
                 {
                     key: 'paid_from',
-                    label: 'Dari rekening',
+                    label: 'Dibayar dari',
                     hideOnMobile: true,
                     render: (e) => (
-                        <span className={cx('rounded-full px-2 py-0.5 text-xs font-medium', e.paid_from === 'bank' ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-500')}>
+                        <span
+                            className={cx(
+                                'rounded-full px-2 py-0.5 text-xs font-medium',
+                                e.paid_from === 'bank'
+                                    ? 'bg-sky-50 text-sky-700'
+                                    : e.paid_from === 'cash_drawer'
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : 'bg-slate-100 text-slate-500',
+                            )}
+                        >
                             {e.paid_from_label}
                         </span>
                     ),

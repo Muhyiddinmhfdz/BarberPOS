@@ -4,9 +4,9 @@ namespace App\Http\Controllers\MasterData;
 
 use App\Http\Requests\MasterData\BankAccountRequest;
 use App\Models\BankAccount;
-use App\Models\PaymentMethod;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 
 class BankAccountController extends MasterDataController
 {
@@ -27,7 +27,7 @@ class BankAccountController extends MasterDataController
 
     protected function label(): string
     {
-        return 'Rekening';
+        return 'Akun';
     }
 
     protected function defaultSort(): string
@@ -48,13 +48,13 @@ class BankAccountController extends MasterDataController
     protected function stats(): array
     {
         [$total, $active] = array_column(parent::stats(), 'value');
-        $used = PaymentMethod::whereNotNull('bank_account_id')->distinct()->count('bank_account_id');
+        $live = BankAccount::where('is_active', true);
 
         return [
-            ['label' => 'Total Rekening', 'value' => $total, 'tone' => 'slate'],
-            ['label' => 'Aktif', 'value' => $active, 'tone' => 'emerald', 'hint' => 'Bisa dipilih di metode bayar'],
-            ['label' => 'Nonaktif', 'value' => $total - $active, 'tone' => 'amber'],
-            ['label' => 'Dipakai', 'value' => $used, 'tone' => 'sky', 'hint' => 'Terhubung ke metode bayar'],
+            ['label' => 'Total akun', 'value' => $total, 'tone' => 'slate', 'hint' => BankAccount::where('type', 'cash')->count().' kas · '.BankAccount::where('type', 'bank')->count().' bank'],
+            ['label' => 'Aktif', 'value' => $active, 'tone' => 'emerald', 'hint' => ($total - $active).' nonaktif'],
+            ['label' => 'Untuk penjualan', 'value' => (clone $live)->where('for_sales', true)->count(), 'tone' => 'sky', 'hint' => 'Menerima uang penjualan'],
+            ['label' => 'Untuk pembelian', 'value' => (clone $live)->where('for_purchases', true)->count(), 'tone' => 'amber', 'hint' => 'Sumber dana pembelian & pengeluaran'],
         ];
     }
 
@@ -62,7 +62,7 @@ class BankAccountController extends MasterDataController
     protected function present(Model $item): array
     {
         return [
-            ...$item->only(['id', 'bank_name', 'account_number', 'account_holder', 'is_active']),
+            ...$item->only(['id', 'type', 'bank_name', 'account_number', 'account_holder', 'for_sales', 'for_purchases', 'is_active']),
             'name' => $item->name,
             'methods' => $item->paymentMethods()->pluck('name'),
         ];
@@ -70,12 +70,15 @@ class BankAccountController extends MasterDataController
 
     public function store(BankAccountRequest $request): JsonResponse
     {
-        return $this->storeItem($request->validated());
+        return $this->storeItem($request->accountData());
     }
 
     public function update(BankAccountRequest $request, BankAccount $bankAccount): JsonResponse
     {
-        return $this->updateItem($bankAccount, $request->validated());
+        $data = $request->accountData();
+        $this->guardSalesUse($bankAccount, $data);
+
+        return $this->updateItem($bankAccount, $data);
     }
 
     public function destroy(BankAccount $bankAccount): JsonResponse
@@ -91,6 +94,25 @@ class BankAccountController extends MasterDataController
     public function restore(BankAccount $bankAccount): JsonResponse
     {
         return $this->restoreItem($bankAccount);
+    }
+
+    /**
+     * Akun yang dipakai metode bayar (QRIS/transfer) harus tetap jenis bank & boleh untuk penjualan.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function guardSalesUse(BankAccount $account, array $data): void
+    {
+        $methods = $account->paymentMethods()->pluck('name');
+        if ($methods->isEmpty()) {
+            return;
+        }
+        if ($data['type'] === 'cash') {
+            throw ValidationException::withMessages(['type' => "Akun ini dipakai metode bayar {$methods->implode(', ')}, jadi harus tetap jenis bank."]);
+        }
+        if (! ($data['for_sales'] ?? true)) {
+            throw ValidationException::withMessages(['for_sales' => "Masih dipakai metode bayar {$methods->implode(', ')}. Ganti akun di metode tersebut dulu."]);
+        }
     }
 
     /** Rekening yang masih dipakai metode pembayaran tidak boleh dihapus / dinonaktifkan. */

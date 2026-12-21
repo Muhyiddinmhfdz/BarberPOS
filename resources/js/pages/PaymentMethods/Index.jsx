@@ -5,7 +5,6 @@ import Icon from '../../components/Icon';
 import { Field, Input, Select, cx } from '../../components/ui';
 import { TYPE_STYLES } from '../../lib/paymentTypes';
 
-
 const BANK_RULE = {
     cash: 'Tunai tidak memakai rekening.',
     qris: 'Opsional: rekening tempat dana QRIS masuk.',
@@ -44,7 +43,9 @@ function makeForm(types, bankAccounts) {
                                 }}
                                 className={cx(
                                     'flex flex-col items-center gap-1 rounded-lg border px-3 py-3 text-sm font-semibold transition',
-                                    data.type === t.value ? 'border-amber-400 bg-amber-50 text-slate-900 ring-2 ring-amber-200' : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+                                    data.type === t.value
+                                        ? 'border-amber-400 bg-amber-50 text-slate-900 ring-2 ring-amber-200'
+                                        : 'border-slate-200 text-slate-600 hover:bg-slate-50',
                                 )}
                             >
                                 <Icon name={TYPE_STYLES[t.value]?.icon ?? 'wallet'} className="h-5 w-5" />
@@ -76,9 +77,9 @@ function makeForm(types, bankAccounts) {
                             </Select>
                         ) : (
                             <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                                Belum ada rekening aktif.{' '}
+                                Belum ada rekening aktif untuk penjualan.{' '}
                                 <Link href={route('bank-accounts.index')} className="font-semibold underline">
-                                    Tambah rekening dulu
+                                    Atur di Kas & Bank
                                 </Link>
                                 .
                             </p>

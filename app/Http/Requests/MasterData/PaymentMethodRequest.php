@@ -32,6 +32,8 @@ class PaymentMethodRequest extends MasterDataRequest
                 // Hanya rekening aktif milik outlet aktif.
                 Rule::exists('bank_accounts', 'id')
                     ->where('outlet_id', currentOutlet()->id)
+                    ->where('type', 'bank')
+                    ->where('for_sales', true)
                     ->where('is_active', true)
                     ->whereNull('deleted_at'),
             ],

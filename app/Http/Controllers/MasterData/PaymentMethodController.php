@@ -72,7 +72,7 @@ class PaymentMethodController extends MasterDataController
     {
         return [
             'types' => PaymentType::options(),
-            'bankAccounts' => BankAccount::where('is_active', true)->orderBy('bank_name')->get()
+            'bankAccounts' => BankAccount::where('is_active', true)->where('type', 'bank')->where('for_sales', true)->orderBy('bank_name')->get()
                 ->map(fn (BankAccount $b) => ['value' => $b->id, 'label' => $b->label()]),
         ];
     }

@@ -10,8 +10,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** Rekening bank outlet, tujuan pembayaran QRIS / transfer. */
-#[Fillable(['bank_name', 'account_number', 'account_holder', 'is_active'])]
+/**
+ * Akun kas & bank outlet (master "Kas & Bank").
+ * - type bank: rekening (tujuan QRIS/transfer, sumber dana transfer);
+ * - type cash: kas tunai laci (tanpa nomor rekening). Uang keluar dari akun kas = dari kas laci.
+ * for_sales / for_purchases mengatur di mana akun boleh dipilih.
+ */
+#[Fillable(['type', 'bank_name', 'account_number', 'account_holder', 'for_sales', 'for_purchases', 'is_active'])]
 class BankAccount extends Model
 {
     /** @use HasFactory<BankAccountFactory> */
@@ -19,7 +24,7 @@ class BankAccount extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'for_sales' => 'boolean', 'for_purchases' => 'boolean'];
     }
 
     public function paymentMethods(): HasMany
@@ -27,15 +32,20 @@ class BankAccount extends Model
         return $this->hasMany(PaymentMethod::class);
     }
 
-    /** Dipakai sebagai "nama" di pesan sukses, mis. "BCA 1234567890". */
+    public function isCash(): bool
+    {
+        return $this->type === 'cash';
+    }
+
+    /** Dipakai sebagai "nama" di pesan sukses, mis. "BCA 1234567890" atau "Kas". */
     public function getNameAttribute(): string
     {
-        return "{$this->bank_name} {$this->account_number}";
+        return $this->isCash() ? $this->bank_name : "{$this->bank_name} {$this->account_number}";
     }
 
     /** Teks lengkap untuk struk & POS, mis. "BCA 1234567890 a.n. Barber Karanganyar". */
     public function label(): string
     {
-        return "{$this->bank_name} {$this->account_number} a.n. {$this->account_holder}";
+        return $this->isCash() ? $this->bank_name : "{$this->bank_name} {$this->account_number} a.n. {$this->account_holder}";
     }
 }

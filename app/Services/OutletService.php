@@ -27,6 +27,13 @@ class OutletService
                 'is_active' => true,
             ]);
 
+            // Setiap outlet punya akun "Kas" (tunai laci) di master Kas & Bank.
+            // Lewat query builder: outlet baru belum menjadi outlet aktif (global scope BelongsToOutlet).
+            DB::table('bank_accounts')->insert([
+                'outlet_id' => $outlet->id, 'type' => 'cash', 'bank_name' => 'Kas',
+                'for_sales' => true, 'for_purchases' => true, 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
             $this->currentOutlet->refresh();
 
             return $outlet;

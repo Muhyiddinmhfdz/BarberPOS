@@ -85,6 +85,7 @@ class DatabaseSeeder extends Seeder
 
         // Rekening & metode bayar: Tunai, QRIS dan Transfer (terhubung ke rekening outlet).
         $holder = $outlet->name;
+        $this->seedFor($outlet, BankAccount::class, ['type' => 'cash', 'bank_name' => 'Kas'], ['for_sales' => true, 'for_purchases' => true, 'is_active' => true]);
         $this->seedFor($outlet, BankAccount::class, ['bank_name' => 'BCA', 'account_number' => '12300000'.$outlet->id.'0'], ['account_holder' => $holder, 'is_active' => true]);
         $this->seedFor($outlet, BankAccount::class, ['bank_name' => 'Mandiri', 'account_number' => '13700000'.$outlet->id.'0'], ['account_holder' => $holder, 'is_active' => true]);
         $bca = BankAccount::forOutlet($outlet)->where('bank_name', 'BCA')->first();
