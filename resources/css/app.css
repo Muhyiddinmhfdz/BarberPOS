@@ -38,3 +38,24 @@
         padding: 0;
     }
 }
+
+/* Scrollbar sidebar: tipis & gelap (bukan scrollbar putih bawaan browser). */
+@layer components {
+    .sidebar-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(51 65 85) transparent;
+    }
+    .sidebar-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+        background: rgb(51 65 85);
+        border-radius: 9999px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+        background: rgb(71 85 105);
+    }
+}

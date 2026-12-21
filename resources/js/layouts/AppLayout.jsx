@@ -61,7 +61,7 @@ function Sidebar({ onClose }) {
     const { menu, can, outlet } = usePage().props;
 
     const link = (active) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+        `flex items-center gap-3 rounded-lg px-3 py-[7px] text-sm font-medium transition ${
             active ? 'bg-amber-400/10 text-amber-300' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
         }`;
 
@@ -72,7 +72,7 @@ function Sidebar({ onClose }) {
         { key: 'finance', label: 'Stok & Keuangan' },
     ].map((g) => ({ ...g, items: menu.filter((m) => m.section === g.key) }));
     const systemMenu = menu.filter((m) => m.section === 'system');
-    const heading = 'px-3 pb-1 pt-5 text-xs font-semibold uppercase tracking-wider text-slate-500';
+    const heading = 'px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-slate-500';
 
     return (
         <div className="flex h-full flex-col">
@@ -90,7 +90,7 @@ function Sidebar({ onClose }) {
                 </button>
             </div>
 
-            <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-6 pt-2">
+            <nav className="sidebar-scroll flex-1 space-y-0.5 overflow-y-auto px-3 pb-4 pt-1">
                 <Link href={route('dashboard')} className={link(route().current('dashboard'))}>
                     <Icon name="home" /> Dashboard
                 </Link>
@@ -98,7 +98,7 @@ function Sidebar({ onClose }) {
                 {groups.map(
                     (g) =>
                         g.items.length > 0 && (
-                            <div key={g.key} className="space-y-1">
+                            <div key={g.key} className="space-y-0.5">
                                 {g.label && <p className={heading}>{g.label}</p>}
                                 {g.items.map((m) => (
                                     <Link key={m.key} href={route(m.route)} className={link(isActive(m))}>
@@ -109,9 +109,9 @@ function Sidebar({ onClose }) {
                         ),
                 )}
 
-                {(can['manage.outlets'] || can['manage.users']) && (
+                {(can['manage.outlets'] || can['manage.users'] || systemMenu.length > 0) && (
                     <>
-                        <p className={heading}>Management</p>
+                        <p className={heading}>{can['manage.outlets'] || can['manage.users'] ? 'Management' : 'Sistem'}</p>
                         {can['manage.outlets'] && (
                             <Link href={route('management.outlets.index')} className={link(route().current('management.outlets.*'))}>
                                 <Icon name="store" /> Outlet
@@ -122,25 +122,20 @@ function Sidebar({ onClose }) {
                                 <Icon name="user-cog" /> User
                             </Link>
                         )}
-                    </>
-                )}
-
-                {systemMenu.length > 0 && (
-                    <div className="pt-4">
                         {systemMenu.map((m) => (
                             <Link key={m.key} href={route(m.route)} className={link(isActive(m))}>
                                 <Icon name={m.icon} /> {m.label}
                             </Link>
                         ))}
-                    </div>
+                    </>
                 )}
             </nav>
 
             {outlet && (
-                <div className="border-t border-slate-800 px-5 py-4 text-xs text-slate-400">
-                    <p className="font-semibold uppercase tracking-wider text-slate-500">Outlet aktif</p>
-                    <p className="mt-1 truncate text-sm font-medium text-slate-200">{outlet.name}</p>
-                    <p>{outlet.code}</p>
+                <div className="flex items-center gap-2 border-t border-slate-800 px-5 py-3 text-xs text-slate-400">
+                    <Icon name="store" className="h-4 w-4 shrink-0 text-slate-500" />
+                    <span className="min-w-0 truncate font-medium text-slate-200">{outlet.name}</span>
+                    <span className="ml-auto font-mono text-slate-500">{outlet.code}</span>
                 </div>
             )}
         </div>
