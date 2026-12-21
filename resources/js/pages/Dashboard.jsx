@@ -12,7 +12,7 @@ export default function Dashboard({ account, outletDetail, outletCount, memberCo
         ...(can.reports
             ? [
                   { label: 'Pendapatan', value: 'Rp 0', icon: 'wallet' },
-                  { label: 'Barber bertugas', value: '0', icon: 'scissors' },
+                  { label: 'Kapster bertugas', value: '0', icon: 'scissors' },
               ]
             : []),
     ];

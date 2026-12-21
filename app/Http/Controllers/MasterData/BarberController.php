@@ -26,7 +26,7 @@ class BarberController extends MasterDataController
 
     protected function label(): string
     {
-        return 'Barber';
+        return 'Kapster';
     }
 
     protected function sortable(): array
@@ -38,7 +38,7 @@ class BarberController extends MasterDataController
     {
         $avg = (float) Barber::where('is_active', true)->avg('commission_percent');
 
-        return [...parent::stats(), ['label' => 'Rata-rata komisi', 'value' => rtrim(rtrim(number_format($avg, 2, ',', '.'), '0'), ',').'%', 'tone' => 'sky', 'hint' => 'Barber aktif']];
+        return [...parent::stats(), ['label' => 'Rata-rata komisi', 'value' => rtrim(rtrim(number_format($avg, 2, ',', '.'), '0'), ',').'%', 'tone' => 'sky', 'hint' => 'Kapster aktif']];
     }
 
     protected function searchColumns(): array

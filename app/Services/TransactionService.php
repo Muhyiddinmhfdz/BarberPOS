@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  * Menyimpan transaksi POS.
  *
  * Frontend hanya mengirim ID, jumlah, diskon dan nominal bayar. Nama, harga,
- * barber dan metode bayar diambil ulang dari database outlet aktif lalu semua
+ * kapster dan metode bayar diambil ulang dari database outlet aktif lalu semua
  * total dihitung di sini, jadi harga tidak bisa dimanipulasi dari browser.
  */
 class TransactionService
@@ -125,9 +125,9 @@ class TransactionService
             $barber = null;
             if (! empty($item['barber_id'])) {
                 if ($item['type'] !== 'service') {
-                    $errors["items.{$i}.barber_id"] = "Barber hanya bisa dipilih untuk layanan ({$model->name}).";
+                    $errors["items.{$i}.barber_id"] = "Kapster hanya bisa dipilih untuk layanan ({$model->name}).";
                 } elseif (! $barber = $barbers->get($item['barber_id'])) {
-                    $errors["items.{$i}.barber_id"] = "Barber untuk {$model->name} tidak tersedia lagi. Pilih barber lain.";
+                    $errors["items.{$i}.barber_id"] = "Kapster untuk {$model->name} tidak tersedia lagi. Pilih kapster lain.";
                 }
             }
 

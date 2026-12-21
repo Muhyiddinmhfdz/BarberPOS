@@ -17,7 +17,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | Management Outlet & User | ✅ |
 | Tampilan (Inertia + React + Tailwind) | ✅ |
 | Layar POS (katalog, keranjang, diskon, bayar split, struk) | ✅ |
-| Data master (Layanan, Produk, Barber, Pelanggan, Metode Bayar, Rekening Bank) | ✅ |
+| Data master (Layanan, Produk, Kapster, Pelanggan, Metode Bayar, Rekening Bank) | ✅ |
 | Simpan transaksi & struk | ✅ |
 | Riwayat transaksi, void/refund, komisi | ⬜ |
 | Mode offline + Sync | ⬜ |
@@ -64,7 +64,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
   | Menu | Owner | Admin | Kasir |
   |---|:-:|:-:|:-:|
   | Dashboard, POS, Transaksi, Pelanggan | ✓ | ✓ | ✓ |
-  | Barber, Layanan, Produk, Stok, Pengeluaran, Laporan | ✓ | ✓ | – |
+  | Kapster, Layanan, Produk, Stok, Pengeluaran, Laporan | ✓ | ✓ | – |
   | Laporan sensitif, Setting, Management Outlet & User | ✓ | – | – |
 
 - [x] Akses outlet lain → 403 "Akses ditolak"
@@ -86,7 +86,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 ### 6. Data master (per outlet)
 - [x] Layanan: nama, harga, durasi (menit), deskripsi, aktif/nonaktif
 - [x] Produk: nama, harga jual, deskripsi, aktif/nonaktif (tanpa SKU)
-- [x] Barber: nama, telepon, komisi (%), aktif/nonaktif
+- [x] Kapster: nama, telepon, komisi (%), aktif/nonaktif (di aplikasi disebut "Kapster"; tabel database tetap `barbers`)
 - [x] Pelanggan: nama, telepon, email, member/umum, catatan
 - [x] DataTable server-side: cari, sort per kolom, filter (status / tipe member), pilih 10/20/50/100 baris, paging — semua diproses di database, URL ikut tersimpan (bisa di-bookmark / refresh)
 - [x] Kartu ringkasan di atas tabel (total, aktif, nonaktif, rata-rata harga/komisi, member, pelanggan baru bulan ini)
@@ -99,7 +99,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Tampilan HP: tabel berubah jadi kartu; tekan "/" untuk langsung ke kolom cari
 - [x] Harga format Rupiah, kolom "Diperbarui" (mis. "3 hari lalu")
 - [x] Hapus = soft delete: data pindah ke tab **Terhapus** dan bisa **Pulihkan**
-- [x] Nama layanan/produk/barber dan nomor telepon pelanggan unik per outlet (boleh dipakai lagi setelah dihapus)
+- [x] Nama layanan/produk/kapster dan nomor telepon pelanggan unik per outlet (boleh dipakai lagi setelah dihapus)
 - [x] Data tiap outlet terpisah; ID milik outlet lain → 404
 - [x] Kasir boleh tambah/edit pelanggan, tapi hapus/pulihkan pelanggan hanya owner & admin
 - [x] **Rekening Bank**: nama bank, nomor rekening (spasi/strip dibuang otomatis), atas nama; tidak bisa dihapus/dinonaktifkan selama masih dipakai metode bayar
@@ -109,14 +109,14 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 ### 6b. Layar POS & transaksi
 - [x] Katalog layanan & produk aktif: tab Semua/Layanan/Produk, cari (tekan "/", Enter = tambah hasil pertama), badge jumlah di keranjang
 - [x] Keranjang: ubah jumlah, hapus, kosongkan; tersimpan di perangkat (tidak hilang saat refresh)
-- [x] Pilih barber (opsional) lewat modal (kartu barber, cari jika banyak) di bawah kolom pelanggan, berlaku untuk semua layanan di keranjang (produk tanpa barber)
+- [x] Pilih kapster (opsional) lewat modal (kartu kapster, cari jika banyak) di bawah kolom pelanggan, berlaku untuk semua layanan di keranjang (produk tanpa kapster)
 - [x] Pelanggan (opsional): cari nama / nomor HP
 - [x] Tambah pelanggan baru dari POS lewat modal (tombol + / dari hasil cari, nama atau nomor HP terisi otomatis), langsung terpilih di keranjang
 - [x] Diskon **per item** dan **per transaksi**, masing-masing Rp atau %
 - [x] Tombol **Bayar** (atau F2): satu metode atau **split** (maks. 5, mis. QRIS + tunai), tombol uang cepat (uang pas, 50rb, 100rb…), kembalian otomatis, no. referensi untuk QRIS/transfer, catatan
 - [x] Aturan bayar: tidak boleh kurang; kembalian hanya dari tunai (QRIS/transfer tidak boleh melebihi total)
-- [x] **Transaksi disimpan ke database**: harga, nama, barber (+ % komisi saat itu) dan metode bayar disalin ke transaksi, jadi struk lama tidak berubah walau data master diedit
-- [x] Server menghitung ulang semua harga & total (harga dari browser diabaikan); item/barber/metode bayar milik outlet lain atau nonaktif ditolak
+- [x] **Transaksi disimpan ke database**: harga, nama, kapster (+ % komisi saat itu) dan metode bayar disalin ke transaksi, jadi struk lama tidak berubah walau data master diedit
+- [x] Server menghitung ulang semua harga & total (harga dari browser diabaikan); item/kapster/metode bayar milik outlet lain atau nonaktif ditolak
 - [x] Nomor struk unik per outlet per hari: `KMN001-20261221-0001`
 - [x] Cegah transaksi dobel (tombol ditekan 2x / koneksi putus lalu kirim ulang) dengan UUID transaksi
 - [x] Struk di layar + **Cetak** (printer thermal 58/80 mm atau PDF lewat dialog print browser)
@@ -141,7 +141,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | kasir.kemuning | password123 | Kasir Kemuning |
 | kasir.solo | password123 | Kasir Solo |
 
-Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (Tunai, QRIS, Transfer BCA, Transfer Mandiri), 8 layanan (termasuk 5 jenis potong rambut: Potong Rambut, Potong Anak, Skin Fade, Undercut, Pompadour), 4 produk, 3 barber, 2 pelanggan.
+Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (Tunai, QRIS, Transfer BCA, Transfer Mandiri), 8 layanan (termasuk 5 jenis potong rambut: Potong Rambut, Potong Anak, Skin Fade, Undercut, Pompadour), 4 produk, 3 kapster, 2 pelanggan.
 
 ### 9. Pengujian & dokumentasi
 - [x] 187 test otomatis, semua lulus
@@ -163,7 +163,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 
 ### Menu modul
 - [x] Menu & halaman tersedia, dilindungi hak akses
-- [x] Layanan, Produk, Barber, Pelanggan sudah berisi
+- [x] Layanan, Produk, Kapster, Pelanggan sudah berisi
 - [ ] Transaksi, Stok, Pengeluaran, Laporan, Setting (masih halaman "segera hadir")
 
 ### Dashboard
@@ -176,7 +176,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 
 ### Transaksi
 - [x] Simpan transaksi (layanan + produk)
-- [x] Pilih barber per layanan
+- [x] Pilih kapster per layanan
 - [x] Diskon
 - [x] Metode bayar (tunai / QRIS / transfer / split)
 - [x] Nomor struk unik per outlet (per perangkat menyusul bersama mode offline)
@@ -195,11 +195,11 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [ ] Stok & pergerakan stok
 - [ ] Pengeluaran
 - [ ] Kas / buka-tutup kasir
-- [ ] Komisi barber
+- [ ] Komisi kapster
 
 ### Laporan
 - [ ] Penjualan harian / per periode
-- [ ] Per barber, per layanan, per produk
+- [ ] Per kapster, per layanan, per produk
 - [ ] Laporan sensitif (laba/rugi, konsolidasi outlet) khusus owner
 
 ### Setting
@@ -217,7 +217,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 
 - [x] Metode pembayaran: master Metode Bayar (Tunai / QRIS / Transfer) + Rekening Bank, bisa split
 - [x] Diskon: per item **dan** per transaksi (Rp atau %)
-- [x] Barber: opsional, satu pilihan per transaksi (di bawah pelanggan) untuk semua layanan
-- [ ] Skema komisi barber
+- [x] Kapster: opsional, satu pilihan per transaksi (di bawah pelanggan) untuk semua layanan
+- [ ] Skema komisi kapster
 - [ ] Pakai member / pelanggan atau tidak
 - [ ] Cetak struk: printer thermal (Bluetooth/USB) atau digital

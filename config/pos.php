@@ -17,7 +17,7 @@ return [
         'pos' => ['label' => 'POS', 'path' => 'pos', 'ability' => 'pos', 'icon' => 'pos', 'section' => 'main', 'action' => PosController::class, 'description' => 'Layar kasir untuk transaksi layanan dan produk.'],
         'transactions' => ['label' => 'Transaksi', 'path' => 'transactions', 'ability' => 'transactions', 'icon' => 'receipt', 'section' => 'main', 'description' => 'Riwayat transaksi outlet.'],
         'customers' => ['label' => 'Pelanggan', 'path' => 'customers', 'ability' => 'customers', 'icon' => 'users', 'section' => 'main', 'route' => 'customers.index', 'description' => 'Data pelanggan dan riwayat kunjungan.'],
-        'barbers' => ['label' => 'Barber', 'path' => 'barbers', 'ability' => 'barbers', 'icon' => 'scissors', 'section' => 'main', 'route' => 'barbers.index', 'description' => 'Data barber dan komisi.'],
+        'barbers' => ['label' => 'Kapster', 'path' => 'barbers', 'ability' => 'barbers', 'icon' => 'scissors', 'section' => 'main', 'route' => 'barbers.index', 'description' => 'Data kapster dan komisi.'],
         'services' => ['label' => 'Layanan', 'path' => 'services', 'ability' => 'services', 'icon' => 'tag', 'section' => 'main', 'route' => 'services.index', 'description' => 'Daftar layanan dan harga.'],
         'products' => ['label' => 'Produk', 'path' => 'products', 'ability' => 'products', 'icon' => 'cube', 'section' => 'main', 'route' => 'products.index', 'description' => 'Produk yang dijual (pomade, shampoo, dll).'],
         'payment-methods' => ['label' => 'Metode Bayar', 'path' => 'payment-methods', 'ability' => 'payment-methods', 'icon' => 'card', 'section' => 'main', 'route' => 'payment-methods.index', 'description' => 'Tunai, QRIS, transfer yang dipakai di POS.'],

@@ -12,7 +12,7 @@ const form = {
     }),
     fields: ({ data, setData, errors, firstInput }) => (
         <>
-            <Field label="Nama Barber" error={errors.name}>
+            <Field label="Nama Kapster" error={errors.name}>
                 <Input ref={firstInput} value={data.name} onChange={(e) => setData('name', e.target.value)} maxLength={100} required />
             </Field>
             <Field label="Nomor Telepon" error={errors.phone}>
@@ -55,16 +55,16 @@ export default function Index(props) {
         <MasterIndex
             {...props}
             form={form}
-            title="Barber"
+            title="Kapster"
             description="Kapster di outlet ini beserta persentase komisinya."
             icon="scissors"
             resource="barbers"
-            singular="Barber"
+            singular="Kapster"
             canToggle
             searchPlaceholder="Cari nama atau nomor telepon..."
             filterControls={[statusFilter]}
             columns={[
-                { key: 'name', label: 'Barber', sortable: true, render: (b, ctx) => <TitleCell item={b} ctx={ctx} subtitle={b.phone} avatar /> },
+                { key: 'name', label: 'Kapster', sortable: true, render: (b, ctx) => <TitleCell item={b} ctx={ctx} subtitle={b.phone} avatar /> },
                 {
                     key: 'commission_percent',
                     label: 'Komisi',

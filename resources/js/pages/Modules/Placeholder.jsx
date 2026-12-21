@@ -30,7 +30,7 @@ export default function Placeholder({ module }) {
 
                 {module.key === 'reports' && (
                     <div className="mt-6 grid w-full max-w-lg gap-3 text-left text-sm">
-                        <div className="rounded-lg bg-slate-50 px-4 py-3">Laporan penjualan harian &amp; per barber</div>
+                        <div className="rounded-lg bg-slate-50 px-4 py-3">Laporan penjualan harian &amp; per kapster</div>
                         {can['reports.sensitive'] ? (
                             <div className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">Laporan laba/rugi &amp; konsolidasi outlet (khusus owner)</div>
                         ) : (

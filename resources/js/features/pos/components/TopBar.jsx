@@ -20,7 +20,7 @@ export default function TopBar({ data, online, dashboardUrl, onReload, reloading
                     type="button"
                     onClick={onReload}
                     disabled={reloading || !online}
-                    title="Muat ulang katalog (harga, layanan, barber, metode bayar)"
+                    title="Muat ulang katalog (harga, layanan, kapster, metode bayar)"
                     className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50"
                 >
                     <Icon name="restore" className={`h-4 w-4 ${reloading ? 'animate-spin' : ''}`} />

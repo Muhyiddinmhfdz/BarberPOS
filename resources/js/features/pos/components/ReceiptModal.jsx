@@ -67,7 +67,7 @@ function Receipt({ receipt: r }) {
                     <p className="font-semibold">{item.name}</p>
                     <Line left={`${item.quantity} x ${formatRupiah(item.price)}`} right={formatRupiah(item.subtotal)} />
                     {item.discount_amount > 0 && <Line left="  Diskon" right={`-${formatRupiah(item.discount_amount)}`} />}
-                    {item.barber && <p className="text-slate-500">  Barber: {item.barber}</p>}
+                    {item.barber && <p className="text-slate-500">  Kapster: {item.barber}</p>}
                 </div>
             ))}
             <Divider />
