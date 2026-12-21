@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import VoidForm from '../../components/form/VoidForm';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
@@ -20,34 +20,43 @@ export const PAYMENT_BADGE = {
 /**
  * Detail pembelian: barang, status & riwayat pembayaran ke supplier, bayar (lunas/cicil), batalkan pembayaran,
  * batalkan pembelian (hanya bila belum ada pembayaran aktif).
+ *
+ * Agar terasa instan: `summary` (baris tabel / hasil simpan) langsung ditampilkan dan form bayar langsung dibuka,
+ * sementara rincian (barang, riwayat pembayaran) dimuat di belakang dengan placeholder setinggi isi aslinya.
  */
-export default function PurchaseDetailModal({ id, onClose, onChanged, sources, today, startPaying = false }) {
+export default function PurchaseDetailModal({ id, summary, onClose, onChanged, sources, today, startPaying = false }) {
     const [state, setState] = useState({ loading: false, data: null, error: null });
     const [mode, setMode] = useState(null); // null | 'pay' | 'void' | { voidPayment: id }
+    const current = useRef(id);
+    current.current = id;
 
     const load = async () => {
-        setState({ loading: true, data: null, error: null });
+        const requested = id;
+        setState((s) => ({ ...s, loading: true, error: null }));
         try {
-            const res = await http.get(route('purchases.show', id));
-            setState({ loading: false, data: res.data, error: null });
-            if (startPaying && !res.data.voided && res.data.remaining > 0) setMode('pay');
+            const res = await http.get(route('purchases.show', requested));
+            if (current.current === requested) setState({ loading: false, data: res.data, error: null });
         } catch (err) {
-            setState({ loading: false, data: null, error: err.message });
+            if (current.current === requested) setState((s) => ({ ...s, loading: false, error: err.message }));
         }
     };
 
     useEffect(() => {
-        setMode(null);
-        if (id) load();
+        if (!id) return; // sedang ditutup: biarkan isi terakhir selama animasi
+        const full = summary?.lines ? summary : null; // hasil simpan sudah lengkap → tidak perlu fetch
+        setState({ loading: !full, data: full, error: null });
+        setMode(startPaying && summary && !summary.voided && summary.remaining > 0 ? 'pay' : null);
+        if (!full) load();
     }, [id]);
 
-    const p = state.data;
+    const p = state.data ?? (summary?.id === id ? summary : null);
+    const full = !!state.data;
     const updated = (data) => {
         setState({ loading: false, data, error: null });
         setMode(null);
         onChanged?.();
     };
-    const activePayments = p?.payments.filter((x) => !x.voided) ?? [];
+    const activePayments = p?.payments?.filter((x) => !x.voided) ?? [];
 
     return (
         <Modal show={!!id} onClose={onClose} maxWidth="max-w-2xl">
@@ -57,7 +66,8 @@ export default function PurchaseDetailModal({ id, onClose, onChanged, sources, t
                         <h2 className="font-mono text-lg font-semibold text-slate-900">{p?.number ?? 'Pembelian'}</h2>
                         {p && (
                             <p className="text-sm text-slate-500">
-                                {shortDate(p.purchased_on)} · {p.supplier ?? 'Tanpa supplier'} · oleh {p.user}
+                                {shortDate(p.purchased_on)} · {p.supplier ?? 'Tanpa supplier'}
+                                {p.user && ` · oleh ${p.user}`}
                             </p>
                         )}
                     </div>
@@ -75,7 +85,7 @@ export default function PurchaseDetailModal({ id, onClose, onChanged, sources, t
                 </div>
 
                 <div className="flex-1 overflow-y-auto px-6 py-5">
-                    {state.loading && <p className="py-10 text-center text-sm text-slate-500">Memuat…</p>}
+                    {!p && state.loading && <Skeleton />}
                     {state.error && (
                         <div className="py-8 text-center">
                             <p className="text-sm text-red-600">{state.error}</p>
@@ -105,7 +115,15 @@ export default function PurchaseDetailModal({ id, onClose, onChanged, sources, t
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {p.lines.map((l, i) => (
+                                    {!p.lines &&
+                                        Array.from({ length: Math.min(p.items?.split(', ').length || 1, 8) }, (_, i) => (
+                                            <tr key={i}>
+                                                <td colSpan={4} className="py-2">
+                                                    <Bar className="h-5" />
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    {p.lines?.map((l, i) => (
                                         <tr key={i}>
                                             <td className="py-2 font-medium text-slate-900">{l.product}</td>
                                             <td className="py-2 text-right tabular-nums">{formatNumber(l.quantity)}</td>
@@ -142,7 +160,9 @@ export default function PurchaseDetailModal({ id, onClose, onChanged, sources, t
                             {/* Riwayat pembayaran */}
                             <div>
                                 <h3 className="mb-2 text-sm font-semibold text-slate-900">Riwayat pembayaran</h3>
-                                {p.payments.length ? (
+                                {!p.payments ? (
+                                    <Bar className="h-14" />
+                                ) : p.payments.length ? (
                                     <ul className="divide-y divide-slate-100 rounded-lg ring-1 ring-slate-200">
                                         {p.payments.map((pay) => (
                                             <li key={pay.id} className="px-3 py-2.5 text-sm">
@@ -203,25 +223,28 @@ export default function PurchaseDetailModal({ id, onClose, onChanged, sources, t
                                 )}
                             </div>
 
-                            <dl className="grid gap-2 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2">
-                                <div>
-                                    <dt className="text-xs text-slate-500">Dicatat</dt>
-                                    <dd className="font-medium text-slate-800">{p.created_at_local}</dd>
-                                </div>
-                                <div>
-                                    <dt className="text-xs text-slate-500">Jatuh tempo</dt>
-                                    <dd className={cx('font-medium', p.overdue ? 'text-red-600' : 'text-slate-800')}>
-                                        {p.due_on ? shortDate(p.due_on) : '-'}
-                                        {p.overdue && ' (lewat)'}
-                                    </dd>
-                                </div>
-                                {p.notes && (
-                                    <div className="sm:col-span-2">
-                                        <dt className="text-xs text-slate-500">Catatan</dt>
-                                        <dd className="whitespace-pre-line text-slate-800">{p.notes}</dd>
+                            {!full && <Bar className="h-16" />}
+                            {full && (
+                                <dl className="grid gap-2 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2">
+                                    <div>
+                                        <dt className="text-xs text-slate-500">Dicatat</dt>
+                                        <dd className="font-medium text-slate-800">{p.created_at_local}</dd>
                                     </div>
-                                )}
-                            </dl>
+                                    <div>
+                                        <dt className="text-xs text-slate-500">Jatuh tempo</dt>
+                                        <dd className={cx('font-medium', p.overdue ? 'text-red-600' : 'text-slate-800')}>
+                                            {p.due_on ? shortDate(p.due_on) : '-'}
+                                            {p.overdue && ' (lewat)'}
+                                        </dd>
+                                    </div>
+                                    {p.notes && (
+                                        <div className="sm:col-span-2">
+                                            <dt className="text-xs text-slate-500">Catatan</dt>
+                                            <dd className="whitespace-pre-line text-slate-800">{p.notes}</dd>
+                                        </div>
+                                    )}
+                                </dl>
+                            )}
                         </div>
                     )}
                 </div>
@@ -253,7 +276,7 @@ export default function PurchaseDetailModal({ id, onClose, onChanged, sources, t
                                 <button
                                     type="button"
                                     onClick={() => setMode('void')}
-                                    disabled={activePayments.length > 0}
+                                    disabled={!full || activePayments.length > 0}
                                     title={activePayments.length > 0 ? 'Batalkan semua pembayarannya dulu' : undefined}
                                     className="flex-1 rounded-xl border border-red-200 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-transparent"
                                 >
@@ -268,6 +291,21 @@ export default function PurchaseDetailModal({ id, onClose, onChanged, sources, t
                 )}
             </div>
         </Modal>
+    );
+}
+
+/** Placeholder abu-abu berdenyut selama rincian dimuat. */
+function Bar({ className }) {
+    return <div className={cx('animate-pulse rounded-lg bg-slate-100', className)} />;
+}
+
+function Skeleton() {
+    return (
+        <div className="space-y-4">
+            <Bar className="h-24" />
+            <Bar className="h-16" />
+            <Bar className="h-14" />
+        </div>
     );
 }
 

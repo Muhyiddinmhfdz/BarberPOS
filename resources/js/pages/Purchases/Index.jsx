@@ -15,8 +15,8 @@ const RELOAD = ['items', 'stats', 'voidedCount', 'openCount', 'options'];
 
 export default function Index({ items, filters, perPageOptions, stats, voidedCount, openCount, options, today }) {
     const [creating, setCreating] = useState(false);
-    const [detail, setDetail] = useState(null); // { id, pay }
-    const open = (id, pay = false) => setDetail({ id, pay });
+    const [detail, setDetail] = useState(null); // { id, row, pay }
+    const open = (row, pay = false) => setDetail({ id: row.id, row, pay });
 
     // Dibuka dari tombol "Catat pembelian" di halaman Stok (?new=1).
     useEffect(() => {
@@ -88,14 +88,14 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                 ]}
                 emptyText={{ title: 'Belum ada pembelian', body: 'Catat belanja produk dari supplier agar stok & harga modal selalu akurat.' }}
                 onCreate={() => setCreating(true)}
-                onRowClick={(p) => open(p.id)}
+                onRowClick={(p) => open(p)}
                 rowClassName={(p) => p.voided && 'bg-red-50/30 text-slate-500'}
                 renderActions={(p) => (
                     <div className="flex justify-end gap-1.5">
                         {!p.voided && p.remaining > 0 && (
                             <button
                                 type="button"
-                                onClick={() => open(p.id, true)}
+                                onClick={() => open(p, true)}
                                 className="rounded-lg bg-amber-400 px-2.5 py-1.5 text-xs font-semibold text-slate-900 hover:bg-amber-300"
                             >
                                 Bayar
@@ -103,7 +103,7 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                         )}
                         <button
                             type="button"
-                            onClick={() => open(p.id)}
+                            onClick={() => open(p)}
                             className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900"
                         >
                             Detail
@@ -166,13 +166,14 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                 onClose={() => setCreating(false)}
                 onSaved={(p) => {
                     router.reload({ only: RELOAD });
-                    open(p.id, true); // langsung tawarkan pembayaran (bisa ditutup bila tempo)
+                    open(p, true); // langsung tawarkan pembayaran (bisa ditutup bila tempo)
                 }}
                 options={options}
                 today={today}
             />
             <PurchaseDetailModal
                 id={detail?.id}
+                summary={detail?.row}
                 startPaying={detail?.pay}
                 onClose={() => setDetail(null)}
                 onChanged={() => router.reload({ only: RELOAD })}
