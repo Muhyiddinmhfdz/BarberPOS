@@ -10,7 +10,7 @@ class ExpenseRequest extends MasterDataRequest
 {
     protected function sanitizers(): array
     {
-        return ['spent_on' => 'text', 'expense_category_id' => 'integer', 'amount' => 'integer', 'description' => 'text', 'paid_from' => 'text', 'bank_account_id' => 'integer'];
+        return ['spent_on' => 'text', 'expense_category_id' => 'integer', 'amount' => 'integer', 'description' => 'text', 'bank_account_id' => 'integer'];
     }
 
     /**

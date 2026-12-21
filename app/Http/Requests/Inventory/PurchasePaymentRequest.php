@@ -16,7 +16,7 @@ class PurchasePaymentRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(Sanitizer::apply($this->all(), ['paid_on' => 'text', 'amount' => 'integer', 'paid_from' => 'text', 'bank_account_id' => 'integer', 'notes' => 'multiline']));
+        $this->merge(Sanitizer::apply($this->all(), ['paid_on' => 'text', 'amount' => 'integer', 'bank_account_id' => 'integer', 'notes' => 'multiline']));
     }
 
     /** @return array<string, mixed> */

@@ -88,7 +88,7 @@ class PurchaseController extends Controller
                     ->map(fn (Supplier $s) => ['value' => (string) $s->id, 'label' => $s->name, 'selectable' => $s->is_active && ! $s->trashed()]),
                 'products' => Product::orderBy('name')->get(['id', 'name', 'stock', 'cost', 'price', 'is_active'])
                     ->map(fn (Product $p) => $p->only(['id', 'name', 'stock', 'cost', 'price', 'is_active'])),
-                'funding' => FundSource::options(),
+                'banks' => FundSource::banks(),
             ],
             'today' => $today,
         ]);
@@ -216,7 +216,7 @@ class PurchaseController extends Controller
                 'id' => $pay->id,
                 'paid_on' => $pay->paid_on->toDateString(),
                 'amount' => $pay->amount,
-                'paid_from' => FundSource::label($pay->paid_from, $pay->bank_label, short: false),
+                'paid_from' => FundSource::label($pay->paid_from, $pay->bank_label),
                 'source' => $pay->paid_from->value,
                 'notes' => $pay->notes,
                 'user' => $pay->user?->name,

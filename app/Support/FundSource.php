@@ -4,23 +4,22 @@ namespace App\Support;
 
 use App\Enums\MoneySource;
 use App\Models\BankAccount;
-use App\Models\CashSession;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Sumber dana untuk uang keluar (pengeluaran, pembayaran supplier): validasi, aturan kas laci, label & opsi form.
- * Semua data bank diambil dari outlet aktif (global scope), bukan dari browser.
+ * Sumber dana untuk uang keluar (pengeluaran, pembayaran supplier): selalu salah satu rekening di master
+ * Rekening Bank outlet aktif. Disimpan paid_from = bank + bank_account_id + salinan bank_label.
+ * Nilai lama (kas laci / uang owner / di luar kas) tetap terbaca untuk data lama, tapi tidak bisa dipilih lagi.
  */
 final class FundSource
 {
-    /** @return array<string, mixed> aturan validasi paid_from + bank_account_id */
+    /** @return array<string, mixed> */
     public static function rules(): array
     {
         return [
-            'paid_from' => ['required', Rule::in(array_map(fn (MoneySource $s) => $s->value, MoneySource::selectable()))],
             'bank_account_id' => [
-                'nullable', 'integer', 'required_if:paid_from,'.MoneySource::Bank->value,
+                'required', 'integer',
                 Rule::exists('bank_accounts', 'id')->where('outlet_id', currentOutlet()->id)->where('is_active', true)->whereNull('deleted_at'),
             ],
         ];
@@ -29,63 +28,45 @@ final class FundSource
     /** @return array<string, string> */
     public static function attributes(): array
     {
-        return ['paid_from' => 'sumber dana', 'bank_account_id' => 'rekening bank'];
+        return ['bank_account_id' => 'rekening bank'];
     }
 
     /** @return array<string, string> */
     public static function messages(): array
     {
-        return ['bank_account_id.required_if' => 'Pilih rekening bank yang dipakai transfer.'];
+        return [
+            'bank_account_id.required' => 'Pilih rekening bank sumber dana.',
+            'bank_account_id.exists' => 'Rekening bank tidak ditemukan atau sudah tidak aktif.',
+        ];
     }
 
     /**
-     * Kolom yang disimpan: paid_from, bank_account_id, bank_label.
-     * Kas laci wajib sedang terbuka, kecuali data lama yang memang sudah dari kas laci (sedang diedit).
-     *
      * @param  array<string, mixed>  $data  hasil validated()
-     * @return array{paid_from: MoneySource, bank_account_id: int|null, bank_label: string|null}
+     * @return array{paid_from: MoneySource, bank_account_id: int, bank_label: string}
      *
      * @throws ValidationException
      */
-    public static function resolve(array $data, ?MoneySource $previous = null): array
+    public static function resolve(array $data): array
     {
-        $source = MoneySource::from($data['paid_from']);
-
-        if ($source === MoneySource::CashDrawer && $previous !== MoneySource::CashDrawer && ! self::cashOpen()) {
-            throw ValidationException::withMessages([
-                'paid_from' => 'Kas laci sedang tutup. Buka kas dulu di menu Kas, atau pilih transfer bank / uang owner.',
-            ]);
-        }
-
-        $bank = $source === MoneySource::Bank ? BankAccount::find($data['bank_account_id'] ?? null) : null;
-        if ($source === MoneySource::Bank && ! $bank) {
+        $bank = BankAccount::find($data['bank_account_id'] ?? null);
+        if (! $bank) {
             throw ValidationException::withMessages(['bank_account_id' => 'Rekening bank tidak ditemukan.']);
         }
 
-        return ['paid_from' => $source, 'bank_account_id' => $bank?->id, 'bank_label' => $bank?->name];
+        return ['paid_from' => MoneySource::Bank, 'bank_account_id' => $bank->id, 'bank_label' => $bank->name];
     }
 
-    /** "Kas laci", "Transfer · BCA 1234567890", "Uang owner". */
-    public static function label(MoneySource $source, ?string $bankLabel, bool $short = true): string
+    /** "BCA 1230000010"; data lama: "Kas laci", "Uang owner", "Di luar kas". */
+    public static function label(MoneySource $source, ?string $bankLabel): string
     {
-        $text = $short ? $source->short() : $source->label();
-
-        return $source === MoneySource::Bank && $bankLabel ? "{$text} · {$bankLabel}" : $text;
+        return $source === MoneySource::Bank && $bankLabel ? $bankLabel : $source->label();
     }
 
-    public static function cashOpen(): bool
+    /** Rekening aktif outlet untuk form. @return list<array{id: int, bank: string, number: string, holder: string, label: string}> */
+    public static function banks(): array
     {
-        return CashSession::whereNull('closed_at')->exists();
-    }
-
-    /** Data untuk komponen SourcePicker. @return array<string, mixed> */
-    public static function options(): array
-    {
-        return [
-            'sources' => MoneySource::options(),
-            'banks' => BankAccount::where('is_active', true)->orderBy('bank_name')->get()
-                ->map(fn (BankAccount $b) => ['id' => $b->id, 'label' => $b->label()])->values(),
-            'cash_open' => self::cashOpen(),
-        ];
+        return BankAccount::where('is_active', true)->orderBy('bank_name')->orderBy('account_number')->get()
+            ->map(fn (BankAccount $b) => ['id' => $b->id, 'bank' => $b->bank_name, 'number' => $b->account_number, 'holder' => $b->account_holder, 'label' => $b->name])
+            ->values()->all();
     }
 }

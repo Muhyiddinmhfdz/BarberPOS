@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import MoneyInput from '../../components/crud/MoneyInput';
 import { DatePicker } from '../../components/DatePicker';
-import SourcePicker, { defaultSource } from '../../components/form/SourcePicker';
+import SourcePicker, { defaultBank } from '../../components/form/SourcePicker';
 import { toast } from '../../components/Toast';
 import { Button, Field, Textarea, cx } from '../../components/ui';
 import { formatRupiah } from '../../lib/format';
@@ -12,11 +12,11 @@ import { cleanText } from '../../lib/sanitize';
  * Catat pembayaran ke supplier untuk satu pembelian (lunas atau cicilan).
  * Dikirim via fetch JSON; catatan dibersihkan; try/catch; batas sisa tagihan dicek lagi di server.
  */
-export default function PurchasePaymentForm({ purchase, funding, today, onCancel, onDone }) {
+export default function PurchasePaymentForm({ purchase, banks, today, onCancel, onDone }) {
     const [data, setData] = useState({
         amount: purchase.remaining,
         paid_on: today < purchase.purchased_on ? purchase.purchased_on : today,
-        ...defaultSource(funding, 'bank'),
+        bank_account_id: defaultBank(banks),
         notes: '',
     });
     const [errors, setErrors] = useState({});
@@ -36,7 +36,7 @@ export default function PurchasePaymentForm({ purchase, funding, today, onCancel
         if (processing) return;
         if (amount < 1) return setErrors({ amount: 'Isi jumlah bayar.' });
         if (over) return setErrors({ amount: `Melebihi sisa tagihan (${formatRupiah(purchase.remaining)}).` });
-        if (data.paid_from === 'bank' && !data.bank_account_id) return setErrors({ bank_account_id: 'Pilih rekening bank yang dipakai transfer.' });
+        if (!data.bank_account_id) return setErrors({ bank_account_id: 'Pilih rekening bank sumber dana.' });
 
         setProcessing(true);
         setErrors({});
@@ -45,8 +45,7 @@ export default function PurchasePaymentForm({ purchase, funding, today, onCancel
             const res = await http.post(route('purchases.payments.store', purchase.id), {
                 amount,
                 paid_on: data.paid_on,
-                paid_from: data.paid_from,
-                bank_account_id: data.paid_from === 'bank' ? data.bank_account_id : null,
+                bank_account_id: data.bank_account_id,
                 notes: cleanText(data.notes) || null,
             });
             toast.success(res.message);
@@ -97,19 +96,10 @@ export default function PurchasePaymentForm({ purchase, funding, today, onCancel
                 </Field>
             </div>
 
-            <SourcePicker
-                value={data.paid_from}
-                bankAccountId={data.bank_account_id}
-                onChange={(paidFrom, bankId) => {
-                    set('paid_from', paidFrom);
-                    set('bank_account_id', bankId);
-                }}
-                funding={funding}
-                errors={errors}
-            />
+            <SourcePicker value={data.bank_account_id} onChange={(id) => set('bank_account_id', id)} banks={banks} error={errors.bank_account_id} />
 
             <Field label="Catatan" error={errors.notes}>
-                <Textarea rows={2} value={data.notes} onChange={(e) => set('notes', e.target.value)} maxLength={500} placeholder="Opsional, mis. transfer BCA / nomor bukti" />
+                <Textarea rows={2} value={data.notes} onChange={(e) => set('notes', e.target.value)} maxLength={500} placeholder="Opsional, mis. nomor bukti transfer" />
             </Field>
 
             {failure && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{failure}</p>}
@@ -118,7 +108,7 @@ export default function PurchasePaymentForm({ purchase, funding, today, onCancel
                 <Button variant="secondary" onClick={onCancel} disabled={processing}>
                     Batal
                 </Button>
-                <Button type="submit" variant="accent" disabled={processing || amount < 1 || over}>
+                <Button type="submit" variant="accent" disabled={processing || amount < 1 || over || !banks.length}>
                     {processing ? 'Menyimpan...' : `Bayar ${formatRupiah(amount)}`}
                 </Button>
             </div>

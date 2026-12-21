@@ -177,7 +177,7 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                 startPaying={detail?.pay}
                 onClose={() => setDetail(null)}
                 onChanged={() => router.reload({ only: RELOAD })}
-                funding={options.funding}
+                banks={options.banks}
                 today={today}
             />
         </AppLayout>

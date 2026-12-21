@@ -9,8 +9,9 @@ export default function CashSummary({ summary, counted = null }) {
         summary.refunds > 0 && { label: 'Refund transaksi lama yang di-void', value: summary.refunds, sign: '−' },
         { label: 'Kas masuk manual', value: summary.cash_in, sign: '+' },
         { label: 'Kas keluar manual', value: summary.cash_out, sign: '−' },
-        { label: 'Pengeluaran dari kas laci', value: summary.expenses, sign: '−' },
-        { label: 'Bayar supplier dari kas laci', value: summary.purchases, sign: '−' },
+        // Data lama (sebelum sumber dana = rekening bank): tampil hanya bila ada.
+        summary.expenses > 0 && { label: 'Pengeluaran dari kas laci', value: summary.expenses, sign: '−' },
+        summary.purchases > 0 && { label: 'Bayar supplier dari kas laci', value: summary.purchases, sign: '−' },
     ].filter(Boolean);
     const diff = counted === null || counted === '' ? null : Number(counted) - summary.expected;
 

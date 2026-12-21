@@ -105,11 +105,11 @@ class PurchaseService
     /**
      * Catat pembayaran ke supplier (boleh sebagian / cicilan, tidak boleh melebihi sisa).
      *
-     * @param  array{paid_on: string, amount: int, paid_from: string, bank_account_id?: int|null, notes?: string|null}  $data
+     * @param  array{paid_on: string, amount: int, bank_account_id: int, notes?: string|null}  $data
      */
     public function pay(Purchase $purchase, array $data, User $user): PurchasePayment
     {
-        $source = FundSource::resolve($data); // kas laci wajib terbuka, rekening bank milik outlet
+        $source = FundSource::resolve($data); // rekening bank aktif milik outlet
 
         return DB::transaction(function () use ($purchase, $data, $user, $source) {
             $locked = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();

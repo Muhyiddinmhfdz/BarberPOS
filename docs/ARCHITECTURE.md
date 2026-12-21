@@ -203,7 +203,7 @@ bukan `<input type="date">` bawaan browser:
 - Pembelian (`PurchaseService::create`): nomor `PB-{kode}-{Ymd}-001`, supplier disalin (snapshot), jatuh tempo
   opsional (`due_on`). Input pembelian TIDAK mencatat uang keluar.
 - Pembayaran ke supplier dicatat terpisah di `purchase_payments` (`PurchaseService::pay` / `voidPayment`):
-  boleh dicicil, tidak boleh melebihi sisa, sumber dana kas laci / transfer bank / uang owner (lihat FundSource).
+  boleh dicicil, tidak boleh melebihi sisa, dibayar dari rekening bank outlet (lihat FundSource).
   `purchases.paid_amount` = jumlah pembayaran aktif (dijaga dengan `lockForUpdate`); status Belum bayar /
   Sebagian / Lunas; sisa = hutang supplier (tampil di Pembelian, Supplier & Laporan Laba Rugi).
   Pembelian yang masih punya pembayaran aktif tidak bisa dibatalkan (409).
@@ -219,13 +219,13 @@ bukan `<input type="date">` bawaan browser:
 ## Pengeluaran & kas laci
 
 - Pengeluaran: master-data biasa (soft delete) + kategori.
-- Sumber dana uang keluar (pengeluaran & pembayaran supplier) lewat `App\Support\FundSource`:
-  `cash_drawer` (kas laci, **hanya bila kas sedang terbuka**; catatan lama dari kas laci tetap bisa diedit),
-  `bank` (wajib pilih rekening outlet; disimpan `bank_account_id` + salinan `bank_label`), `owner` (uang owner).
-  Nilai lama `other` ("Di luar kas") hanya untuk data lama. Saldo rekening bank belum dihitung.
+- Sumber dana uang keluar (pengeluaran & pembayaran supplier) = **salah satu rekening di master Rekening Bank**
+  (aktif, milik outlet), lewat `App\Support\FundSource`. Disimpan `paid_from = bank`, `bank_account_id` +
+  salinan `bank_label`. Nilai lama (kas laci / uang owner / di luar kas) hanya untuk data lama; kas laci
+  sekarang hanya berisi tunai penjualan + kas masuk/keluar manual. Saldo rekening bank belum dihitung.
 - Kas (`CashService`): satu sesi terbuka per outlet. Kas seharusnya = modal awal + penjualan tunai bersih
   (dikurangi kembalian) − refund (void transaksi tunai yang dibayar sebelum sesi) + kas masuk − kas keluar
-  − pengeluaran & pembayaran supplier dari kas laci. Saat tutup, ringkasan disimpan (`summary` json) + selisih.
+  (− pengeluaran / bayar supplier dari kas laci: hanya data lama). Saat tutup, ringkasan disimpan (`summary` json) + selisih.
 - Setting `require_cash_session` (default off) mewajibkan kas dibuka sebelum transaksi POS (422 `cash_session`).
 
 ## Setting outlet

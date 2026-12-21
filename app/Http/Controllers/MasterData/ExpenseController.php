@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\MasterData;
 
-use App\Enums\MoneySource;
 use App\Http\Requests\Finance\ExpenseRequest;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
@@ -12,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /** Pengeluaran operasional: pola data master (soft delete + pulihkan) + filter tanggal & kategori. */
 class ExpenseController extends MasterDataController
@@ -69,7 +69,7 @@ class ExpenseController extends MasterDataController
             'from' => $date('from'),
             'to' => $date('to'),
             'category' => ctype_digit((string) $request->query('category')) ? (int) $request->query('category') : null,
-            'source' => MoneySource::tryFrom((string) $request->query('source'))?->value,
+            'bank' => ctype_digit((string) $request->query('bank')) ? (int) $request->query('bank') : null,
         ];
     }
 
@@ -78,7 +78,7 @@ class ExpenseController extends MasterDataController
         $query->when($filters['from'], fn ($q, $v) => $q->where('spent_on', '>=', $v))
             ->when($filters['to'], fn ($q, $v) => $q->where('spent_on', '<=', $v))
             ->when($filters['category'], fn ($q, $v) => $q->where('expense_category_id', $v))
-            ->when($filters['source'], fn ($q, $v) => $q->where('paid_from', $v));
+            ->when($filters['bank'], fn ($q, $v) => $q->where('bank_account_id', $v));
     }
 
     protected function stats(): array
@@ -90,8 +90,11 @@ class ExpenseController extends MasterDataController
         return [
             ['label' => 'Hari ini', 'value' => $rp((int) Expense::where('spent_on', $today->toDateString())->sum('amount')), 'tone' => 'slate'],
             ['label' => 'Bulan ini', 'value' => $rp((int) (clone $month)->sum('amount')), 'tone' => 'amber', 'hint' => (clone $month)->count().' catatan'],
-            ['label' => 'Dari kas laci', 'value' => $rp((int) (clone $month)->where('paid_from', MoneySource::CashDrawer)->sum('amount')), 'tone' => 'emerald', 'hint' => 'Bulan ini, mengurangi uang laci'],
-            ['label' => 'Transfer & uang owner', 'value' => $rp((int) (clone $month)->where('paid_from', '!=', MoneySource::CashDrawer)->sum('amount')), 'tone' => 'sky', 'hint' => 'Bulan ini, tidak memengaruhi laci'],
+            // Dua rekening dengan pengeluaran terbesar bulan ini.
+            ...(clone $month)->whereNotNull('bank_label')->groupBy('bank_label')->orderByDesc(DB::raw('SUM(amount)'))->limit(2)
+                ->pluck(DB::raw('SUM(amount)'), 'bank_label')
+                ->map(fn ($sum, $bank) => ['label' => $bank, 'value' => $rp((int) $sum), 'tone' => 'sky', 'hint' => 'Bulan ini dari rekening ini'])
+                ->values()->all(),
         ];
     }
 
@@ -99,7 +102,7 @@ class ExpenseController extends MasterDataController
     {
         return [
             'categories' => ExpenseCategory::orderBy('name')->get(['id', 'name', 'is_active']),
-            'funding' => FundSource::options(),
+            'banks' => FundSource::banks(),
             'today' => now(config('pos.timezone'))->toDateString(),
         ];
     }
@@ -128,9 +131,8 @@ class ExpenseController extends MasterDataController
     private function fill(Expense $expense, array $data): Expense
     {
         $category = ExpenseCategory::findOrFail($data['expense_category_id']);
-        // Kas laci hanya bila kas terbuka (kecuali mengedit catatan lama yang memang dari kas laci).
-        $source = FundSource::resolve($data, $expense->exists ? $expense->getOriginal('paid_from') : null);
-        $expense->fill(collect($data)->except(['paid_from', 'bank_account_id'])->all());
+        $source = FundSource::resolve($data); // sumber dana = rekening bank outlet
+        $expense->fill(collect($data)->except(['bank_account_id'])->all());
         $expense->forceFill($source);
         $expense->expense_category_id = $category->id;
         $expense->category_name = $category->name;

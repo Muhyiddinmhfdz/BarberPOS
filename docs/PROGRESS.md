@@ -205,7 +205,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Stok produk: berkurang otomatis saat terjual, kembali saat void, stok masuk / keluar / opname, kartu stok, peringatan stok menipis (min. stok)
 - [x] Pembelian dari supplier (stok masuk + HPP rata-rata), void pembelian, master supplier
 - [x] Pembayaran pembelian terpisah: bisa dicicil, jatuh tempo, status Belum bayar / Sebagian / Lunas, hutang supplier, batalkan pembayaran
-- [x] Pengeluaran + kategori, sumber dana: kas laci (hanya saat kas terbuka) / transfer rekening bank / uang owner
+- [x] Pengeluaran + kategori, dibayar dari rekening bank (master Rekening Bank)
 - [ ] Saldo & mutasi per rekening bank
 - [x] Kas laci: buka (modal awal), kas masuk/keluar, tutup dengan hitung fisik & selisih, riwayat sesi
 - [x] Komisi kapster disimpan per item transaksi (dasar net/gross bisa diatur)
