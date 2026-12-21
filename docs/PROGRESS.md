@@ -120,7 +120,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | kasir.kemuning | password123 | Kasir Kemuning |
 | kasir.solo | password123 | Kasir Solo |
 
-Tiap outlet juga diisi contoh: 5 layanan, 4 produk, 3 barber, 2 pelanggan.
+Tiap outlet juga diisi contoh: 8 layanan (termasuk 5 jenis potong rambut: Potong Rambut, Potong Anak, Skin Fade, Undercut, Pompadour), 4 produk, 3 barber, 2 pelanggan.
 
 ### 9. Pengujian & dokumentasi
 - [x] 159 test otomatis, semua lulus

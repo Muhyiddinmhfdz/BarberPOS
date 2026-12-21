@@ -48,8 +48,13 @@ class DatabaseSeeder extends Seeder
     private function masterData(Outlet $outlet, int $extra): void
     {
         foreach ([
-            ['Potong Rambut', 35000, 30, 'Potong + keramas + styling'],
+            // 5 jenis potong rambut
+            ['Potong Rambut', 35000, 30, 'Potong reguler + keramas + styling'],
             ['Potong Anak', 25000, 20, 'Usia di bawah 12 tahun'],
+            ['Skin Fade', 45000, 40, 'Gradasi tipis sampai kulit + keramas + styling'],
+            ['Undercut', 40000, 35, 'Samping & belakang pendek, atas panjang + styling'],
+            ['Pompadour', 50000, 45, 'Potong + blow dry + styling pomade'],
+            // layanan lain
             ['Cukur Jenggot', 15000, 15, null],
             ['Hair Coloring', 120000, 90, 'Termasuk cat rambut'],
             ['Creambath', 50000, 45, null],
