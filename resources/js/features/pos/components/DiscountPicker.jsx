@@ -35,23 +35,34 @@ export default function DiscountPicker({ title, subtitle, options, value, base, 
 
     return (
         <>
-            <button
-                type="button"
-                onClick={() => setOpen(true)}
-                disabled={disabled}
-                className={cx(
-                    'flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-3 py-1.5 text-left text-sm transition disabled:opacity-60',
-                    error
-                        ? 'border-red-400 bg-red-50'
-                        : selected
-                          ? 'border-amber-300 bg-amber-50 font-medium text-amber-900 hover:bg-amber-100'
-                          : 'border-dashed border-slate-300 text-slate-500 hover:border-amber-400 hover:bg-amber-50/50',
-                )}
-            >
-                <Icon name="percent" className={cx('h-4 w-4 shrink-0', selected ? 'text-amber-600' : 'text-slate-400')} />
-                <span className="min-w-0 flex-1 truncate">{selected ? nameOf(selected) : placeholder}</span>
-                <span className="shrink-0 text-xs font-semibold text-amber-700">{selected ? 'Ganti' : 'Pilih'}</span>
-            </button>
+            {selected ? (
+                <span
+                    className={cx(
+                        'inline-flex max-w-full items-center gap-1 rounded-full py-0.5 pl-2.5 pr-1 text-xs font-medium ring-1 ring-inset',
+                        error ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+                    )}
+                >
+                    <button type="button" onClick={() => setOpen(true)} disabled={disabled} className="inline-flex min-w-0 items-center gap-1 hover:underline" title="Ganti diskon">
+                        <Icon name="percent" className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{selected.name}</span>
+                    </button>
+                    <button type="button" onClick={() => onChange('')} disabled={disabled} className="rounded-full p-0.5 hover:bg-emerald-100" aria-label="Hapus diskon">
+                        <Icon name="x" className="h-3 w-3" />
+                    </button>
+                </span>
+            ) : (
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    disabled={disabled || options.length === 0}
+                    className={cx(
+                        'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 -ml-1.5 text-xs font-medium transition disabled:opacity-50',
+                        error ? 'text-red-600' : 'text-amber-700 hover:bg-amber-50',
+                    )}
+                >
+                    <Icon name="plus" className="h-3 w-3" /> {placeholder}
+                </button>
+            )}
 
             <Modal show={open} onClose={() => setOpen(false)} maxWidth="max-w-lg">
                 <div className="flex max-h-[85vh] flex-col">
