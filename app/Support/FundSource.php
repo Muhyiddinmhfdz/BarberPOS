@@ -9,22 +9,22 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Sumber dana untuk uang keluar (pengeluaran, pembayaran supplier): salah satu akun di master Kas & Bank
+ * Sumber dana uang keluar (pengeluaran, pembayaran supplier) / tujuan uang masuk (pemasukan): salah satu akun di master Kas & Bank
  * (aktif, milik outlet, ditandai "untuk pembelian"). Disimpan bank_account_id + salinan bank_label, dan
  * paid_from = cash_drawer (akun jenis kas → memotong kas laci, wajib kas terbuka) atau bank.
  * Nilai lama (uang owner / di luar kas) tetap terbaca untuk data lama.
  */
 final class FundSource
 {
-    /** @return array<string, mixed> */
-    public static function rules(): array
+    /**
+     * @param  bool  $incoming  uang masuk (pemasukan): semua akun aktif boleh, tidak perlu tanda "untuk pembelian"
+     * @return array<string, mixed>
+     */
+    public static function rules(bool $incoming = false): array
     {
-        return [
-            'bank_account_id' => [
-                'required', 'integer',
-                Rule::exists('bank_accounts', 'id')->where('outlet_id', currentOutlet()->id)->where('is_active', true)->where('for_purchases', true)->whereNull('deleted_at'),
-            ],
-        ];
+        $exists = Rule::exists('bank_accounts', 'id')->where('outlet_id', currentOutlet()->id)->where('is_active', true)->whereNull('deleted_at');
+
+        return ['bank_account_id' => ['required', 'integer', $incoming ? $exists : $exists->where('for_purchases', true)]];
     }
 
     /** @return array<string, string> */
@@ -34,9 +34,12 @@ final class FundSource
     }
 
     /** @return array<string, string> */
-    public static function messages(): array
+    public static function messages(bool $incoming = false): array
     {
-        return [
+        return $incoming ? [
+            'bank_account_id.required' => 'Pilih akun kas / bank tujuan uang masuk.',
+            'bank_account_id.exists' => 'Akun tidak ditemukan atau tidak aktif.',
+        ] : [
             'bank_account_id.required' => 'Pilih akun kas / bank sumber dana.',
             'bank_account_id.exists' => 'Akun tidak ditemukan, tidak aktif, atau tidak diizinkan untuk pembelian.',
         ];
@@ -49,15 +52,16 @@ final class FundSource
      *
      * @throws ValidationException
      */
-    public static function resolve(array $data, ?int $previousAccountId = null): array
+    public static function resolve(array $data, ?int $previousAccountId = null, bool $incoming = false): array
     {
         $account = BankAccount::find($data['bank_account_id'] ?? null);
         if (! $account) {
             throw ValidationException::withMessages(['bank_account_id' => 'Akun tidak ditemukan.']);
         }
         if ($account->isCash() && $account->id !== $previousAccountId && ! self::cashOpen()) {
+            $verb = $incoming ? 'menerima uang ke' : 'bayar dari';
             throw ValidationException::withMessages([
-                'bank_account_id' => "Kas laci sedang tutup. Buka kas dulu di menu Kas untuk bayar dari {$account->name}, atau pilih rekening bank.",
+                'bank_account_id' => "Kas laci sedang tutup. Buka kas dulu di menu Kas untuk {$verb} {$account->name}, atau pilih rekening bank.",
             ]);
         }
 
@@ -80,15 +84,16 @@ final class FundSource
     }
 
     /**
-     * Akun untuk form "Dibayar dari": aktif & untuk pembelian. Akun kas hanya tersedia bila kas laci terbuka.
+     * Akun untuk form "Dibayar dari" (aktif & untuk pembelian) atau "Masuk ke" ($incoming: semua akun aktif).
+     * Akun kas hanya tersedia bila kas laci terbuka.
      *
      * @return list<array<string, mixed>>
      */
-    public static function banks(): array
+    public static function banks(bool $incoming = false): array
     {
         $cashOpen = self::cashOpen();
 
-        return BankAccount::where('is_active', true)->where('for_purchases', true)
+        return BankAccount::where('is_active', true)->when(! $incoming, fn ($q) => $q->where('for_purchases', true))
             ->orderByRaw("CASE WHEN type = 'cash' THEN 0 ELSE 1 END")->orderBy('bank_name')->orderBy('account_number')->get()
             ->map(fn (BankAccount $b) => [
                 'id' => $b->id,

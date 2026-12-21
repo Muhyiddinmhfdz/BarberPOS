@@ -9,11 +9,12 @@ export const defaultBank = (banks) => {
 };
 
 /**
- * Sumber dana uang keluar = salah satu akun di master Kas & Bank yang ditandai "untuk pembelian".
+ * Sumber dana uang keluar = salah satu akun di master Kas & Bank yang ditandai "untuk pembelian";
+ * `incoming` = tujuan uang masuk (pemasukan), semua akun aktif.
  * banks = [{ id, type, bank, number, holder, label, available }] dari App\Support\FundSource::banks().
  * Akun kas tidak tersedia saat kas laci tutup (server juga menolak), kecuali `keepId` (catatan lama yang diedit).
  */
-export default function SourcePicker({ value, onChange, banks, error, label = 'Dibayar dari', keepId = null }) {
+export default function SourcePicker({ value, onChange, banks, error, label = 'Dibayar dari', keepId = null, incoming = false }) {
     const { can } = usePage().props;
 
     if (!banks.length) {
@@ -21,7 +22,7 @@ export default function SourcePicker({ value, onChange, banks, error, label = 'D
             <div>
                 <p className="text-sm font-medium text-slate-700">{label}</p>
                 <div className="mt-1 rounded-lg border border-dashed border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-800">
-                    Belum ada akun kas / bank untuk pembelian.{' '}
+                    {incoming ? 'Belum ada akun kas / bank aktif.' : 'Belum ada akun kas / bank untuk pembelian.'}{' '}
                     {can['bank-accounts'] ? (
                         <Link href={route('bank-accounts.index')} className="font-semibold underline">
                             Atur di Kas & Bank
@@ -73,7 +74,7 @@ export default function SourcePicker({ value, onChange, banks, error, label = 'D
                                     locked ? (
                                         <span className="block text-xs font-medium text-red-600">Kas laci sedang tutup</span>
                                     ) : (
-                                        <span className="block text-xs text-slate-500">Tunai dari laci, memotong kas</span>
+                                        <span className="block text-xs text-slate-500">{incoming ? 'Tunai masuk laci, menambah kas' : 'Tunai dari laci, memotong kas'}</span>
                                     )
                                 ) : (
                                     <span className="block truncate text-xs text-slate-500">a.n. {b.holder}</span>
@@ -87,7 +88,7 @@ export default function SourcePicker({ value, onChange, banks, error, label = 'D
             {error && <p className="mt-1.5 text-sm text-red-600">{error}</p>}
             {banks.some((b) => b.type === 'cash' && !b.available && b.id !== keepId) && (
                 <p className="mt-1.5 text-xs text-slate-500">
-                    Mau bayar tunai dari laci?{' '}
+                    {incoming ? 'Mau simpan tunai ke laci?' : 'Mau bayar tunai dari laci?'}{' '}
                     <Link href={route('cash.index')} className="font-semibold text-amber-700 hover:underline">
                         Buka kas
                     </Link>{' '}

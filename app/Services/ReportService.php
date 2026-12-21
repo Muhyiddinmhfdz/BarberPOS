@@ -204,9 +204,16 @@ class ReportService
         $payables = (int) DB::table('purchases')->whereIn('outlet_id', $this->outletIds)->whereNull('voided_at')
             ->whereColumn('paid_amount', '<', 'total')->sum(DB::raw('total - paid_amount'));
 
+        // Pemasukan di luar POS: pendapatan lain ikut laba; modal/setoran owner hanya catatan (bukan laba).
+        $incomes = DB::table('incomes')
+            ->whereIn('outlet_id', $this->outletIds)->whereNull('deleted_at')
+            ->where('received_on', '>=', $this->from->toDateString())->where('received_on', '<', $this->to->addDay()->toDateString())
+            ->groupBy('kind')->pluck(DB::raw('SUM(amount)'), 'kind');
+        $otherIncome = (int) ($incomes['other'] ?? 0);
+
         $revenue = $services + $products;
         $gross = $revenue - $cogs;
-        $net = $gross - $commission - $expenseTotal;
+        $net = $gross + $otherIncome - $commission - $expenseTotal;
 
         return [
             'services' => $services,
@@ -217,6 +224,8 @@ class ReportService
             'commission' => $commission,
             'expenses' => $expenses->values()->all(),
             'expense_total' => $expenseTotal,
+            'other_income' => $otherIncome,
+            'capital' => (int) ($incomes['capital'] ?? 0),
             'net_profit' => $net,
             'margin' => $revenue ? round($net / $revenue * 100, 1) : 0,
             'purchases' => $purchases,

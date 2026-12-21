@@ -53,6 +53,7 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         'suppliers' => [MasterData\SupplierController::class, 'supplier', 'stocks'],
         'expense-categories' => [MasterData\ExpenseCategoryController::class, 'expense_category', 'expenses'],
         'expenses' => [MasterData\ExpenseController::class, 'expense', 'expenses'],
+        'incomes' => [MasterData\IncomeController::class, 'income', 'expenses'],
     ];
 
     foreach ($masterData as $name => $definition) {
@@ -71,8 +72,8 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
                 ->middleware($name === 'customers' ? 'can:customers.delete' : [])
                 ->withTrashed();
 
-            // Aktif/nonaktif cepat dari tabel (pelanggan & pengeluaran tidak punya status).
-            if (! in_array($name, ['customers', 'expenses'], true)) {
+            // Aktif/nonaktif cepat dari tabel (pelanggan, pengeluaran & pemasukan tidak punya status).
+            if (! in_array($name, ['customers', 'expenses', 'incomes'], true)) {
                 Route::patch("{$name}/{{$param}}/toggle", [$controller, 'toggle'])->name("{$name}.toggle");
             }
         });

@@ -8,6 +8,7 @@ export default function CashSummary({ summary, counted = null }) {
         { label: `Penjualan tunai (${summary.transactions} transaksi)`, value: summary.cash_sales, sign: '+' },
         summary.refunds > 0 && { label: 'Refund transaksi lama yang di-void', value: summary.refunds, sign: '−' },
         { label: 'Kas masuk manual', value: summary.cash_in, sign: '+' },
+        summary.incomes > 0 && { label: 'Pemasukan ke kas (modal / lain-lain)', value: summary.incomes, sign: '+' },
         { label: 'Kas keluar manual', value: summary.cash_out, sign: '−' },
         // Data lama (sebelum sumber dana = rekening bank): tampil hanya bila ada.
         summary.expenses > 0 && { label: 'Pengeluaran dari kas laci', value: summary.expenses, sign: '−' },

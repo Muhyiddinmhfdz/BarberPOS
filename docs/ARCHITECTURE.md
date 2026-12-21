@@ -227,6 +227,10 @@ bukan `<input type="date">` bawaan browser:
   `for_purchases`) lewat `App\Support\FundSource`. Disimpan `bank_account_id` + salinan `bank_label`;
   akun kas → `paid_from = cash_drawer` (ikut mengurangi kas laci di `CashService`, wajib ada sesi kas terbuka,
   kecuali data lama yang tetap pakai akun yang sama), akun bank → `paid_from = bank`. Saldo rekening bank belum dihitung.
+- **Pemasukan** (`incomes`, `IncomeController`, ability `expenses`): jenis `IncomeKind` = `capital` (modal / setoran owner,
+  bukan laba; di laporan laba rugi hanya catatan "Modal disetor") atau `other` (pendapatan lain, menambah laba bersih).
+  Uang masuk ke akun Kas & Bank mana pun yang aktif (`FundSource::rules/resolve/banks(incoming: true)`), disimpan di
+  `received_to`; akun kas → menambah kas laci (`CashService` baris `incomes`) dan wajib kas terbuka.
 - Kas (`CashService`): satu sesi terbuka per outlet. Kas seharusnya = modal awal + penjualan tunai bersih
   (dikurangi kembalian) − refund (void transaksi tunai yang dibayar sebelum sesi) + kas masuk − kas keluar
   (− pengeluaran / bayar supplier dari kas laci: hanya data lama). Saat tutup, ringkasan disimpan (`summary` json) + selisih.

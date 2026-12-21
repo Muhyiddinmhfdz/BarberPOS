@@ -446,6 +446,7 @@ function ProfitTab({ p }) {
                     <Line label="Total penjualan bersih" value={p.revenue} strong />
                     <Line label="HPP produk terjual" value={p.cogs} minus indent />
                     <Line label="Laba kotor" value={p.gross_profit} strong />
+                    {p.other_income > 0 && <Line label="Pendapatan lain" value={p.other_income} indent tone="text-emerald-700" />}
                     <Line label="Komisi kapster" value={p.commission} minus indent />
                     {p.expenses.map((e) => (
                         <Line key={e.name} label={`Pengeluaran · ${e.name}`} value={e.amount} minus indent />
@@ -469,6 +470,7 @@ function ProfitTab({ p }) {
                 <Kpi label="Total pengeluaran" value={formatRupiah(p.expense_total)} hint={`${p.expenses.length} kategori`} tone="bg-amber-400" />
                 <Kpi label="Pembelian stok" value={formatRupiah(p.purchases)} hint="Bukan biaya: masuk ke HPP saat produk terjual" tone="bg-sky-500" />
                 <Kpi label="Hutang supplier" value={formatRupiah(p.payables)} hint="Sisa pembelian yang belum dibayar (saat ini)" tone="bg-slate-900" />
+                {p.capital > 0 && <Kpi label="Modal disetor" value={formatRupiah(p.capital)} hint="Setoran owner periode ini, bukan laba" tone="bg-violet-500" />}
             </div>
         </div>
     );

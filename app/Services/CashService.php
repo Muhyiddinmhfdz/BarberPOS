@@ -7,6 +7,7 @@ use App\Enums\PaymentType;
 use App\Models\CashMovement;
 use App\Models\CashSession;
 use App\Models\Expense;
+use App\Models\Income;
 use App\Models\Outlet;
 use App\Models\PurchasePayment;
 use App\Models\Transaction;
@@ -118,6 +119,8 @@ class CashService
 
         $movements = CashMovement::where('cash_session_id', $session->id)->get();
         $expenses = (int) Expense::where('paid_from', MoneySource::CashDrawer)->whereBetween('created_at', [$from, $until])->sum('amount');
+        // Pemasukan (modal / pendapatan lain) yang diterima ke akun kas.
+        $incomes = (int) Income::where('received_to', MoneySource::CashDrawer)->whereBetween('created_at', [$from, $until])->sum('amount');
         // Pembayaran ke supplier dari kas laci (dicatat terpisah dari pembeliannya).
         $purchases = (int) PurchasePayment::where('paid_from', MoneySource::CashDrawer)->whereNull('voided_at')->whereBetween('created_at', [$from, $until])->sum('amount');
 
@@ -128,11 +131,12 @@ class CashService
             'refunds' => $cashOf(clone $refunds),
             'cash_in' => (int) $movements->where('type', 'in')->sum('amount'),
             'cash_out' => (int) $movements->where('type', 'out')->sum('amount'),
+            'incomes' => $incomes,
             'expenses' => $expenses,
             'purchases' => $purchases,
         ];
 
-        $row['expected'] = $row['opening'] + $row['cash_sales'] - $row['refunds'] + $row['cash_in'] - $row['cash_out'] - $row['expenses'] - $row['purchases'];
+        $row['expected'] = $row['opening'] + $row['cash_sales'] - $row['refunds'] + $row['cash_in'] + $row['incomes'] - $row['cash_out'] - $row['expenses'] - $row['purchases'];
 
         return $row;
     }

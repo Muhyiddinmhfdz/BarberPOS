@@ -149,12 +149,14 @@ class ReportController extends Controller
             ['Total penjualan bersih', $p['revenue']],
             ['HPP produk', -$p['cogs']],
             ['Laba kotor', $p['gross_profit']],
+            ...($p['other_income'] ? [['Pendapatan lain', $p['other_income']]] : []),
             ['Komisi kapster', -$p['commission']],
             ...collect($p['expenses'])->map(fn ($e) => ['Pengeluaran: '.$e['name'], -$e['amount']])->all(),
             ['Laba bersih', $p['net_profit']],
             [],
             ['Catatan: pembelian stok (bukan biaya)', $p['purchases']],
             ['Hutang supplier saat ini', $p['payables']],
+            ['Catatan: modal / setoran owner (bukan laba)', $p['capital']],
         ];
 
         return ['Laporan Laba Rugi', ['Keterangan', 'Jumlah (Rp)'], $rows];
