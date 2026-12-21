@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
 import Icon from '../../../components/Icon';
+import { PrinterButton } from './PrinterModal';
 
-export default function TopBar({ data, online, dashboardUrl, onReload, reloading }) {
+export default function TopBar({ data, online, dashboardUrl, onReload, reloading, printer, onPrinter }) {
     return (
         <header className="flex h-16 shrink-0 items-center gap-3 bg-slate-900 px-4 text-white">
             <Link href={dashboardUrl} className="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">
@@ -16,6 +17,7 @@ export default function TopBar({ data, online, dashboardUrl, onReload, reloading
             </div>
 
             <div className="ml-auto flex items-center gap-3">
+                <PrinterButton printer={printer} onClick={onPrinter} />
                 <button
                     type="button"
                     onClick={onReload}

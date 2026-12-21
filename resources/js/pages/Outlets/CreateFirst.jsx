@@ -20,15 +20,15 @@ export default function CreateFirst() {
 
             <form onSubmit={submit} className="space-y-4">
                 <Field label="Nama Outlet" error={errors.name}>
-                    <Input value={data.name} onChange={(e) => setData('name', e.target.value)} placeholder="Barber Kemuning" autoFocus required />
+                    <Input value={data.name} onChange={(e) => setData('name', e.target.value)} placeholder="Barber Karanganyar" autoFocus required />
                 </Field>
-                <Field label="Kode Outlet" error={errors.code} hint="Unik, huruf/angka, misalnya KMN001.">
+                <Field label="Kode Outlet" error={errors.code} hint="Unik, huruf/angka, misalnya KRA001.">
                     <Input
                         value={data.code}
                         onChange={(e) => setData('code', e.target.value.toUpperCase())}
                         className="font-mono uppercase"
                         maxLength={20}
-                        placeholder="KMN001"
+                        placeholder="KRA001"
                         required
                     />
                 </Field>

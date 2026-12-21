@@ -88,7 +88,7 @@ class TransactionService
     }
 
     /**
-     * Nomor struk per outlet per hari: KMN001-20261221-0001.
+     * Nomor struk per outlet per hari: KRA001-20261221-0001.
      * Baris outlet dikunci agar dua kasir yang bayar bersamaan tidak dapat nomor sama.
      */
     private function nextNumber(Outlet $outlet): string

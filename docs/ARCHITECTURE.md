@@ -20,9 +20,9 @@ Akun seeder (password semua: `password123`):
 
 | Username | Email | Akses |
 |---|---|---|
-| owner | owner@barberpos.local | Kemuning (owner), Solo (owner) |
-| admin | admin@barberpos.local | Kemuning (admin), Solo (admin) |
-| kasir.kemuning | kasir.kemuning@barberpos.local | Kemuning (cashier) |
+| owner | owner@barberpos.local | Karanganyar (owner), Solo (owner) |
+| admin | admin@barberpos.local | Karanganyar (admin), Solo (admin) |
+| kasir.karanganyar | kasir.karanganyar@barberpos.local | Karanganyar (cashier) |
 | kasir.solo | kasir.solo@barberpos.local | Solo (cashier) |
 
 ## Struktur data
@@ -157,6 +157,17 @@ Form tambah/edit memakai modal (`components/datatable/FormModal.jsx`; di luar ta
 - Nomor struk `KODEOUTLET-YYYYMMDD-0001`, tanggal menurut `config('pos.timezone')` (default Asia/Jakarta); baris outlet dikunci saat membuat nomor.
 - `uuid` dari browser + unique (outlet_id, uuid): kiriman ulang mengembalikan transaksi yang sama (200), bukan transaksi baru.
 - Metode bayar & rekening: master biasa (`PaymentMethodController`, `BankAccountController`); rekening yang dipakai metode bayar tidak bisa dihapus/dinonaktifkan (409).
+
+## Cetak struk (printer Bluetooth)
+
+- `features/pos/lib/escpos.js`: data struk -> byte ESC/POS (58 mm = 32 kolom, 80 mm = 48 kolom, hanya ASCII).
+- `features/pos/lib/bluetoothPrinter.js`: Web Bluetooth (printer thermal BLE). Mencari karakteristik tulis di
+  beberapa service UUID printer umum, kirim per 100 byte. Butuh Chrome/Edge (Android, Windows, macOS) dan
+  halaman aman (HTTPS atau localhost). iPhone/iPad belum didukung -> pakai dialog cetak browser.
+- `features/pos/hooks/usePrinter.js`: status & pengaturan per perangkat di localStorage `barberpos.printer`
+  (printer terpilih, lebar kertas, `autoPrint`: bluetooth | browser | off). Sambung ulang otomatis lewat
+  `navigator.bluetooth.getDevices()` jika browser mendukung; jika tidak, kasir klik Hubungkan sekali per sesi.
+- Struk otomatis dicetak saat `ReceiptModal` muncul setelah pembayaran berhasil.
 
 ## Matriks hak akses
 

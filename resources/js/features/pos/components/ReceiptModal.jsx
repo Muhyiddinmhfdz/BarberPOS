@@ -1,10 +1,45 @@
+import { useEffect, useRef, useState } from 'react';
 import Icon from '../../../components/Icon';
 import Modal from '../../../components/Modal';
+import { cx } from '../../../components/ui';
 import { formatRupiah } from '../../../lib/format';
 
-/** Struk setelah transaksi tersimpan. Bisa dicetak (printer thermal / PDF) lewat dialog print browser. */
-export default function ReceiptModal({ receipt, onClose }) {
+/**
+ * Struk setelah transaksi tersimpan.
+ * Dicetak otomatis sesuai pengaturan printer perangkat ini (Bluetooth / dialog cetak browser),
+ * dan bisa dicetak ulang dari tombol.
+ */
+export default function ReceiptModal({ receipt, onClose, printer }) {
+    const [printed, setPrinted] = useState(null); // null | 'ok' | 'fail'
+    const done = useRef(null);
+
+    const printBluetooth = async (connectIfNeeded) => {
+        const ok = await printer.printReceipt(receipt, { connectIfNeeded });
+        setPrinted(ok ? 'ok' : 'fail');
+    };
+
+    // Cetak otomatis sekali per struk.
+    useEffect(() => {
+        if (!receipt || done.current === receipt.uuid) return;
+        done.current = receipt.uuid;
+        setPrinted(null);
+        const mode = printer.settings.autoPrint;
+        if (mode === 'bluetooth' && printer.connected) printBluetooth(false);
+        if (mode === 'browser') setTimeout(() => window.print(), 300);
+    }, [receipt]); // eslint-disable-line react-hooks/exhaustive-deps
+
     if (!receipt) return null;
+
+    const busy = printer.status === 'printing' || printer.status === 'connecting';
+    const btLabel = busy
+        ? printer.status === 'connecting'
+            ? 'Menghubungkan…'
+            : 'Mencetak…'
+        : printed === 'ok'
+          ? 'Cetak ulang'
+          : printer.connected
+            ? 'Cetak struk'
+            : 'Hubungkan & cetak';
 
     return (
         <Modal show onClose={onClose} maxWidth="max-w-md">
@@ -25,22 +60,41 @@ export default function ReceiptModal({ receipt, onClose }) {
                     <Receipt receipt={receipt} />
                 </div>
 
-                <div className="flex gap-2 border-t border-slate-100 p-4">
-                    <button
-                        type="button"
-                        onClick={() => window.print()}
-                        className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 py-3 font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                        <Icon name="printer" className="h-5 w-5" /> Cetak
-                    </button>
-                    <button
-                        type="button"
-                        autoFocus
-                        onClick={onClose}
-                        className="flex flex-[2] items-center justify-center gap-2 rounded-xl bg-slate-900 py-3 font-semibold text-white hover:bg-slate-800"
-                    >
-                        Transaksi Baru
-                    </button>
+                <div className="space-y-2 border-t border-slate-100 p-4">
+                    {printer.supported && (printed || printer.error) && (
+                        <p
+                            className={cx(
+                                'flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-center text-xs font-medium',
+                                printed === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700',
+                            )}
+                        >
+                            <Icon name={printed === 'ok' ? 'check' : 'alert'} className="h-3.5 w-3.5" />
+                            {printed === 'ok' ? `Struk terkirim ke ${printer.settings.deviceName ?? 'printer'}` : (printer.error ?? 'Struk gagal dicetak.')}
+                        </p>
+                    )}
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => (printer.supported ? printBluetooth(true) : window.print())}
+                            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 py-3 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                        >
+                            <Icon name="printer" className="h-5 w-5" /> {printer.supported ? btLabel : 'Cetak'}
+                        </button>
+                        <button
+                            type="button"
+                            autoFocus
+                            onClick={onClose}
+                            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 py-3 font-semibold text-white hover:bg-slate-800"
+                        >
+                            Transaksi Baru
+                        </button>
+                    </div>
+                    {printer.supported && (
+                        <button type="button" onClick={() => window.print()} className="w-full text-center text-xs text-slate-500 hover:text-slate-700 hover:underline">
+                            Cetak lewat browser (USB / PDF)
+                        </button>
+                    )}
                 </div>
             </div>
         </Modal>
@@ -67,7 +121,7 @@ function Receipt({ receipt: r }) {
                     <p className="font-semibold">{item.name}</p>
                     <Line left={`${item.quantity} x ${formatRupiah(item.price)}`} right={formatRupiah(item.subtotal)} />
                     {item.discount_amount > 0 && <Line left={`  ${item.discount_name ?? 'Diskon'}`} right={`-${formatRupiah(item.discount_amount)}`} />}
-                    {item.barber && <p className="text-slate-500">  Kapster: {item.barber}</p>}
+                    {item.barber && <p className="text-slate-500"> Kapster: {item.barber}</p>}
                 </div>
             ))}
             <Divider />
@@ -79,7 +133,7 @@ function Receipt({ receipt: r }) {
             {r.payments.map((p, i) => (
                 <div key={i}>
                     <Line left={p.name} right={formatRupiah(p.amount)} />
-                    {p.reference && <p className="text-slate-500">  Ref: {p.reference}</p>}
+                    {p.reference && <p className="text-slate-500"> Ref: {p.reference}</p>}
                 </div>
             ))}
             {r.change_amount > 0 && <Line left="Kembalian" right={formatRupiah(r.change_amount)} />}

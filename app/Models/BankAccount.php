@@ -33,7 +33,7 @@ class BankAccount extends Model
         return "{$this->bank_name} {$this->account_number}";
     }
 
-    /** Teks lengkap untuk struk & POS, mis. "BCA 1234567890 a.n. Barber Kemuning". */
+    /** Teks lengkap untuk struk & POS, mis. "BCA 1234567890 a.n. Barber Karanganyar". */
     public function label(): string
     {
         return "{$this->bank_name} {$this->account_number} a.n. {$this->account_holder}";

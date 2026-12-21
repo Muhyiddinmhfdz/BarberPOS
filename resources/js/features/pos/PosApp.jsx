@@ -4,11 +4,13 @@ import { http } from '../../lib/http';
 import CartPanel from './components/CartPanel';
 import CatalogPanel from './components/CatalogPanel';
 import PaymentModal from './components/PaymentModal';
+import PrinterModal from './components/PrinterModal';
 import ReceiptModal from './components/ReceiptModal';
 import TopBar from './components/TopBar';
 import { useBootstrap } from './hooks/useBootstrap';
 import { useCart } from './hooks/useCart';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { usePrinter } from './hooks/usePrinter';
 import { computeTotals, emptyDiscounts, newUuid, toPayload } from './lib/cart';
 
 export default function PosApp({ config }) {
@@ -46,6 +48,8 @@ function Register({ data, config, online, reload, reloading }) {
     const [paying, setPaying] = useState(false);
     const [checkout, setCheckout] = useState({ uuid: null, processing: false, error: null, errors: {} });
     const [receipt, setReceipt] = useState(null);
+    const printer = usePrinter();
+    const [printerOpen, setPrinterOpen] = useState(false);
 
     const canPay = cart.lines.length > 0 && online;
 
@@ -101,7 +105,15 @@ function Register({ data, config, online, reload, reloading }) {
 
     return (
         <div className="flex h-full flex-col">
-            <TopBar data={data} online={online} dashboardUrl={config.dashboardUrl} onReload={reload} reloading={reloading} />
+            <TopBar
+                data={data}
+                online={online}
+                dashboardUrl={config.dashboardUrl}
+                onReload={reload}
+                reloading={reloading}
+                printer={printer}
+                onPrinter={() => setPrinterOpen(true)}
+            />
 
             {!online && (
                 <div className="bg-red-50 px-4 py-2 text-center text-sm text-red-700">
@@ -137,7 +149,8 @@ function Register({ data, config, online, reload, reloading }) {
                 errors={checkout.errors}
             />
 
-            <ReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />
+            <ReceiptModal receipt={receipt} onClose={() => setReceipt(null)} printer={printer} />
+            <PrinterModal show={printerOpen} onClose={() => setPrinterOpen(false)} printer={printer} outletName={data.outlet.name} />
         </div>
     );
 }

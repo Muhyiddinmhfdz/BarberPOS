@@ -120,9 +120,12 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Aturan bayar: tidak boleh kurang; kembalian hanya dari tunai (QRIS/transfer tidak boleh melebihi total)
 - [x] **Transaksi disimpan ke database**: harga, nama, kapster (+ % komisi saat itu) dan metode bayar disalin ke transaksi, jadi struk lama tidak berubah walau data master diedit
 - [x] Server menghitung ulang semua harga & total (harga dari browser diabaikan); item/kapster/metode bayar milik outlet lain atau nonaktif ditolak
-- [x] Nomor struk unik per outlet per hari: `KMN001-20261221-0001`
+- [x] Nomor struk unik per outlet per hari: `KRA001-20261221-0001`
 - [x] Cegah transaksi dobel (tombol ditekan 2x / koneksi putus lalu kirim ulang) dengan UUID transaksi
 - [x] Struk di layar + **Cetak** (printer thermal 58/80 mm atau PDF lewat dialog print browser)
+- [x] **Printer Bluetooth** (thermal BLE 58/80 mm) lewat tombol Printer di bar atas: hubungkan, cetak tes, lebar kertas
+- [x] **Cetak otomatis setelah bayar** (pilihan per perangkat: Bluetooth / dialog cetak browser / tidak otomatis), tombol cetak ulang di struk
+- [ ] Uji dengan printer Bluetooth fisik (sejauh ini diuji dengan printer tiruan di Chrome)
 - [x] Tombol "Muat ulang" katalog; item yang dinonaktifkan otomatis keluar dari keranjang
 - [x] Tampilan HP / tablet
 
@@ -139,9 +142,9 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | Username | Password | Akses |
 |---|---|---|
 | superadmin | 123123123 | Owner semua outlet |
-| owner | password123 | Owner Kemuning & Solo |
-| admin | password123 | Admin Kemuning & Solo |
-| kasir.kemuning | password123 | Kasir Kemuning |
+| owner | password123 | Owner Karanganyar & Solo |
+| admin | password123 | Admin Karanganyar & Solo |
+| kasir.karanganyar | password123 | Kasir Karanganyar |
 | kasir.solo | password123 | Kasir Solo |
 
 Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (Tunai, QRIS, Transfer BCA, Transfer Mandiri), 8 layanan (termasuk 5 jenis potong rambut: Potong Rambut, Potong Anak, Skin Fade, Undercut, Pompadour), 4 produk, 3 kapster, 2 pelanggan.
@@ -183,7 +186,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Diskon
 - [x] Metode bayar (tunai / QRIS / transfer / split)
 - [x] Nomor struk unik per outlet (per perangkat menyusul bersama mode offline)
-- [x] Cetak struk (dialog print browser)
+- [x] Cetak struk (printer Bluetooth otomatis / dialog print browser)
 - [ ] Struk digital (kirim WhatsApp)
 - [ ] Void / refund dengan alasan
 - [ ] Riwayat transaksi (menu Transaksi)
@@ -223,4 +226,5 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Kapster: opsional, satu pilihan per transaksi (di bawah pelanggan) untuk semua layanan
 - [ ] Skema komisi kapster
 - [ ] Pakai member / pelanggan atau tidak
-- [ ] Cetak struk: printer thermal (Bluetooth/USB) atau digital
+- [x] Cetak struk: printer thermal Bluetooth (otomatis setelah bayar) atau dialog print browser (USB/PDF)
+- [ ] Struk digital (WhatsApp / link)

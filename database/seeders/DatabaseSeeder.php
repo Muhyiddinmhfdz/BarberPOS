@@ -22,23 +22,23 @@ class DatabaseSeeder extends Seeder
 {
     /**
      * Data awal untuk testing. Aman dijalankan berulang (idempotent).
-     * Login pakai username (owner, admin, kasir.kemuning, kasir.solo), password "password123" (di-hash otomatis oleh cast 'hashed').
+     * Login pakai username (owner, admin, kasir.karanganyar, kasir.solo), password "password123" (di-hash otomatis oleh cast 'hashed').
      */
     public function run(): void
     {
         $owner = $this->user('Owner Barber', 'owner', 'owner@barberpos.local');
         $admin = $this->user('Admin A', 'admin', 'admin@barberpos.local');
-        $cashierKemuning = $this->user('Cashier A', 'kasir.kemuning', 'kasir.kemuning@barberpos.local');
+        $cashierKaranganyar = $this->user('Cashier A', 'kasir.karanganyar', 'kasir.karanganyar@barberpos.local');
         $cashierSolo = $this->user('Cashier B', 'kasir.solo', 'kasir.solo@barberpos.local');
 
-        $kemuning = $this->outlet('Barber Kemuning', 'KMN001', 'Jl. Kemuning No. 1, Kemuning');
+        $karanganyar = $this->outlet('Barber Karanganyar', 'KRA001', 'Jl. Lawu No. 1, Karanganyar');
         $solo = $this->outlet('Barber Solo', 'SLO001', 'Jl. Slamet Riyadi No. 10, Solo');
 
-        $this->assign($owner, $kemuning, OutletRole::Owner);
+        $this->assign($owner, $karanganyar, OutletRole::Owner);
         $this->assign($owner, $solo, OutletRole::Owner);
-        $this->assign($admin, $kemuning, OutletRole::Admin);
+        $this->assign($admin, $karanganyar, OutletRole::Admin);
         $this->assign($admin, $solo, OutletRole::Admin);
-        $this->assign($cashierKemuning, $kemuning, OutletRole::Cashier);
+        $this->assign($cashierKaranganyar, $karanganyar, OutletRole::Cashier);
         $this->assign($cashierSolo, $solo, OutletRole::Cashier);
 
         // Akun utama: owner di SEMUA outlet (username: superadmin, password: 123123123).
@@ -46,7 +46,7 @@ class DatabaseSeeder extends Seeder
         Outlet::all()->each(fn (Outlet $outlet) => $this->assign($superadmin, $outlet, OutletRole::Owner));
 
         // Contoh data master per outlet (harga Solo sedikit beda supaya terlihat terpisah).
-        foreach ([[$kemuning, 0], [$solo, 5000]] as [$outlet, $extra]) {
+        foreach ([[$karanganyar, 0], [$solo, 5000]] as [$outlet, $extra]) {
             $this->masterData($outlet, $extra);
         }
     }
@@ -74,7 +74,7 @@ class DatabaseSeeder extends Seeder
             $this->seedFor($outlet, Product::class, ['name' => $name], ['price' => $price + $extra, 'is_active' => true]);
         }
 
-        $prefix = $outlet->code === 'KMN001' ? ['Andi', 'Bagus', 'Candra'] : ['Dimas', 'Eko', 'Fajar'];
+        $prefix = $outlet->code === 'KRA001' ? ['Andi', 'Bagus', 'Candra'] : ['Dimas', 'Eko', 'Fajar'];
         foreach ($prefix as $i => $name) {
             $this->seedFor($outlet, Barber::class, ['name' => $name], [
                 'phone' => '0812000'.$outlet->id.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 'commission_percent' => 40, 'is_active' => true,
