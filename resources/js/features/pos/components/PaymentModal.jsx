@@ -38,6 +38,7 @@ export default function PaymentModal({
     customersUrl,
     canCreateCustomer,
     methods,
+    online,
     notes,
     onNotes,
     onClose,
@@ -113,9 +114,9 @@ export default function PaymentModal({
 
     return (
         <Modal show={show} onClose={processing ? () => {} : onClose} maxWidth="max-w-5xl">
-            <form onSubmit={submit} noValidate className="flex max-h-[92vh] flex-col overflow-hidden rounded-xl">
+            <form onSubmit={submit} noValidate className="flex max-h-[92dvh] flex-col overflow-hidden rounded-xl">
                 {/* Header */}
-                <div className="flex items-center gap-3 border-b border-slate-200 px-6 py-3.5">
+                <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-3.5">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
                         <Icon name="wallet" className="h-5 w-5" />
                     </span>
@@ -136,7 +137,7 @@ export default function PaymentModal({
 
                 <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden">
                     {/* Kiri: pelanggan, kapster, pesanan, diskon */}
-                    <div className="space-y-4 bg-slate-50 p-5 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-slate-200">
+                    <div className="space-y-4 bg-slate-50 p-3 sm:p-5 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-slate-200">
                         <Card title="Pelanggan & Kapster">
                             <div className="space-y-2 p-3">
                                 <CustomerPicker url={customersUrl} canCreate={canCreateCustomer} customer={customer} onChange={onCustomer} disabled={processing} />
@@ -156,7 +157,7 @@ export default function PaymentModal({
                     </div>
 
                     {/* Kanan: total & pembayaran */}
-                    <div className="space-y-4 p-5 lg:min-h-0 lg:overflow-y-auto">
+                    <div className="space-y-4 p-3 sm:p-5 lg:min-h-0 lg:overflow-y-auto">
                         <div className="rounded-xl bg-slate-900 px-5 py-4 text-white">
                             <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Total tagihan</p>
                             <p className="mt-0.5 text-3xl font-bold tabular-nums">{formatRupiah(total)}</p>
@@ -216,6 +217,9 @@ export default function PaymentModal({
                                             );
                                         })}
                                     </div>
+                                    {!online && m && m.type !== 'cash' && (
+                                        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Sedang offline: pastikan uang sudah masuk ke rekening sebelum menyelesaikan.</p>
+                                    )}
                                     {m?.bank_account && <p className="-mt-1 text-xs text-slate-500">Ke rekening {m.bank_account}</p>}
 
                                     <div className="flex gap-2">
@@ -309,7 +313,7 @@ export default function PaymentModal({
                 </div>
 
                 {/* Footer */}
-                <div className="border-t border-slate-200 bg-white px-6 py-3.5">
+                <div className="border-t border-slate-200 bg-white px-4 py-3 sm:px-6 sm:py-3.5">
                     {error && (
                         <p role="alert" className="mb-3 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
                             <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" /> {error}

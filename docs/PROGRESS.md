@@ -1,6 +1,6 @@
 # Progress Barber POS
 
-Terakhir diperbarui: 21 Desember 2026
+Terakhir diperbarui: 29 Desember 2026
 
 Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 
@@ -20,10 +20,10 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 | Data master (Layanan, Produk, Kapster, Pelanggan, Diskon, Metode Bayar, Rekening Bank) | ✅ |
 | Simpan transaksi & struk | ✅ |
 | Riwayat transaksi & void | ✅ |
-| Refund, komisi | ⬜ |
-| Mode offline + Sync | ⬜ |
-| Stok, Pengeluaran, Laporan, Setting | ⬜ |
-| PWA (install di HP/tablet) | ⬜ |
+| Komisi, Stok, Pembelian, Pengeluaran, Kas, Laporan, Setting, Absensi | ✅ |
+| Mode offline + Sync | ✅ |
+| PWA (install di HP/tablet) | ✅ |
+| Refund per item (lihat [BELUM.md](BELUM.md)) | ⬜ |
 | Deploy ke hosting | ⬜ |
 
 ---
@@ -89,6 +89,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 - [x] Produk: nama, harga jual, deskripsi, aktif/nonaktif (tanpa SKU)
 - [x] Kapster: nama, telepon, komisi (%), aktif/nonaktif (di aplikasi disebut "Kapster"; tabel database tetap `barbers`)
 - [x] Pelanggan: nama, telepon, email, member/umum, catatan
+- [x] Riwayat kunjungan pelanggan (klik baris): jumlah kunjungan, total belanja, terakhir datang, daftar transaksi + struk
 - [x] DataTable server-side: cari, sort per kolom, filter (status / tipe member), pilih 10/20/50/100 baris, paging — semua diproses di database, URL ikut tersimpan (bisa di-bookmark / refresh)
 - [x] Kartu ringkasan di atas tabel (total, aktif, nonaktif, rata-rata harga/komisi, member, pelanggan baru bulan ini)
 - [x] Tambah & edit lewat **modal** di halaman daftar (tanpa pindah halaman; cari/filter/halaman tetap), tombol "Simpan & tambah lagi", tekan "n" untuk tambah, peringatan kalau menutup form yang belum disimpan
@@ -152,7 +153,7 @@ Legenda: ✅ selesai · 🟡 sebagian / kerangka · ⬜ belum
 Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (Tunai, QRIS, Transfer BCA, Transfer Mandiri), 8 layanan (termasuk 5 jenis potong rambut: Potong Rambut, Potong Anak, Skin Fade, Undercut, Pompadour), 4 produk, 3 kapster, 2 pelanggan.
 
 ### 9. Pengujian & dokumentasi
-- [x] 205 test otomatis, semua lulus
+- [x] 328 test otomatis, semua lulus
 - [x] Diuji di Chrome (desktop & tampilan HP), tanpa error
 - [x] Dokumentasi arsitektur: [docs/ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -167,7 +168,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Katalog layanan & produk
 - [x] Keranjang, diskon, total
 - [x] Tombol Bayar
-- [ ] Tombol Sync (masih nonaktif; Bayar dimatikan saat offline sampai mode offline dibuat)
+- [x] Bayar tetap bisa saat offline, daftar transaksi offline + kirim ulang
 
 ### Menu modul
 - [x] Menu & halaman tersedia, dilindungi hak akses
@@ -187,9 +188,9 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Pilih kapster per layanan
 - [x] Diskon
 - [x] Metode bayar (tunai / QRIS / transfer / split)
-- [x] Nomor struk unik per outlet (per perangkat menyusul bersama mode offline)
+- [x] Nomor struk unik per outlet (transaksi offline: unik per perangkat, `KRA001-20261228-K7QX-0001`)
 - [x] Cetak struk (printer Bluetooth otomatis / dialog print browser)
-- [ ] Struk digital (kirim WhatsApp)
+- [x] Struk digital: tombol **Kirim struk WhatsApp** (setelah bayar & di Detail transaksi) langsung membuka chat WhatsApp nomor pelanggan dengan pesan + link struk (atau ketik nomor lain / salin link); halaman struk pelanggan tanpa login
 - [x] **Riwayat transaksi** (menu Transaksi): tabel server-side, cari nomor struk / pelanggan, tab Semua / Selesai / Batal, filter tanggal dengan **datepicker rentang** + pilihan cepat (Hari ini, Kemarin, 7/30 hari terakhir, Bulan ini, Bulan lalu), kapster, metode bayar, kasir
 - [x] Ringkasan di atas tabel: jumlah transaksi, omzet, rata-rata, jumlah batal (ikut filter)
 - [x] Detail transaksi (modal struk) + **cetak ulang** (Bluetooth / browser, ditandai "CETAK ULANG")
@@ -197,10 +198,13 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [ ] Refund sebagian (per item)
 
 ### Mode offline
-- [ ] Simpan katalog di perangkat (IndexedDB)
-- [ ] Transaksi saat offline masuk antrean
-- [ ] Tombol Sync + cegah transaksi dobel
-- [ ] Penanganan konflik stok setelah sync
+- [x] Katalog & pelanggan disimpan di perangkat (IndexedDB), POS bisa dibuka tanpa internet
+- [x] Transaksi saat offline masuk antrean, struk tetap tercetak, pelanggan baru bisa ditambah
+- [x] Sync otomatis saat online + tombol kirim manual, tidak dobel walau balasan server hilang
+- [x] Harga sesuai saat dijual; stok minus, harga berubah, dan kas yang sudah ditutup dicatat di detail transaksi
+- [x] Buka kas saat offline (dikirim sebelum transaksi, memakai jam aslinya)
+- [x] Wajib isi modal awal: kasir diminta setelah login, di POS, dan divalidasi server saat pembayaran (bisa dimatikan di Setting)
+- [x] Tutup kas **wajib online** (keputusan): terkunci saat offline atau saat perangkat masih punya transaksi yang belum terkirim
 
 ### Operasional
 - [x] Stok produk: berkurang otomatis saat terjual, kembali saat void, stok masuk / keluar / opname, kartu stok, peringatan stok menipis (min. stok)
@@ -213,6 +217,7 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [ ] Saldo & mutasi per rekening bank
 - [x] Kas laci: buka (modal awal), kas masuk/keluar, tutup dengan hitung fisik & selisih, riwayat sesi
 - [x] Komisi kapster disimpan per item transaksi (dasar net/gross bisa diatur)
+- [x] Pembayaran komisi (menu Komisi, owner/admin): belum dibayar per kapster dengan rentang tanggal bebas, rincian per nota (bisa buka struknya), bayar dari Kas & Bank (dari Kas memotong kas laci), riwayat, batalkan dengan alasan; void / transaksi offline terlambat otomatis dikoreksi di pembayaran berikutnya
 
 ### Laporan
 - [x] Penjualan harian / per periode (datepicker rentang + pilihan cepat), grafik per hari
@@ -223,10 +228,11 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 ### Setting
 - [x] Pengaturan outlet: identitas, logo, tagline & footer struk, wajib buka kas, izinkan stok minus, dasar komisi
 - [ ] Pajak / service charge
-- [ ] Zona waktu tampilan WIB (data disimpan UTC)
+- [x] Semua jam tampil WIB di seluruh sistem, apa pun zona waktu perangkatnya (data disimpan UTC)
 
 ### PWA & deploy
-- [ ] Manifest, ikon, service worker (bisa di-install)
+- [x] Manifest, ikon, service worker (bisa di-install), pemberitahuan versi baru
+- [x] Tampilan HP (portrait) & tablet (portrait dan landscape)
 - [ ] Deploy ke hosting (PHP 8.3+, SSH, cron, document root ke `public/`)
 - [ ] Backup database otomatis
 
@@ -240,4 +246,4 @@ Tiap outlet juga diisi contoh: 2 rekening bank (BCA, Mandiri), 4 metode bayar (T
 - [x] Skema komisi kapster: % per kapster, dari harga setelah diskon (bisa diganti ke harga kotor di Setting)
 - [ ] Pakai member / pelanggan atau tidak
 - [x] Cetak struk: printer thermal Bluetooth (otomatis setelah bayar) atau dialog print browser (USB/PDF)
-- [ ] Struk digital (WhatsApp / link)
+- [x] Struk digital: WhatsApp berisi link struk (dikirim manual oleh kasir, tanpa API berbayar)

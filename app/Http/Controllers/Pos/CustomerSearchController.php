@@ -11,11 +11,21 @@ use Illuminate\Http\Request;
 
 /**
  * GET /pos/api/customers?search=budi — cari pelanggan outlet aktif untuk keranjang (maks. 10).
+ * GET /pos/api/customers?all=1 — daftar ringkas untuk disimpan di perangkat (pencarian saat offline).
  */
 class CustomerSearchController extends Controller
 {
+    /** Batas pelanggan yang disimpan di perangkat; yang terbaru didahulukan. */
+    private const OFFLINE_LIMIT = 5000;
+
     public function __invoke(Request $request): JsonResponse
     {
+        if ($request->boolean('all')) {
+            return response()->json([
+                'data' => Customer::query()->latest('updated_at')->latest('id')->limit(self::OFFLINE_LIMIT)->get(['id', 'name', 'phone', 'is_member']),
+            ]);
+        }
+
         $search = mb_substr(Sanitizer::text($request->query('search')) ?? '', 0, 50);
         $term = '%'.addcslashes($search, '%_\\').'%';
         $digits = preg_replace('/\D/', '', $search);

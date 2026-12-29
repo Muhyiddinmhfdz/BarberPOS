@@ -3,26 +3,29 @@ import Icon from '../../../components/Icon';
 import Modal from '../../../components/Modal';
 import { cx } from '../../../components/ui';
 import { formatRupiah } from '../../../lib/format';
+import ShareReceipt from '../../transactions/ShareReceipt';
 
 /**
  * Struk setelah transaksi tersimpan.
  * Dicetak otomatis sesuai pengaturan printer perangkat ini (Bluetooth / dialog cetak browser),
- * dan bisa dicetak ulang dari tombol.
+ * dan bisa dicetak ulang dari tombol. reprint = dibuka dari daftar transaksi offline, tidak dicetak otomatis.
  */
-export default function ReceiptModal({ receipt, onClose, printer }) {
+export default function ReceiptModal({ receipt, onClose, printer, reprint = false }) {
     const [printed, setPrinted] = useState(null); // null | 'ok' | 'fail'
     const done = useRef(null);
 
     const printBluetooth = async (connectIfNeeded) => {
-        const ok = await printer.printReceipt(receipt, { connectIfNeeded });
+        const ok = await printer.printReceipt(receipt, { connectIfNeeded, reprint });
         setPrinted(ok ? 'ok' : 'fail');
     };
 
     // Cetak otomatis sekali per struk.
     useEffect(() => {
+        if (!receipt) done.current = null;
         if (!receipt || done.current === receipt.uuid) return;
         done.current = receipt.uuid;
         setPrinted(null);
+        if (reprint) return;
         const mode = printer.settings.autoPrint;
         if (mode === 'bluetooth' && printer.connected) printBluetooth(false);
         if (mode === 'browser') setTimeout(() => window.print(), 300);
@@ -43,12 +46,13 @@ export default function ReceiptModal({ receipt, onClose, printer }) {
 
     return (
         <Modal show onClose={onClose} maxWidth="max-w-md">
-            <div className="flex max-h-[90vh] flex-col">
+            <div className="flex max-h-[90dvh] flex-col">
                 <div className="flex flex-col items-center border-b border-slate-100 px-5 py-4 text-center">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                         <Icon name="check" className="h-6 w-6" />
                     </span>
-                    <p className="mt-2 text-lg font-bold text-slate-900">Pembayaran berhasil</p>
+                    <p className="mt-2 text-lg font-bold text-slate-900">{reprint ? 'Struk transaksi' : 'Pembayaran berhasil'}</p>
+                    {receipt.pending && <p className="mt-1 rounded-full bg-amber-100 px-3 py-0.5 text-xs font-semibold text-amber-800">Tersimpan di perangkat, dikirim otomatis saat online</p>}
                     {receipt.change_amount > 0 && (
                         <p className="mt-1 text-sm text-slate-600">
                             Kembalian <span className="text-2xl font-bold tabular-nums text-emerald-600">{formatRupiah(receipt.change_amount)}</span>
@@ -72,6 +76,7 @@ export default function ReceiptModal({ receipt, onClose, printer }) {
                             {printed === 'ok' ? `Struk terkirim ke ${printer.settings.deviceName ?? 'printer'}` : (printer.error ?? 'Struk gagal dicetak.')}
                         </p>
                     )}
+                    <ShareReceipt receipt={receipt} />
                     <div className="flex gap-2">
                         <button
                             type="button"
@@ -87,7 +92,7 @@ export default function ReceiptModal({ receipt, onClose, printer }) {
                             onClick={onClose}
                             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 py-3 font-semibold text-white hover:bg-slate-800"
                         >
-                            Transaksi Baru
+                            {reprint ? 'Tutup' : 'Transaksi Baru'}
                         </button>
                     </div>
                     {printer.supported && (

@@ -1,5 +1,8 @@
 import { Link, useForm } from '@inertiajs/react';
+import { useEffect } from 'react';
 import { Button, Checkbox, Field, Input } from '../../components/ui';
+import { isUnsent, loadQueue, useQueue } from '../../features/offline/queue';
+import { forgetSession } from '../../features/offline/session';
 import GuestLayout from '../../layouts/GuestLayout';
 
 export default function Login({ status, canResetPassword }) {
@@ -8,6 +11,15 @@ export default function Login({ status, canResetPassword }) {
         password: '',
         remember: false,
     });
+
+    const unsent = useQueue().filter(isUnsent).length;
+
+    // Halaman login berarti tidak ada sesi: data POS user sebelumnya dihapus dari perangkat
+    // (termasuk jika sesi habis sendiri). Transaksi yang belum terkirim tetap ada.
+    useEffect(() => {
+        forgetSession();
+        loadQueue();
+    }, []);
 
     const submit = (e) => {
         e.preventDefault();
@@ -19,6 +31,10 @@ export default function Login({ status, canResetPassword }) {
             <h1 className="mb-5 text-lg font-semibold text-slate-900">Masuk ke akun Anda</h1>
 
             {status && <div className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{status}</div>}
+
+            {unsent > 0 && (
+                <div className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{unsent} transaksi offline menunggu dikirim. Login untuk mengirimnya.</div>
+            )}
 
             <form onSubmit={submit} className="space-y-4">
                 <Field label="Username" error={errors.username}>

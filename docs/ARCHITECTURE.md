@@ -55,7 +55,7 @@ React memuat resources/js/pages/Dashboard.jsx dan merendernya dengan props tsb.
 - Prop global (`HandleInertiaRequests::share`): `auth.user`, `outlet`, `role`, `outlets`,
   `can` (hak akses di outlet aktif), `menu`, `flash.status`.
 - Layar POS (`pages/Pos/Index.jsx` → `features/pos/`) mengambil data lewat
-  `GET /pos/api/bootstrap` (JSON) agar nanti bisa disimpan di perangkat untuk mode offline.
+  `GET /pos/api/bootstrap` (JSON) dan disimpan di perangkat untuk mode offline.
 - Error 403/404 dirender oleh `pages/Error.jsx`.
 
 ```
@@ -155,9 +155,32 @@ Form tambah/edit memakai modal (`components/datatable/FormModal.jsx`; di luar ta
 - Rumus: `App\Enums\DiscountType::apply()` (bilangan bulat, persen dalam basis poin). Rumus yang sama ada di
   `resources/js/features/pos/lib/cart.js`, jadi total di layar = total tersimpan.
 - Aturan bayar: kurang bayar ditolak; non-tunai tidak boleh melebihi total (kembalian hanya dari tunai); metode tidak boleh dobel.
-- Nomor struk `KODEOUTLET-YYYYMMDD-0001`, tanggal menurut `config('pos.timezone')` (default Asia/Jakarta); baris outlet dikunci saat membuat nomor.
+- Nomor struk `KODEOUTLET-YYYYMMDD-0001`, tanggal menurut `config('pos.timezone')` (WIB); baris outlet dikunci saat membuat nomor.
 - `uuid` dari browser + unique (outlet_id, uuid): kiriman ulang mengembalikan transaksi yang sama (200), bukan transaksi baru.
 - Metode bayar & rekening: master biasa (`PaymentMethodController`, `BankAccountController`); rekening yang dipakai metode bayar tidak bisa dihapus/dinonaktifkan (409).
+
+## Mode offline & PWA
+
+- **Service worker** (`resources/js/sw.js`) ditulis ke `public/sw.js` oleh plugin di `vite.config.js` setiap `npm run build`.
+  Isinya hanya file aplikasi dan HTML `/pos`; API dan POST tidak disentuh. Tidak aktif saat `npm run dev`.
+  Butuh HTTPS (kecuali `localhost` / `127.0.0.1`).
+- **Data di perangkat** (`resources/js/features/offline`, IndexedDB): data awal POS, pelanggan ringkas, antrean transaksi.
+  Disiapkan otomatis setelah login (`OfflineAgent`). Halaman login menghapus semuanya kecuali transaksi yang belum terkirim.
+- **Status online** (`lib/connection.js`) mengecek server lewat `/up`, bukan hanya Wi-Fi.
+- **Harga tetap ditentukan server.** Setiap isi katalog yang dikirim ke perangkat disimpan di `catalog_snapshots`;
+  transaksi offline hanya menyebut `catalog_version`, lalu server menghitung dengan salinan itu.
+- **Transaksi offline tidak ditolak** karena stok, harga, kas atau akses kasir berubah sesudahnya (`OfflineSaleService`);
+  selisihnya masuk `transactions.sync_notes` dan tampil di detail transaksi. Kas yang sudah ditutup ikut diperbarui.
+- **Tidak dobel**: `uuid` dibuat sebelum bayar dan dipakai lagi saat dikirim ulang.
+- **Kas dibuka offline** (`features/offline/cashOpening.js`) dikirim sebelum transaksi. Kalau kas sudah dibuka dari
+  perangkat lain, sesi itu yang dipakai dan pembukaan offline dicatat di catatannya (`CashService::openOffline`).
+- **Dua tab, dua outlet**: browser mengirim `X-Outlet-Id` (outlet yang tampil); `EnsureOutletSelected` menolak
+  perubahan data dengan 409 jika outlet aktif sudah berganti.
+- `user_id` = kasir yang melayani, `synced_by` = user yang login saat transaksi dikirim.
+
+- **Tutup kas wajib online** (`features/cash/useCloseCashGuard.js`): terkunci saat offline atau selama perangkat ini masih punya
+  transaksi / buka kas yang belum terkirim. Transaksi yang ditolak server hanya diperingatkan. Yang terlambat masuk dari
+  perangkat lain tetap ditangani `CashService::recordLateSale`.
 
 ## Cetak struk (printer Bluetooth)
 
@@ -169,6 +192,22 @@ Form tambah/edit memakai modal (`components/datatable/FormModal.jsx`; di luar ta
   (printer terpilih, lebar kertas, `autoPrint`: bluetooth | browser | off). Sambung ulang otomatis lewat
   `navigator.bluetooth.getDevices()` jika browser mendukung; jika tidak, kasir klik Hubungkan sekali per sesi.
 - Struk otomatis dicetak saat `ReceiptModal` muncul setelah pembayaran berhasil.
+
+## Struk digital (WhatsApp + link)
+
+- `transactions.share_token` = 20 huruf/angka acak, dibuat otomatis di model `Transaction`. Link: `/s/{share_token}`.
+- `SharedReceiptController` publik (tanpa login, `throttle:60,1`, `noindex`), melewati `OutletScope` karena kode acaknya
+  yang menjadi izin. Data dari `Receipt::forCustomer()` (daftar putih: tanpa nomor HP, catatan, referensi bayar, alasan void).
+  Tampilan `resources/views/receipt.blade.php` sengaja Blade mandiri: ringan dan tidak memasang service worker kasir di HP pelanggan.
+- `features/transactions/ShareReceipt.jsx` membuka `wa.me` dengan pesan siap kirim; kasir yang menekan kirim. Transaksi
+  offline baru punya link setelah terkirim ke server.
+
+## Waktu: selalu WIB
+
+- Database menyimpan UTC; semua tampilan, batas hari, dan laporan memakai WIB: `config('pos.timezone')` di PHP dan
+  `TIMEZONE` di `resources/js/lib/format.js` di browser. Zona waktu perangkat tidak berpengaruh.
+- Di React pakai `formatDateTime` / `formatTime` / `formatDayMonth` / `formatLongDate` / `wibDate` dari `lib/format.js`,
+  jangan `toLocaleString` / `toLocaleDateString` langsung untuk tanggal.
 
 ## Filter tanggal: selalu datepicker
 
@@ -215,6 +254,13 @@ bukan `<input type="date">` bawaan browser:
   proporsional (`net_total`) lalu menghitung `commission_amount` = % komisi kapster × dasar komisi.
   Dasar komisi = setting `commission_base`: `net` (default, setelah diskon) atau `gross`.
 - Angka disalin per item, jadi perubahan % komisi tidak mengubah transaksi lama.
+- **Pembayaran** (`CommissionService`, ability `commissions` = owner & admin): `commission_payments` (satu kapster, satu periode)
+  + `commission_payment_items` (nilai per baris transaksi, boleh negatif). Belum dibayar per baris = komisi yang berlaku
+  (0 bila di-void) − yang sudah dibayar (pembayaran batal tidak dihitung). Selisih di luar periode ikut sebagai *koreksi*
+  bila barisnya pernah dibayar atau tanggalnya ada di periode yang sudah dibayar; komisi lama lain hanya diberitahukan.
+  Total ≤ 0 tidak bisa dibayar dan terbawa ke pembayaran berikutnya. Jumlah dihitung ulang di server dengan lock kapster.
+- Laba rugi memotong komisi saat transaksi terjadi, jadi pembayarannya **bukan** pengeluaran.
+  Dari akun kas → mengurangi kas laci (`CashService::summary`: `commissions`, `commission_refunds`).
 
 ## Pengeluaran & kas laci
 
@@ -249,7 +295,11 @@ bukan `<input type="date">` bawaan browser:
 - Kas (`CashService`): satu sesi terbuka per outlet. Kas seharusnya = modal awal + penjualan tunai bersih
   (dikurangi kembalian) − refund (void transaksi tunai yang dibayar sebelum sesi) + kas masuk − kas keluar
   (− pengeluaran / bayar supplier dari kas laci: hanya data lama). Saat tutup, ringkasan disimpan (`summary` json) + selisih.
-- Setting `require_cash_session` (default off) mewajibkan kas dibuka sebelum transaksi POS (422 `cash_session`).
+- Nominal & akun pengeluaran/pemasukan dari kas dikunci setelah sesi kasnya ditutup (`FundSource::ensureUnlocked`); hapus/pulihkan
+  di sesi berikutnya dihitung di sesi itu (`expense_refunds`, `income_refunds`).
+- Setting `require_cash_session` (default ON) mewajibkan kas dibuka (modal awal diisi) sebelum transaksi POS
+  (422 `cash_session`). POS menampilkan `OpenCashModal` yang tidak bisa ditutup, online maupun offline. Setelah login,
+  kasir langsung diminta di Dashboard (`CashService::mustBeOpenedBy`), kecuali hari itu dia sudah menutup kas sendiri.
 
 ## Setting outlet
 

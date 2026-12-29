@@ -43,6 +43,7 @@ enum OutletRole: string
                 Ability::Discounts,
                 Ability::Stocks,
                 Ability::Expenses,
+                Ability::Commissions,
                 Ability::Attendance,
                 Ability::ManageAttendance,
                 Ability::Reports,

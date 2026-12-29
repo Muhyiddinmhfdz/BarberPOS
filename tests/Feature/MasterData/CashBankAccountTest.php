@@ -49,10 +49,10 @@ test('only accounts marked for purchases can pay; cash account needs an open til
     $close = ($this->as)($this->cashier)->postJson(route('cash.close'), ['counted_cash' => 85000])->assertOk();
     expect($close->json('data.expected_cash'))->toBe(85000)->and($close->json('data.summary.expenses'))->toBe(15000);
 
-    // Catatan lama dari kas tetap bisa diedit walau kas sudah tutup.
+    // Catatan lama dari kas tetap bisa diedit walau kas sudah tutup, kecuali nominal & akunnya.
     $expense = Expense::withoutGlobalScopes()->sole();
     ($this->as)()->putJson(route('expenses.update', $expense->id), [
-        'spent_on' => $expense->spent_on->toDateString(), 'expense_category_id' => $this->category->id, 'amount' => 16000, 'description' => 'Sabun', 'bank_account_id' => $this->kas->id,
+        'spent_on' => $expense->spent_on->toDateString(), 'expense_category_id' => $this->category->id, 'amount' => 15000, 'description' => 'Sabun', 'bank_account_id' => $this->kas->id,
     ])->assertOk();
 });
 

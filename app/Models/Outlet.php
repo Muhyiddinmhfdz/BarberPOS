@@ -35,7 +35,7 @@ class Outlet extends Model
         'receipt_header' => null,                          // tagline di bawah nama outlet pada struk
         'receipt_footer' => 'Terima kasih atas kunjungan Anda',
         'show_logo' => true,                               // logo di struk layar/browser
-        'require_cash_session' => false,                   // POS wajib buka kas dulu
+        'require_cash_session' => true,                    // POS wajib buka kas (isi modal awal) dulu
         'allow_negative_stock' => true,                    // boleh jual walau stok tercatat habis
         'commission_base' => 'net',                        // App\Enums\CommissionBase
         'attendance_lat' => null,                          // titik outlet untuk absensi (GPS)
@@ -46,7 +46,8 @@ class Outlet extends Model
     /** Satu setting outlet (atau default-nya). */
     public function setting(string $key): mixed
     {
-        return ($this->settings ?? [])[$key] ?? self::SETTING_DEFAULTS[$key] ?? null;
+        // allSettings, bukan "??": nilai yang sengaja dikosongkan (null) tidak boleh kembali ke default.
+        return $this->allSettings()[$key] ?? null;
     }
 
     /** @return array<string, mixed> semua setting (default + yang tersimpan) */

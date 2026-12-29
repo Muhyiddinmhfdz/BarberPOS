@@ -65,7 +65,7 @@ export default function DiscountPicker({ title, subtitle, options, value, base, 
             )}
 
             <Modal show={open} onClose={() => setOpen(false)} maxWidth="max-w-lg">
-                <div className="flex max-h-[85vh] flex-col">
+                <div className="flex max-h-[85dvh] flex-col">
                     <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
                         <div className="min-w-0">
                             <h3 className="text-lg font-semibold text-slate-900">{title}</h3>

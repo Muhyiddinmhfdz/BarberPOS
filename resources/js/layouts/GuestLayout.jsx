@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import Icon from '../components/Icon';
+import { InstallButton } from '../components/PwaPrompts';
 
 export default function GuestLayout({ title, children }) {
     return (
@@ -7,7 +8,7 @@ export default function GuestLayout({ title, children }) {
             <Head title={title} />
 
             <Link href="/" className="flex items-center gap-2.5">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-amber-400">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-amber-400">
                     <Icon name="scissors" className="h-6 w-6" />
                 </span>
                 <span className="text-2xl font-bold tracking-tight text-slate-900">
@@ -16,6 +17,7 @@ export default function GuestLayout({ title, children }) {
             </Link>
 
             <div className="mt-6 w-full overflow-hidden rounded-xl bg-white px-6 py-6 shadow-sm ring-1 ring-slate-200 sm:max-w-md">{children}</div>
+            <InstallButton className="mt-5 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200" />
         </div>
     );
 }

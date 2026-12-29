@@ -15,7 +15,11 @@ use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\Transaction;
+use App\Models\TransactionItem;
+use App\Models\TransactionPayment;
 use App\Models\User;
+use App\Support\OfflineSale;
+use App\Support\SaleCatalog;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,10 +30,19 @@ use Illuminate\Validation\ValidationException;
  * Frontend hanya mengirim ID (item, kapster, diskon master), jumlah dan nominal bayar.
  * Nama, harga, kapster, diskon dan metode bayar diambil ulang dari database outlet aktif lalu semua
  * total dihitung di sini, jadi harga tidak bisa dimanipulasi dari browser.
+ *
+ * Transaksi offline dihitung dengan salinan katalog yang dipegang perangkat saat itu (lihat SaleCatalogService),
+ * supaya totalnya sama dengan struk yang sudah diterima pelanggan.
  */
 class TransactionService
 {
-    public function __construct(private CurrentOutletService $currentOutlet, private StockService $stock) {}
+    public function __construct(
+        private CurrentOutletService $currentOutlet,
+        private StockService $stock,
+        private CashService $cash,
+        private SaleCatalogService $catalogs,
+        private OfflineSaleService $offlineSales,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data  hasil StoreTransactionRequest::validated()
@@ -41,17 +54,26 @@ class TransactionService
     {
         // Tombol bayar ditekan dua kali / request terkirim ulang: kembalikan transaksi yang sama.
         if ($existing = Transaction::where('uuid', $data['uuid'])->first()) {
+            $this->ensureSameSale($existing, $data);
+
+            if (! empty($data['offline'])) {
+                $this->offlineSales->attachPrintedNumber($existing, $data['offline'], $cashier);
+            }
+
             return [$existing, false];
         }
 
         $outlet = $this->currentOutlet->get();
 
-        if ($outlet->setting('require_cash_session') && ! CashSession::whereNull('closed_at')->exists()) {
+        $offline = empty($data['offline']) ? null : $this->offlineSales->resolve($data['offline'], $outlet, $cashier);
+        $catalog = $offline?->catalog ?? $this->catalogs->live($outlet);
+
+        if (! $offline && $outlet->setting('require_cash_session') && ! CashSession::whereNull('closed_at')->exists()) {
             throw ValidationException::withMessages(['cash_session' => 'Kas belum dibuka. Buka kas dulu di menu Kas sebelum menerima pembayaran.']);
         }
 
-        $discounts = $this->discounts($data);
-        $lines = $this->lines($data['items'], $discounts);
+        $discounts = $this->discounts($data, $catalog);
+        $lines = $this->lines($data['items'], $discounts, $catalog);
         $subtotal = $lines->sum('subtotal');
         $itemDiscount = $lines->sum('discount_amount');
         $afterItems = $subtotal - $itemDiscount;
@@ -59,13 +81,18 @@ class TransactionService
         $discount = $this->discountFor($discounts, $data['discount_id'] ?? null, DiscountScope::Transaction, 'discount_id');
         $discountAmount = $discount?->apply($afterItems) ?? 0;
         $total = $afterItems - $discountAmount;
-        $lines = $this->allocate($lines, $discountAmount, CommissionBase::tryFrom((string) $outlet->setting('commission_base')) ?? CommissionBase::Net);
+        $lines = $this->allocate($lines, $discountAmount, $catalog->commissionBase);
 
-        $payments = $this->payments($data['payments'] ?? [], $total);
+        $payments = $this->payments($data['payments'] ?? [], $total, $catalog);
         $paid = $payments->sum('amount');
-        $customer = isset($data['customer_id']) ? Customer::find($data['customer_id']) : null;
 
-        $transaction = DB::transaction(function () use ($data, $cashier, $lines, $subtotal, $itemDiscount, $discount, $discountAmount, $total, $payments, $paid, $customer, $outlet) {
+        if ($offline) {
+            $this->offlineSales->noteCatalogChanges($offline, $lines);
+        }
+
+        $transaction = DB::transaction(function () use ($data, $cashier, $lines, $subtotal, $itemDiscount, $discount, $discountAmount, $total, $payments, $paid, $outlet, $offline) {
+            $customer = $this->customer($data, (bool) $offline);
+
             // Kunci produk yang dijual: stok & HPP dibaca ulang di dalam transaksi DB.
             $products = $this->stock->lock($lines->where('item_type', 'product')->pluck('item_id')->unique()->values()->all());
             $lines = $lines->map(fn (array $line) => $line['item_type'] === 'product'
@@ -75,8 +102,9 @@ class TransactionService
             $transaction = new Transaction;
             $transaction->forceFill([
                 'uuid' => $data['uuid'],
-                'number' => $this->nextNumber($outlet),
-                'user_id' => $cashier->id,
+                'number' => $this->number($outlet, $offline),
+                'offline_number' => $offline?->number,
+                'user_id' => ($offline?->cashier ?? $cashier)->id,
                 'customer_id' => $customer?->id,
                 'customer_name' => $customer?->name,
                 'subtotal' => $subtotal,
@@ -90,7 +118,9 @@ class TransactionService
                 'paid_amount' => $paid,
                 'change_amount' => $paid - $total,
                 'notes' => $data['notes'] ?? null,
-                'paid_at' => now(),
+                'paid_at' => $offline?->soldAt ?? now(),
+                'synced_at' => $offline ? now() : null,
+                'synced_by' => $offline?->syncedBy->id,
             ])->save();
 
             // Data sudah dihitung & disaring di atas (tidak ada input mentah), jadi forceCreate aman.
@@ -98,20 +128,32 @@ class TransactionService
             $payments->each(fn (array $payment) => $transaction->payments()->forceCreate($payment));
 
             // Stok berkurang per baris produk (produk yang sama di 2 baris dihitung 2 kali).
-            $lines->each(function (array $line, int $i) use ($products, $transaction, $outlet) {
+            $lines->each(function (array $line, int $i) use ($products, $transaction, $outlet, $offline) {
                 if ($line['item_type'] !== 'product') {
                     return;
                 }
+                $product = $products->get($line['item_id']);
                 $this->stock->move(
-                    $products->get($line['item_id']),
+                    $product,
                     -$line['quantity'],
                     StockMovementType::Sale,
                     $transaction,
                     $transaction->number,
-                    allowNegative: (bool) $outlet->setting('allow_negative_stock'),
+                    allowNegative: $offline || $outlet->setting('allow_negative_stock'),
                     errorKey: "items.{$i}.quantity",
                 );
+
+                if ($offline && $product->stock < 0) {
+                    $offline->note("Stok {$product->name} menjadi {$product->stock}. Cek fisik lalu sesuaikan di menu Stok.");
+                }
             });
+
+            if ($offline) {
+                if ($cashNote = $this->cash->recordLateSale($transaction)) {
+                    $offline->note($cashNote);
+                }
+                $transaction->forceFill(['sync_notes' => $offline->notes ?: null])->save();
+            }
 
             return $transaction;
         });
@@ -152,6 +194,84 @@ class TransactionService
     }
 
     /**
+     * Transaksi sudah tersimpan tetapi balasannya hilang, lalu keranjang / pembayarannya diubah dan dikirim lagi:
+     * jangan dianggap berhasil, karena perubahannya tidak ikut tersimpan.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    private function ensureSameSale(Transaction $existing, array $data): void
+    {
+        $row = fn (mixed ...$values) => implode('|', array_map(fn ($v) => (string) ($v ?: ''), $values));
+        $sent = [
+            collect($data['items'])->map(fn (array $i) => $row($i['type'], $i['id'], $i['quantity'], $i['barber_id'] ?? null, $i['discount_id'] ?? null))->sort()->values()->all(),
+            collect($data['payments'] ?? [])->map(fn (array $p) => $row($p['payment_method_id'], $p['amount']))->sort()->values()->all(),
+            (int) ($data['discount_id'] ?? 0),
+        ];
+        $stored = [
+            $existing->items->map(fn (TransactionItem $i) => $row($i->item_type, $i->item_id, $i->quantity, $i->barber_id, $i->discount_id))->sort()->values()->all(),
+            $existing->payments->map(fn (TransactionPayment $p) => $row($p->payment_method_id, $p->amount))->sort()->values()->all(),
+            (int) $existing->discount_id,
+        ];
+
+        if ($sent !== $stored) {
+            throw ValidationException::withMessages([
+                'uuid' => "Pembayaran sebelumnya ternyata sudah tersimpan sebagai {$existing->number} (Rp ".number_format($existing->total, 0, ',', '.').'). Perubahan sesudahnya belum tersimpan: hapus item yang sudah masuk transaksi itu dari keranjang, lalu bayar sisanya.',
+            ]);
+        }
+    }
+
+    /**
+     * Pelanggan terdaftar, atau pelanggan baru yang diisi di POS tanpa koneksi.
+     * Dicocokkan lewat uuid perangkat, lalu nomor HP, agar tidak tercatat dua kali.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function customer(array $data, bool $isOffline): ?Customer
+    {
+        if (! empty($data['customer_id'])) {
+            return Customer::query()->when($isOffline, fn ($query) => $query->withTrashed())->find($data['customer_id']);
+        }
+
+        if (empty($data['new_customer'])) {
+            return null;
+        }
+
+        $new = $data['new_customer'];
+        $existing = Customer::withTrashed()->where('uuid', $new['uuid'])->first()
+            ?? (empty($new['phone']) ? null : Customer::where('phone', $new['phone'])->first());
+
+        if ($existing) {
+            return $existing;
+        }
+
+        $customer = new Customer($new);
+        $customer->forceFill(['uuid' => $new['uuid']])->save();
+
+        return $customer;
+    }
+
+    /**
+     * Transaksi offline memakai nomor yang sudah tercetak di struk (unik per perangkat).
+     * Kalau nomor itu ternyata sudah dipakai, transaksi mendapat nomor baru dan nomor struk tetap tersimpan.
+     */
+    private function number(Outlet $outlet, ?OfflineSale $offline): string
+    {
+        if (! $offline) {
+            return $this->nextNumber($outlet);
+        }
+
+        if (! Transaction::where('number', $offline->number)->exists()) {
+            return $offline->number;
+        }
+
+        $offline->note("Nomor struk {$offline->number} sudah dipakai transaksi lain, transaksi ini mendapat nomor baru.");
+
+        return $this->nextNumber($outlet);
+    }
+
+    /**
      * Nomor struk per outlet per hari: KRA001-20261221-0001.
      * Baris outlet dikunci agar dua kasir yang bayar bersamaan tidak dapat nomor sama.
      */
@@ -160,7 +280,9 @@ class TransactionService
         Outlet::whereKey($outlet->id)->lockForUpdate()->first();
 
         $prefix = $outlet->code.'-'.now(config('pos.timezone'))->format('Ymd').'-';
-        $last = Transaction::where('number', 'like', $prefix.'%')->orderByDesc('id')->value('number');
+        $last = Transaction::where('number', 'like', $prefix.'%')
+            ->where('number', 'not like', $prefix.'%-%') // nomor offline: KRA001-20261221-K7QX-0001
+            ->orderByDesc('id')->value('number');
         $sequence = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
 
         return $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
@@ -171,16 +293,15 @@ class TransactionService
      * @param  Collection<int, Discount>  $discounts
      * @return Collection<int, array<string, mixed>>
      */
-    private function lines(array $items, Collection $discounts): Collection
+    private function lines(array $items, Collection $discounts, SaleCatalog $source): Collection
     {
         $ids = fn (string $type, string $key = 'id') => collect($items)->where('type', $type)->pluck($key)->filter()->unique()->all();
 
-        // Global scope outlet aktif: ID milik outlet lain otomatis tidak ditemukan.
         $catalog = [
-            'service' => Service::where('is_active', true)->findMany($ids('service'))->keyBy('id'),
-            'product' => Product::where('is_active', true)->findMany($ids('product'))->keyBy('id'),
+            'service' => $source->find(Service::class, $ids('service')),
+            'product' => $source->find(Product::class, $ids('product')),
         ];
-        $barbers = Barber::where('is_active', true)->findMany($ids('service', 'barber_id'))->keyBy('id');
+        $barbers = $source->find(Barber::class, $ids('service', 'barber_id'));
 
         $errors = [];
         $lines = collect($items)->map(function (array $item, int $i) use ($catalog, $barbers, $discounts, &$errors) {
@@ -237,11 +358,11 @@ class TransactionService
      * @param  array<string, mixed>  $data
      * @return Collection<int, Discount>
      */
-    private function discounts(array $data): Collection
+    private function discounts(array $data, SaleCatalog $catalog): Collection
     {
         $ids = collect($data['items'])->pluck('discount_id')->push($data['discount_id'] ?? null)->filter()->unique()->all();
 
-        return $ids ? Discount::where('is_active', true)->findMany($ids)->keyBy('id') : collect();
+        return $ids ? $catalog->find(Discount::class, $ids) : collect();
     }
 
     /**
@@ -278,16 +399,15 @@ class TransactionService
      * @param  list<array<string, mixed>>  $payments
      * @return Collection<int, array<string, mixed>>
      */
-    private function payments(array $payments, int $total): Collection
+    private function payments(array $payments, int $total, SaleCatalog $catalog): Collection
     {
         if ($total > 0 && $payments === []) {
             throw ValidationException::withMessages(['payments' => 'Pilih metode bayar.']);
         }
 
-        $methods = PaymentMethod::with('bankAccount')->where('is_active', true)
-            ->findMany(array_column($payments, 'payment_method_id'))->keyBy('id');
+        $methods = $catalog->find(PaymentMethod::class, array_column($payments, 'payment_method_id'));
 
-        $rows = collect($payments)->map(function (array $payment, int $i) use ($methods) {
+        $rows = collect($payments)->map(function (array $payment, int $i) use ($methods, $catalog) {
             $method = $methods->get($payment['payment_method_id'])
                 ?? throw ValidationException::withMessages(["payments.{$i}.payment_method_id" => 'Metode bayar tidak tersedia lagi. Pilih metode lain.']);
 
@@ -295,7 +415,7 @@ class TransactionService
                 'payment_method_id' => $method->id,
                 'method_name' => $method->name,
                 'type' => $method->type,
-                'bank_account' => $method->bankAccount?->label(),
+                'bank_account' => $catalog->bankLabel($method),
                 'amount' => $payment['amount'],
                 'reference' => $method->type === PaymentType::Cash ? null : ($payment['reference'] ?? null),
             ];

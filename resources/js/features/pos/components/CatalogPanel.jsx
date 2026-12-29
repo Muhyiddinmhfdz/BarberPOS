@@ -10,7 +10,7 @@ const TABS = [
 ];
 
 /** Daftar layanan & produk aktif. Klik kartu = masuk keranjang. */
-export default function CatalogPanel({ catalog, cartLines, onAdd, links }) {
+export default function CatalogPanel({ catalog, cartLines, onAdd, links, className }) {
     const [tab, setTab] = useState('all');
     const [query, setQuery] = useState('');
     const searchRef = useRef(null);
@@ -51,8 +51,8 @@ export default function CatalogPanel({ catalog, cartLines, onAdd, links }) {
     };
 
     return (
-        <section className="flex min-h-[26rem] flex-1 flex-col rounded-xl lg:min-h-0 bg-white shadow-sm ring-1 ring-slate-200">
-            <div className="space-y-3 border-b border-slate-100 p-4">
+        <section className={cx('min-h-0 min-w-0 flex-1 flex-col bg-white shadow-sm ring-1 ring-slate-200 md:rounded-xl', className)}>
+            <div className="space-y-3 border-b border-slate-100 p-3 sm:p-4">
                 <div className="relative">
                     <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -61,7 +61,8 @@ export default function CatalogPanel({ catalog, cartLines, onAdd, links }) {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={onSearchKey}
-                        placeholder="Cari layanan atau produk…  (tekan / )"
+                        placeholder="Cari layanan atau produk…"
+                        title="Tekan / untuk langsung mencari"
                         className="w-full rounded-lg border-slate-200 bg-slate-50 pl-9 text-sm focus:border-amber-500 focus:bg-white focus:ring-amber-500"
                     />
                 </div>
@@ -82,11 +83,11 @@ export default function CatalogPanel({ catalog, cartLines, onAdd, links }) {
                 </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
                 {items.length === 0 ? (
                     <EmptyCatalog query={query} counts={counts} links={links} />
                 ) : (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {items.map((item) => {
                             const qty = inCart[`${item.kind}-${item.id}`];
                             return (

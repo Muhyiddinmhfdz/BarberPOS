@@ -94,7 +94,7 @@ export default function PurchaseFormModal({ show, onClose, onSaved, options, tod
     return (
         <>
             <Modal show={show} onClose={close} maxWidth="max-w-3xl">
-                <form onSubmit={submit} className="flex max-h-[92vh] flex-col" noValidate>
+                <form onSubmit={submit} className="flex max-h-[92dvh] flex-col" noValidate>
                     <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
                         <div>
                             <h2 className="text-lg font-semibold text-slate-900">Catat Pembelian</h2>

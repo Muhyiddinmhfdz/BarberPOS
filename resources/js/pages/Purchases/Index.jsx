@@ -7,7 +7,7 @@ import Icon from '../../components/Icon';
 import { cx } from '../../components/ui';
 import PurchaseDetailModal, { PAYMENT_BADGE } from '../../features/purchases/PurchaseDetailModal';
 import PurchaseFormModal from '../../features/purchases/PurchaseFormModal';
-import { datePresets, shortDate } from '../../lib/date';
+import { datePresets, fullDate } from '../../lib/date';
 import { formatRupiah } from '../../lib/format';
 import AppLayout from '../../layouts/AppLayout';
 
@@ -34,7 +34,7 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
             header={
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                             <Icon name="cart" className="h-5 w-5" />
                         </span>
                         <div>
@@ -121,7 +121,7 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                                     <Highlight text={p.number} query={ctx.search} />
                                 </p>
                                 <p className="flex items-center gap-2 text-xs text-slate-500">
-                                    {shortDate(p.purchased_on)}
+                                    {fullDate(p.purchased_on)}
                                     {p.voided && <span className="rounded-full bg-red-100 px-1.5 text-[10px] font-semibold text-red-700">Batal</span>}
                                 </p>
                             </div>
@@ -141,7 +141,7 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                                     {p.remaining > 0 && (
                                         <p className={cx('mt-1 whitespace-nowrap text-xs', p.overdue ? 'font-medium text-red-600' : 'text-slate-500')}>
                                             Sisa {formatRupiah(p.remaining)}
-                                            {p.due_on && ` · tempo ${shortDate(p.due_on, false)}`}
+                                            {p.due_on && ` · tempo ${fullDate(p.due_on)}`}
                                         </p>
                                     )}
                                 </div>

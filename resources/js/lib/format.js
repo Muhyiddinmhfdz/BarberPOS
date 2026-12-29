@@ -1,4 +1,13 @@
-/* Format angka untuk tampilan (Rupiah, persen). */
+/* Format angka & waktu untuk tampilan. Semua jam ditampilkan WIB, apa pun zona waktu perangkatnya. */
+
+/** Sama dengan config('pos.timezone') di server. Jangan memakai toLocale*String tanpa zona ini. */
+export const TIMEZONE = 'Asia/Jakarta';
+
+const inWib = (options) => {
+    const formatter = new Intl.DateTimeFormat('id-ID', { ...options, timeZone: TIMEZONE });
+    return (value) => (value ? formatter.format(new Date(value)) : '-');
+};
+
 const rupiah = new Intl.NumberFormat('id-ID');
 
 export const formatRupiah = (value) => `Rp ${rupiah.format(Number(value) || 0)}`;
@@ -27,12 +36,25 @@ export function timeAgo(iso) {
     return 'baru saja';
 }
 
-/** "20 Des 2026 14.30" */
-export const formatDateTime = (iso) => (iso ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-');
+/** "20 Desember 2026" */
+export const formatDate = inWib({ day: 'numeric', month: 'long', year: 'numeric' });
 
-/** "2026-12-21" -> "21 Des 2026" (tanpa geser zona waktu). */
-export function formatDate(ymd) {
-    if (!ymd) return '-';
-    const [y, m, d] = String(ymd).slice(0, 10).split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-}
+/** "14.30" */
+export const formatTime = inWib({ hour: '2-digit', minute: '2-digit' });
+
+/** "20 Desember 2026 14.30" (digabung sendiri: Intl menyisipkan kata "pukul"). */
+export const formatDateTime = (value) => (value ? `${formatDate(value)} ${formatTime(value)}` : '-');
+
+/** "20 Desember" */
+export const formatDayMonth = inWib({ day: 'numeric', month: 'long' });
+
+/** "Minggu, 20 Desember 2026" */
+export const formatLongDate = inWib({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** Tanggal WIB "2026-12-20" dari waktu apa pun (default sekarang). */
+export const wibDate = (value = Date.now()) => {
+    const parts = Object.fromEntries(ymd.formatToParts(new Date(value)).map((p) => [p.type, p.value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
+};

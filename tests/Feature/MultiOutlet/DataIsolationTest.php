@@ -81,3 +81,16 @@ test('queries without an active outlet return nothing (fail-closed)', function (
         ->and(DemoTransaction::withoutGlobalScope(OutletScope::class)->count())->toBe(2)
         ->and(DemoTransaction::forOutlet($this->outletB)->pluck('code')->all())->toBe(['TRX-B001']);
 });
+
+test('a page still showing another outlet cannot save into the active outlet', function () {
+    $from = fn ($outlet) => ['X-Outlet-Id' => (string) $outlet->id];
+
+    actingInOutlet($this->owner, $this->outletB)->postJson('/_test/transactions', ['code' => 'X'], $from($this->outletA))
+        ->assertStatus(409)->assertJsonPath('outlet_changed', true);
+    actingInOutlet($this->owner, $this->outletB)->post('/_test/transactions', ['code' => 'X'], [...$from($this->outletA), 'X-Inertia' => 'true'])
+        ->assertStatus(409)->assertHeader('X-Inertia-Location')->assertSessionHas('error');
+    expect(DemoTransaction::withoutGlobalScope(OutletScope::class)->count())->toBe(2);
+
+    actingInOutlet($this->owner, $this->outletB)->postJson('/_test/transactions', ['code' => 'X'], $from($this->outletB))->assertOk();
+    actingInOutlet($this->owner, $this->outletB)->getJson('/_test/transactions', $from($this->outletA))->assertOk();
+});

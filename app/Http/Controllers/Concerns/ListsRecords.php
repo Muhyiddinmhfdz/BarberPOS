@@ -85,7 +85,7 @@ trait ListsRecords
 
     protected function periodLabel(?string $from, ?string $to): string
     {
-        $fmt = fn (string $d) => Carbon::parse($d)->locale('id')->translatedFormat('j M Y');
+        $fmt = fn (string $d) => Carbon::parse($d)->locale('id')->translatedFormat('j F Y');
 
         return match (true) {
             $from && $to && $from === $to => $fmt($from),

@@ -2,12 +2,10 @@ import { Link, router, usePage } from '@inertiajs/react';
 import BarChart, { RankBars } from '../components/charts/BarChart';
 import Icon from '../components/Icon';
 import { Card, RoleBadge, cx } from '../components/ui';
-import { shortDate } from '../lib/date';
-import { formatNumber, formatRupiah } from '../lib/format';
+import { fullDate, shortDate } from '../lib/date';
+import { formatDayMonth, formatNumber, formatRupiah, formatTime, wibDate } from '../lib/format';
+import OpenCashGate from '../features/cash/OpenCashGate';
 import AppLayout from '../layouts/AppLayout';
-
-const time = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-const isToday = (iso, today) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }) === today;
 
 /** Perbandingan dengan kemarin: "+12% vs kemarin". */
 function Delta({ now, before }) {
@@ -47,7 +45,7 @@ export default function Dashboard({ account, outletDetail, today, range, kpi, ch
                     <div>
                         <h1 className="text-xl font-semibold text-slate-900">Halo, {account.name}</h1>
                         <p className="mt-0.5 text-sm text-slate-500">
-                            {outletDetail.name} · {shortDate(today)}
+                            {outletDetail.name} · {fullDate(today)}
                         </p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -64,6 +62,7 @@ export default function Dashboard({ account, outletDetail, today, range, kpi, ch
                 </div>
             }
         >
+            <OpenCashGate required={Boolean(cash.must_open)} outletId={outletDetail.id} />
             <div className={cx('grid gap-4 sm:grid-cols-2', can.reports ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
                 {can.reports && (
                     <Kpi label="Omzet hari ini" value={formatRupiah(t.total)} icon="wallet">
@@ -100,7 +99,7 @@ export default function Dashboard({ account, outletDetail, today, range, kpi, ch
                             </div>
                         </div>
                         <BarChart
-                            data={chart.map((d) => ({ key: d.date, label: shortDate(d.date, false), title: `${shortDate(d.date)} · ${d.transactions} transaksi`, value: d.total }))}
+                            data={chart.map((d) => ({ key: d.date, label: shortDate(d.date), title: `${fullDate(d.date)} · ${d.transactions} transaksi`, value: d.total }))}
                             format={formatRupiah}
                             highlightLast
                         />
@@ -168,7 +167,7 @@ function CashCard({ cash, canCash }) {
         <>
             <p className="mt-2 text-2xl font-semibold text-emerald-700">Kas terbuka</p>
             <p className="mt-1 text-xs text-slate-500">
-                Sejak {time(cash.opened_at)}
+                Sejak {formatTime(cash.opened_at)}
                 {cash.expected !== null && cash.expected !== undefined && <> · seharusnya {formatRupiah(cash.expected)}</>}
             </p>
         </>
@@ -218,7 +217,7 @@ function LatestCard({ latest, today, className }) {
                             <span className="min-w-0">
                                 <span className={cx('block truncate font-mono text-xs', tx.voided ? 'text-slate-400 line-through' : 'text-slate-700')}>{tx.number}</span>
                                 <span className="text-xs text-slate-500">
-                                    {isToday(tx.paid_at, today) ? time(tx.paid_at) : new Date(tx.paid_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} ·{' '}
+                                    {wibDate(tx.paid_at) === today ? formatTime(tx.paid_at) : formatDayMonth(tx.paid_at)} ·{' '}
                                     {tx.customer || 'Umum'}
                                 </span>
                             </span>

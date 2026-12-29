@@ -7,14 +7,19 @@ import Modal from '../../components/Modal';
 import { Button, cx } from '../../components/ui';
 import { CloseCashModal, MovementModal, OpenCashCard } from '../../features/cash/CashForms';
 import CashSummary from '../../features/cash/CashSummary';
+import { useCloseCashGuard } from '../../features/cash/useCloseCashGuard';
+import { fetchBootstrap } from '../../features/offline/session';
 import { datePresets } from '../../lib/date';
-import { formatDateTime, formatRupiah } from '../../lib/format';
+import { formatDateTime, formatRupiah, formatTime } from '../../lib/format';
 import { http } from '../../lib/http';
 import AppLayout from '../../layouts/AppLayout';
 
 const RELOAD = ['current', 'items', 'stats', 'counts'];
-const reload = () => router.reload({ only: RELOAD });
-const time = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+const reload = () => {
+    router.reload({ only: RELOAD });
+    // Status kas yang tersimpan untuk POS offline ikut diperbarui.
+    fetchBootstrap(route('pos.api.bootstrap')).catch((e) => console.warn('Data POS offline belum diperbarui.', e));
+};
 
 function Difference({ value }) {
     if (value === null || value === undefined) return <span className="text-slate-400">-</span>;
@@ -34,7 +39,7 @@ function Movements({ list }) {
                     <span className="min-w-0">
                         <span className="block truncate text-slate-800">{m.description}</span>
                         <span className="text-xs text-slate-500">
-                            {time(m.created_at)} · {m.user}
+                            {formatTime(m.created_at)} · {m.user}
                         </span>
                     </span>
                     <span className={cx('whitespace-nowrap font-semibold tabular-nums', m.type === 'in' ? 'text-emerald-700' : 'text-red-600')}>
@@ -49,6 +54,11 @@ function Movements({ list }) {
 function OpenSession({ session }) {
     const [movement, setMovement] = useState(null);
     const [closing, setClosing] = useState(false);
+    const { block } = useCloseCashGuard();
+    const startClosing = () => {
+        reload(); // transaksi dari perangkat lain ikut terhitung sebelum uang dicocokkan
+        setClosing(true);
+    };
 
     return (
         <div className="grid gap-6 lg:grid-cols-5">
@@ -81,9 +91,10 @@ function OpenSession({ session }) {
                     <Button variant="secondary" onClick={() => setMovement('out')}>
                         <Icon name="arrow-up" className="h-4 w-4 text-red-600" /> Kas keluar
                     </Button>
-                    <Button className="col-span-2 sm:col-span-1" onClick={() => setClosing(true)}>
+                    <Button className="col-span-2 sm:col-span-1" onClick={startClosing} disabled={Boolean(block)}>
                         <Icon name="lock" className="h-4 w-4" /> Tutup kas
                     </Button>
+                    {block && <p className="col-span-full text-sm text-amber-800">{block}</p>}
                 </div>
             </section>
 
@@ -111,7 +122,7 @@ function SessionDetail({ id, onClose }) {
 
     return (
         <Modal show={!!id} onClose={onClose} maxWidth="max-w-lg">
-            <div className="flex max-h-[90vh] flex-col">
+            <div className="flex max-h-[90dvh] flex-col">
                 <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
                     <div>
                         <h2 className="text-lg font-semibold text-slate-900">Sesi kas</h2>
@@ -160,7 +171,7 @@ export default function Index({ current, items, filters, perPageOptions, counts,
             title="Kas"
             header={
                 <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                         <Icon name="cash" className="h-5 w-5" />
                     </span>
                     <div>

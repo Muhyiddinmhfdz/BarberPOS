@@ -24,7 +24,7 @@ test('username is case-insensitive and trimmed at login', function () {
 });
 
 test('email cannot be used in the username field', function () {
-    $user = User::factory()->create(['password' => 'password123']);
+    $user = User::factory()->create(['email' => 'budi@example.com', 'password' => 'password123']);
 
     $this->post('/login', ['username' => $user->email, 'password' => 'password123'])
         ->assertSessionHasErrors(['username' => 'Username atau password salah.']);

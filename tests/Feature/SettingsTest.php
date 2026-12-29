@@ -69,3 +69,11 @@ test('logo upload replaces the old file and appears on the receipt', function ()
     actingInOutlet($this->owner, $this->outlet)->deleteJson(route('settings.logo.destroy'))->assertOk();
     expect($this->outlet->refresh()->logo_path)->toBeNull();
 });
+
+test('an emptied receipt footer stays empty, an untouched one uses the default', function () {
+    expect($this->outlet->setting('receipt_footer'))->toBe('Terima kasih atas kunjungan Anda');
+
+    actingInOutlet($this->owner, $this->outlet)->putJson(route('settings.update'), [...$this->valid, 'receipt_footer' => ''])->assertOk();
+
+    expect($this->outlet->refresh()->setting('receipt_footer'))->toBeNull();
+});

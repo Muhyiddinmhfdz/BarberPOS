@@ -7,6 +7,23 @@
     height: 100%;
 }
 
+/* iPhone/iPad memperbesar halaman saat isian berhuruf < 16px difokus. */
+@media (pointer: coarse) and (max-width: 1023px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+/* Aplikasi terpasang / layar sentuh: tidak ada jeda ketuk & sorotan biru di tombol. */
+button,
+a,
+label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
 /* Garis loading DataTable */
 @keyframes datatable-loading {
     0% { transform: translateX(-100%); }

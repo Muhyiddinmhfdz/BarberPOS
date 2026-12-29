@@ -37,7 +37,7 @@ export default function MasterIndex({ title, description, icon, stats, form, hea
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         {icon && (
-                            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                                 <Icon name={icon} className="h-5 w-5" />
                             </span>
                         )}

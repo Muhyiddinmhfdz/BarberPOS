@@ -4,6 +4,9 @@ import Dropdown from '../components/Dropdown';
 import Flash from '../components/Flash';
 import { Toaster } from '../components/Toast';
 import Icon from '../components/Icon';
+import { InstallButton, UpdateBanner } from '../components/PwaPrompts';
+import OfflineAgent from '../features/offline/OfflineAgent';
+import { useLogout } from '../features/offline/useLogout';
 
 /**
  * Layout utama setelah login.
@@ -32,7 +35,8 @@ export default function AppLayout({ title, header, children }) {
             </aside>
 
             <div className="lg:pl-64 print:pl-0">
-                <header className="sticky top-0 z-30 flex h-16 print:hidden items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
+                <UpdateBanner />
+                <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-slate-200 bg-white/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden sm:px-6">
                     <button type="button" onClick={() => setDrawerOpen(true)} className="-ml-1 rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Buka menu">
                         <Icon name="menu" />
                     </button>
@@ -50,6 +54,7 @@ export default function AppLayout({ title, header, children }) {
 
                 <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                     <Flash />
+                    <OfflineAgent />
                     {children}
                 </main>
             </div>
@@ -75,7 +80,7 @@ function Sidebar({ onClose }) {
     const heading = 'px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-slate-500';
 
     return (
-        <div className="flex h-full flex-col">
+        <div className="flex h-full flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
             <div className="flex h-16 items-center justify-between px-5">
                 <Link href={route('dashboard')} className="flex items-center gap-2.5">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-400 text-slate-900">
@@ -211,6 +216,7 @@ function OutletSwitcher() {
 
 function UserMenu() {
     const { auth, role } = usePage().props;
+    const logout = useLogout();
 
     return (
         <Dropdown
@@ -234,9 +240,10 @@ function UserMenu() {
             <Link href={route('profile.edit')} className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
                 <Icon name="user" className="h-4 w-4" /> Profile
             </Link>
-            <Link href={route('logout')} method="post" as="button" className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-slate-50">
+            <InstallButton className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50" />
+            <button type="button" onClick={logout} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-slate-50">
                 <Icon name="logout" className="h-4 w-4" /> Logout
-            </Link>
+            </button>
         </Dropdown>
     );
 }

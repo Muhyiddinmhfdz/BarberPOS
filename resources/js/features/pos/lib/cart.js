@@ -48,9 +48,22 @@ export function computeTotals(cart, discounts = [], selected = emptyDiscounts())
 
 /** Data yang dikirim ke POST /pos/api/transactions (hanya ID dan jumlah; harga & diskon dihitung server). */
 export function toPayload(cart, totals, uuid, payments) {
+    const customer = cart.customer;
     return {
         uuid,
-        customer_id: cart.customer?.id ?? null,
+        customer_id: customer?.id ?? null,
+        // Pelanggan yang dibuat tanpa koneksi belum punya id: dibuat server bersama transaksi ini.
+        ...(customer &&
+            !customer.id && {
+                new_customer: {
+                    uuid: customer.uuid,
+                    name: customer.name,
+                    phone: customer.phone,
+                    email: customer.email ?? null,
+                    is_member: customer.is_member,
+                    notes: customer.notes ?? null,
+                },
+            }),
         notes: cart.notes || null,
         discount_id: totals.transactionDiscount?.id ?? null,
         items: totals.lines.map((l) => ({

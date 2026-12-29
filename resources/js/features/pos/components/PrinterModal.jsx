@@ -23,7 +23,7 @@ export default function PrinterModal({ show, onClose, printer, outletName }) {
 
     return (
         <Modal show={show} onClose={onClose} maxWidth="max-w-lg">
-            <div className="flex max-h-[90vh] flex-col">
+            <div className="flex max-h-[90dvh] flex-col">
                 <div className="flex items-center gap-3 border-b border-slate-200 px-6 py-3.5">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
                         <Icon name="printer" className="h-5 w-5" />
@@ -153,11 +153,12 @@ export function PrinterButton({ printer, onClick }) {
             type="button"
             onClick={onClick}
             title={`Printer: ${printer.settings.deviceName ?? 'belum dipilih'} (${s.label})`}
-            className="relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+            aria-label="Printer struk"
+            className="relative inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
         >
             <Icon name="printer" className="h-4 w-4" />
-            <span className="hidden md:inline">Printer</span>
-            <span className={cx('absolute right-1.5 top-1 h-2 w-2 rounded-full ring-2 ring-slate-900', s.dot)} />
+            <span className="hidden lg:inline">Printer</span>
+            <span className={cx('absolute right-1.5 top-2 h-2 w-2 rounded-full ring-2 ring-slate-900', s.dot)} />
         </button>
     );
 }

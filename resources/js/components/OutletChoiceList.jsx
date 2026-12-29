@@ -30,7 +30,7 @@ export default function OutletChoiceList({ choices }) {
                                 </span>
                             </span>
                             <RoleBadge role={o.role} />
-                            {active && <Icon name="check" className="text-amber-600" />}
+                            {active && <Icon name="check" className="h-5 w-5 text-amber-600" />}
                         </button>
                     </li>
                 );

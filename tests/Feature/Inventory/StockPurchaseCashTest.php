@@ -16,6 +16,7 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\CashService;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -268,3 +269,131 @@ test('expenses: category snapshot, validation, soft delete and outlet isolation'
     expect(Expense::withoutGlobalScopes()->withTrashed()->first()->trashed())->toBeTrue();
     actingInOutlet($this->cashier, $this->outlet)->get(route('expenses.index'))->assertForbidden();
 });
+
+test('an expense or income moved to the cash account counts in the current session', function () {
+    $kas = BankAccount::factory()->create(['outlet_id' => $this->outlet->id, 'type' => 'cash', 'bank_name' => 'Kas', 'account_number' => null, 'account_holder' => null]);
+    $today = now(config('pos.timezone'))->toDateString();
+    $category = ExpenseCategory::factory()->create(['outlet_id' => $this->outlet->id]);
+    $expense = ['spent_on' => $today, 'expense_category_id' => $category->id, 'amount' => 50000, 'description' => 'Tisu', 'bank_account_id' => $this->bank->id];
+    $income = ['received_on' => $today, 'kind' => 'other', 'amount' => 20000, 'description' => 'Sewa kursi', 'bank_account_id' => $this->bank->id];
+    $as = fn () => actingInOutlet($this->owner, $this->outlet);
+
+    $expenseId = $as()->postJson(route('expenses.store'), $expense)->assertCreated()->json('data.id');
+    $incomeId = $as()->postJson(route('incomes.store'), $income)->assertCreated()->json('data.id');
+    $this->travel(1)->minutes();
+    $as()->postJson(route('cash.open'), ['opening_cash' => 500000])->assertCreated();
+    $this->travel(1)->minutes();
+    $as()->putJson(route('expenses.update', $expenseId), [...$expense, 'bank_account_id' => $kas->id])->assertOk();
+    $as()->putJson(route('incomes.update', $incomeId), [...$income, 'bank_account_id' => $kas->id])->assertOk();
+
+    $as()->postJson(route('cash.close'), ['counted_cash' => 470000])->assertOk()->assertJsonPath('data.expected_cash', 470000);
+
+    // Mengubah keterangan di sesi berikutnya tidak memotong kas dua kali.
+    $this->travel(1)->minutes();
+    $as()->postJson(route('cash.open'), ['opening_cash' => 470000])->assertCreated();
+    $as()->putJson(route('expenses.update', $expenseId), [...$expense, 'bank_account_id' => $kas->id, 'description' => 'Tisu besar'])->assertOk();
+    $as()->postJson(route('cash.close'), ['counted_cash' => 470000])->assertOk()->assertJsonPath('data.difference', 0);
+});
+
+test('a supplier payment from cash cancelled in a later session returns to the drawer', function () {
+    $kas = BankAccount::factory()->create(['outlet_id' => $this->outlet->id, 'type' => 'cash', 'bank_name' => 'Kas', 'account_number' => null, 'account_holder' => null]);
+    $as = fn () => actingInOutlet($this->owner, $this->outlet);
+    $as()->postJson(route('cash.open'), ['opening_cash' => 500000])->assertCreated();
+    $id = ($this->buy)([['product_id' => $this->pomade->id, 'quantity' => 1, 'unit_cost' => 100000]])->assertCreated()->json('data.id');
+    $payment = ($this->pay)($id, 100000, ['bank_account_id' => $kas->id])->assertCreated()->json('data.payments.0.id');
+    $this->travel(1)->minutes();
+    $as()->postJson(route('cash.close'), ['counted_cash' => 400000])->assertOk()->assertJsonPath('data.difference', 0);
+
+    $this->travel(1)->minutes();
+    $as()->postJson(route('cash.open'), ['opening_cash' => 400000])->assertCreated();
+    $as()->postJson(route('purchases.payments.void', [$id, $payment]), ['reason' => 'Salah catat'])->assertOk();
+
+    $as()->postJson(route('cash.close'), ['counted_cash' => 500000])->assertOk()
+        ->assertJsonPath('data.summary.purchase_refunds', 100000)
+        ->assertJsonPath('data.difference', 0);
+});
+
+test('a cash expense or income deleted in a later session is corrected there, and restoring it counts again', function () {
+    $kas = BankAccount::factory()->create(['outlet_id' => $this->outlet->id, 'type' => 'cash', 'bank_name' => 'Kas', 'account_number' => null, 'account_holder' => null]);
+    $category = ExpenseCategory::factory()->create(['outlet_id' => $this->outlet->id, 'name' => 'Listrik']);
+    $as = fn () => actingInOutlet($this->owner, $this->outlet);
+    $today = now(config('pos.timezone'))->toDateString();
+    $open = function (int $cash) use ($as) {
+        $this->travel(1)->minutes();
+        $as()->postJson(route('cash.open'), ['opening_cash' => $cash])->assertCreated();
+        $this->travel(1)->minutes();
+    };
+    $close = function (int $expected) use ($as) {
+        $this->travel(1)->minutes();
+
+        return $as()->postJson(route('cash.close'), ['counted_cash' => $expected])->assertOk()->assertJsonPath('data.expected_cash', $expected);
+    };
+
+    $open(500000);
+    $expense = $as()->postJson(route('expenses.store'), ['spent_on' => $today, 'expense_category_id' => $category->id, 'amount' => 100000, 'description' => 'Token', 'bank_account_id' => $kas->id])->assertCreated()->json('data.id');
+    $income = $as()->postJson(route('incomes.store'), ['received_on' => $today, 'kind' => 'other', 'amount' => 30000, 'description' => 'Sewa', 'bank_account_id' => $kas->id])->assertCreated()->json('data.id');
+    $close(430000);
+
+    // Dihapus di sesi berikutnya: pengeluaran kembali ke laci, pemasukan keluar lagi.
+    $open(430000);
+    $as()->deleteJson(route('expenses.destroy', $expense))->assertOk();
+    $as()->deleteJson(route('incomes.destroy', $income))->assertOk();
+    $close(500000)->assertJsonPath('data.summary.expense_refunds', 100000)->assertJsonPath('data.summary.income_refunds', 30000);
+
+    // Dipulihkan di sesi sesudahnya lagi: dihitung seperti uang keluar/masuk baru.
+    $open(500000);
+    $as()->patchJson(route('expenses.restore', $expense))->assertOk();
+    $as()->patchJson(route('incomes.restore', $income))->assertOk();
+    $close(430000);
+});
+
+test('a cash expense deleted and restored within its own session leaves the drawer unchanged', function () {
+    $kas = BankAccount::factory()->create(['outlet_id' => $this->outlet->id, 'type' => 'cash', 'bank_name' => 'Kas', 'account_number' => null, 'account_holder' => null]);
+    $category = ExpenseCategory::factory()->create(['outlet_id' => $this->outlet->id, 'name' => 'Listrik']);
+    $as = fn () => actingInOutlet($this->owner, $this->outlet);
+    $expected = fn () => app(CashService::class)->summary(CashSession::withoutGlobalScopes()->firstOrFail())['expected'];
+
+    $as()->postJson(route('cash.open'), ['opening_cash' => 500000])->assertCreated();
+    $this->travel(1)->minutes();
+    $expense = $as()->postJson(route('expenses.store'), ['spent_on' => now(config('pos.timezone'))->toDateString(), 'expense_category_id' => $category->id, 'amount' => 100000, 'description' => 'Token', 'bank_account_id' => $kas->id])->assertCreated()->json('data.id');
+    $this->travel(1)->minutes();
+    $as()->deleteJson(route('expenses.destroy', $expense))->assertOk();
+    expect($expected())->toBe(500000);
+    $as()->patchJson(route('expenses.restore', $expense))->assertOk();
+    expect($expected())->toBe(400000);
+});
+
+test('amount and account of a cash record are locked once its cash session is closed', function (string $resource, array $extra) {
+    $kas = BankAccount::factory()->create(['outlet_id' => $this->outlet->id, 'type' => 'cash', 'bank_name' => 'Kas', 'account_number' => null, 'account_holder' => null]);
+    $today = now(config('pos.timezone'))->toDateString();
+    if ($resource === 'expenses') {
+        $extra['expense_category_id'] = ExpenseCategory::factory()->create(['outlet_id' => $this->outlet->id])->id;
+    }
+    $data = [...$extra, 'spent_on' => $today, 'received_on' => $today, 'amount' => 100000, 'description' => 'Catatan', 'bank_account_id' => $kas->id];
+    $as = fn () => actingInOutlet($this->owner, $this->outlet);
+
+    $as()->postJson(route('cash.open'), ['opening_cash' => 500000])->assertCreated();
+    $this->travel(1)->minutes();
+    $id = $as()->postJson(route("{$resource}.store"), $data)->assertCreated()->json('data.id');
+    $update = fn (array $changes) => $as()->putJson(route("{$resource}.update", $id), [...$data, ...$changes]);
+
+    // Kas masih buka: bebas diubah.
+    $update(['amount' => 120000])->assertOk();
+    $update([])->assertOk();
+    $this->travel(1)->minutes();
+    $as()->postJson(route('cash.close'), ['counted_cash' => 500000])->assertOk();
+
+    $locked = function () use ($update) {
+        $update(['amount' => 150000])->assertUnprocessable()->assertJsonValidationErrors('amount');
+        $update(['bank_account_id' => $this->bank->id])->assertUnprocessable()->assertJsonValidationErrors('bank_account_id');
+        $update(['description' => 'Keterangan baru'])->assertOk()->assertJsonPath('data.description', 'Keterangan baru');
+    };
+    $locked();
+
+    $this->travel(1)->minutes();
+    $as()->postJson(route('cash.open'), ['opening_cash' => 500000])->assertCreated();
+    $locked();
+})->with([
+    'expense' => ['expenses', []],
+    'income' => ['incomes', ['kind' => 'other']],
+]);

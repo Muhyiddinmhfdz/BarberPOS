@@ -4,7 +4,7 @@ import BarChart, { RankBars } from '../../components/charts/BarChart';
 import { DateRangePicker } from '../../components/DatePicker';
 import Icon from '../../components/Icon';
 import { Button, Card, cx } from '../../components/ui';
-import { datePresets, rangeLabel, shortDate } from '../../lib/date';
+import { datePresets, fullDate, rangeLabel, shortDate } from '../../lib/date';
 import { formatNumber, formatPercent, formatRupiah } from '../../lib/format';
 import AppLayout from '../../layouts/AppLayout';
 
@@ -186,7 +186,7 @@ function SummaryTab({ summary, perOutlet }) {
         <div className="space-y-6">
             <Card>
                 <h2 className="mb-3 text-sm font-semibold text-slate-900">Omzet per hari</h2>
-                <BarChart data={days.map((d) => ({ key: d.date, label: shortDate(d.date, false), title: shortDate(d.date), value: d.total }))} format={formatRupiah} />
+                <BarChart data={days.map((d) => ({ key: d.date, label: shortDate(d.date), title: fullDate(d.date), value: d.total }))} format={formatRupiah} />
             </Card>
 
             {perOutlet && (
@@ -225,7 +225,7 @@ function SummaryTab({ summary, perOutlet }) {
                 {active.length ? (
                     [...active].reverse().map((d) => (
                         <tr key={d.date}>
-                            <Td>{shortDate(d.date)}</Td>
+                            <Td>{fullDate(d.date)}</Td>
                             <Td right>{formatNumber(d.transactions)}</Td>
                             <Td right>{formatRupiah(d.services)}</Td>
                             <Td right>{formatRupiah(d.products)}</Td>

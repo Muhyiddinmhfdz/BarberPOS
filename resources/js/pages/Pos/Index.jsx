@@ -4,7 +4,8 @@ import PosApp from '../../features/pos/PosApp';
 
 /**
  * Layar POS penuh (tanpa sidebar). Logika POS ada di features/pos
- * dan mengambil data lewat API agar nanti bisa berjalan offline.
+ * dan tetap berjalan saat offline (lihat features/offline).
+ * Halaman ini disimpan service worker, jadi props bisa berasal dari kunjungan terakhir.
  */
 export default function Index() {
     const { can } = usePage().props;
@@ -14,8 +15,10 @@ export default function Index() {
         selectOutletUrl: route('outlets.select'),
         loginUrl: route('login'),
         customersUrl: route('pos.api.customers'),
+        openCashUrl: route('cash.open'),
         transactionsUrl: route('pos.api.transactions.store'),
         canCreateCustomer: Boolean(can.customers),
+        canRemoveRejected: Boolean(can['transactions.void']),
         links: {
             services: can.services ? route('services.index') : null,
             products: can.products ? route('products.index') : null,
@@ -24,7 +27,7 @@ export default function Index() {
     };
 
     return (
-        <div className="h-full bg-slate-100">
+        <div className="h-dvh bg-slate-100">
             <Head title="POS" />
             <PosApp config={config} />
             <Toaster />

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MoneySource;
 use App\Models\Concerns\BelongsToOutlet;
+use App\Support\FundSource;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,11 +20,17 @@ class Expense extends Model
 
     protected $fillable = ['spent_on', 'amount', 'description']; // paid_from + bank: lewat FundSource::resolve()
 
+    protected static function booted(): void
+    {
+        static::restoring(fn (self $item) => $item->cash_at = FundSource::cashAtAfterRestore($item->cash_at, $item->deleted_at));
+    }
+
     protected function casts(): array
     {
         return [
             'spent_on' => 'date',
             'amount' => 'integer',
+            'cash_at' => 'datetime', // kapan uangnya keluar/masuk laci (null = bukan dari kas)
             'paid_from' => MoneySource::class,
         ];
     }

@@ -58,8 +58,13 @@ test('history lists only this outlet, newest first, with stats', function () {
             ->where('items.data.0.methods', ['QRIS'])
             ->where('items.data.0.items', ['Skin Fade ×2'])
             ->where('stats.0.value', '2')
-            ->where('stats.1.value', 'Rp 135.000')
+            // Omzet & rata-rata hanya untuk yang boleh melihat laporan.
+            ->has('stats', 2)
+            ->where('stats.1.label', 'Batal (void)')
             ->where('canVoid', false));
+
+    actingInOutlet($this->admin, $this->outlet)->get(route('transactions.index'))
+        ->assertInertia(fn (Assert $p) => $p->has('stats', 4)->where('stats.1.value', 'Rp 135.000'));
 });
 
 test('history filters by status, date, kapster, method and search', function () {

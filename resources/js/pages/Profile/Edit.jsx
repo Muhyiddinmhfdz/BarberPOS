@@ -4,7 +4,7 @@ import { RoleBadge, cx } from '../../components/ui';
 import DeleteUserForm from '../../components/profile/DeleteUserForm';
 import UpdatePasswordForm from '../../components/profile/UpdatePasswordForm';
 import UpdateProfileInformationForm from '../../components/profile/UpdateProfileInformationForm';
-import { shortDate } from '../../lib/date';
+import { fullDate } from '../../lib/date';
 import AppLayout from '../../layouts/AppLayout';
 
 const ROLE_VALUE = { Owner: 'owner', Admin: 'admin', Kasir: 'cashier', Cashier: 'cashier' };
@@ -44,7 +44,7 @@ function ProfileSummary({ memberSince }) {
                     {memberSince && (
                         <div className="flex items-center gap-3">
                             <Icon name="calendar" className="h-4 w-4 text-slate-400" />
-                            <dd className="text-slate-700">Bergabung {shortDate(memberSince)}</dd>
+                            <dd className="text-slate-700">Bergabung {fullDate(memberSince)}</dd>
                         </div>
                     )}
                 </dl>
@@ -85,7 +85,7 @@ export default function Edit({ mustVerifyEmail, status, memberSince, deleteBlock
             title="Profil Saya"
             header={
                 <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                         <Icon name="user" className="h-5 w-5" />
                     </span>
                     <div>

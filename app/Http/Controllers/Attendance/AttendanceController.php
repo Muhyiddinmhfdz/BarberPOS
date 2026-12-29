@@ -92,7 +92,7 @@ class AttendanceController extends Controller
         try {
             $service->delete($attendance);
 
-            return response()->json(['message' => "Absensi {$attendance->barber_name} tanggal {$attendance->work_date->translatedFormat('j M Y')} dihapus."]);
+            return response()->json(['message' => "Absensi {$attendance->barber_name} tanggal {$attendance->work_date->locale('id')->translatedFormat('j F Y')} dihapus."]);
         } catch (Throwable $e) {
             report($e);
 

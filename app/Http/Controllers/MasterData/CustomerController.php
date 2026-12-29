@@ -4,6 +4,8 @@ namespace App\Http\Controllers\MasterData;
 
 use App\Http\Requests\MasterData\CustomerRequest;
 use App\Models\Customer;
+use App\Models\Transaction;
+use App\Models\TransactionItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -55,12 +57,13 @@ class CustomerController extends MasterDataController
     {
         $total = Customer::count();
         $members = Customer::where('is_member', true)->count();
-        $newThisMonth = Customer::where('created_at', '>=', now()->startOfMonth())->count();
+        $today = now(config('pos.timezone'));
+        $newThisMonth = Customer::where('created_at', '>=', $today->copy()->startOfMonth()->utc())->count();
 
         return [
             ['label' => 'Total Pelanggan', 'value' => $total, 'tone' => 'slate'],
             ['label' => 'Member', 'value' => $members, 'tone' => 'amber', 'hint' => $total ? round($members / $total * 100).'% dari total' : null],
-            ['label' => 'Baru bulan ini', 'value' => $newThisMonth, 'tone' => 'emerald', 'hint' => now()->locale('id')->translatedFormat('F Y')],
+            ['label' => 'Baru bulan ini', 'value' => $newThisMonth, 'tone' => 'emerald', 'hint' => $today->locale('id')->translatedFormat('F Y')],
         ];
     }
 
@@ -73,6 +76,33 @@ class CustomerController extends MasterDataController
     protected function present(Model $item): array
     {
         return $item->only(['id', 'name', 'phone', 'email', 'is_member', 'notes']);
+    }
+
+    /** Ringkasan kunjungan + transaksi pelanggan, terbaru dulu. Transaksi batal tampil tetapi tidak dihitung. */
+    public function history(Customer $customer): JsonResponse
+    {
+        $paid = $customer->transactions()->whereNull('voided_at');
+        $transactions = $customer->transactions()
+            ->with('items:id,transaction_id,name,quantity,barber_name')
+            ->latest('paid_at')->latest('id')
+            ->simplePaginate(10);
+
+        return response()->json(['data' => [
+            'summary' => [
+                'visits' => (clone $paid)->count(),
+                'spent' => (int) (clone $paid)->sum('total'),
+                'last_visit' => (clone $paid)->latest('paid_at')->first()?->paid_at->toIso8601String(),
+            ],
+            'transactions' => $transactions->getCollection()->map(fn (Transaction $t) => [
+                'id' => $t->id,
+                'paid_at' => $t->paid_at->toIso8601String(),
+                'items' => $t->items->map(fn (TransactionItem $i) => $i->quantity > 1 ? "{$i->name} ×{$i->quantity}" : $i->name)->values(),
+                'barbers' => $t->items->pluck('barber_name')->filter()->unique()->values(),
+                'total' => $t->total,
+                'voided' => $t->isVoided(),
+            ]),
+            'next_page' => $transactions->hasMorePages() ? $transactions->currentPage() + 1 : null,
+        ]]);
     }
 
     public function store(CustomerRequest $request): JsonResponse

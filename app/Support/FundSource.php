@@ -5,11 +5,12 @@ namespace App\Support;
 use App\Enums\MoneySource;
 use App\Models\BankAccount;
 use App\Models\CashSession;
+use Carbon\CarbonInterface;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Sumber dana uang keluar (pengeluaran, pembayaran supplier) / tujuan uang masuk (pemasukan): salah satu akun di master Kas & Bank
+ * Sumber dana uang keluar (pengeluaran, pembayaran supplier, komisi kapster) / tujuan uang masuk (pemasukan): salah satu akun di master Kas & Bank
  * (aktif, milik outlet, ditandai "untuk pembelian"). Disimpan bank_account_id + salinan bank_label, dan
  * paid_from = cash_drawer (akun jenis kas → memotong kas laci, wajib kas terbuka) atau bank.
  * Nilai lama (uang owner / di luar kas) tetap terbaca untuk data lama.
@@ -70,6 +71,59 @@ final class FundSource
             'bank_account_id' => $account->id,
             'bank_label' => $account->name,
         ];
+    }
+
+    /**
+     * Kapan uang keluar/masuk laci. Catatan yang baru dipindah ke akun kas dihitung di sesi kas saat ini,
+     * bukan di waktu catatan itu dibuat; yang sejak awal dari kas tidak berubah.
+     */
+    public static function cashAt(MoneySource $source, ?CarbonInterface $current): ?CarbonInterface
+    {
+        return $source === MoneySource::CashDrawer ? ($current ?? now()) : null;
+    }
+
+    /**
+     * Catatan kas yang dipulihkan. Kalau dihapusnya sebelum sesi kas saat ini, uangnya sudah dianggap
+     * kembali waktu itu, jadi pemulihan dihitung sebagai uang keluar/masuk baru di sesi saat ini.
+     */
+    public static function cashAtAfterRestore(?CarbonInterface $cashAt, ?CarbonInterface $deletedAt): ?CarbonInterface
+    {
+        $openedAt = self::cashOpenedAt();
+
+        return $cashAt && $deletedAt && (! $openedAt || $deletedAt->lt($openedAt)) ? now() : $cashAt;
+    }
+
+    /**
+     * Uangnya sudah dihitung di kas yang ditutup: nominal & akun tidak boleh berubah lagi.
+     *
+     * @param  int  $amount  nominal tersimpan
+     * @param  int|null  $accountId  akun tersimpan (null = data lama tanpa akun)
+     * @param  array<string, mixed>  $data  hasil validated()
+     *
+     * @throws ValidationException
+     */
+    public static function ensureUnlocked(?CarbonInterface $cashAt, int $amount, ?int $accountId, array $data): void
+    {
+        $openedAt = self::cashOpenedAt();
+        if (! $cashAt || ($openedAt && $cashAt->gte($openedAt))) {
+            return;
+        }
+
+        $message = 'Kas untuk catatan ini sudah ditutup, jadi tidak bisa diubah. Kalau salah, hapus lalu catat ulang saat kas buka.';
+        $errors = array_filter([
+            'amount' => (int) $data['amount'] !== $amount ? $message : null,
+            'bank_account_id' => $accountId !== null && (int) $data['bank_account_id'] !== $accountId ? $message : null,
+        ]);
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /** Waktu buka kas yang sedang berjalan (null = kas tutup). */
+    public static function cashOpenedAt(): ?CarbonInterface
+    {
+        return CashSession::whereNull('closed_at')->first()?->opened_at;
     }
 
     public static function cashOpen(): bool

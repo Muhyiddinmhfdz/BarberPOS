@@ -1,6 +1,6 @@
 /* Isi sel yang sering dipakai di DataTable. */
 import { cx } from '../ui';
-import { timeAgo, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, timeAgo } from '../../lib/format';
 
 /** Tandai teks yang cocok dengan kata kunci pencarian. */
 export function Highlight({ text, query }) {
@@ -79,8 +79,8 @@ export function StatusToggle({ item, ctx }) {
 
 export function UpdatedCell({ item }) {
     return (
-        <span className="whitespace-nowrap text-xs text-slate-500" title={formatDateTime(item.updated_at)}>
-            {timeAgo(item.updated_at)}
+        <span className="whitespace-nowrap text-xs text-slate-500" title={`${formatDateTime(item.updated_at)} (${timeAgo(item.updated_at)})`}>
+            {formatDate(item.updated_at)}
         </span>
     );
 }

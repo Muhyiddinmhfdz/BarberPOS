@@ -3,11 +3,12 @@ import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { toast } from '../../components/Toast';
 import { cx } from '../../components/ui';
-import { formatRupiah } from '../../lib/format';
+import { formatDateTime, formatRupiah } from '../../lib/format';
 import { http } from '../../lib/http';
 import VoidForm from '../../components/form/VoidForm';
 import { Receipt } from '../pos/components/ReceiptModal';
 import { usePrinter } from '../pos/hooks/usePrinter';
+import ShareReceipt from './ShareReceipt';
 
 const QUICK_REASONS = ['Salah input item', 'Salah metode bayar', 'Pelanggan batal', 'Transaksi dobel'];
 
@@ -46,14 +47,14 @@ export default function TransactionDetailModal({ id, onClose, onVoided }) {
 
     return (
         <Modal show={!!id} onClose={onClose} maxWidth="max-w-md">
-            <div className="flex max-h-[90vh] flex-col">
+            <div className="flex max-h-[90dvh] flex-col">
                 <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-3.5">
                     <span className={cx('flex h-9 w-9 items-center justify-center rounded-lg', r?.voided ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-700')}>
                         <Icon name="receipt" className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1">
                         <h2 className="truncate font-semibold text-slate-900">{r?.number ?? 'Detail transaksi'}</h2>
-                        {r && <p className="text-xs text-slate-500">{r.paid_at_local}</p>}
+                        {r && <p className="text-xs text-slate-500">{formatDateTime(r.paid_at)}</p>}
                     </div>
                     {r && <StatusBadge voided={r.voided} />}
                     <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Tutup">
@@ -75,9 +76,25 @@ export default function TransactionDetailModal({ id, onClose, onVoided }) {
                         <div className="space-y-3">
                             {r.voided && (
                                 <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
-                                    <p className="font-semibold">Dibatalkan {r.voided_at_local}</p>
+                                    <p className="font-semibold">Dibatalkan {formatDateTime(r.voided_at)}</p>
                                     <p className="text-xs">oleh {r.voided_by ?? '-'}</p>
                                     <p className="mt-1">Alasan: {r.void_reason}</p>
+                                </div>
+                            )}
+                            {r.offline_number && (
+                                <div className={cx('rounded-lg px-4 py-3 text-sm ring-1', r.sync_notes.length ? 'bg-amber-50 text-amber-900 ring-amber-200' : 'bg-white text-slate-600 ring-slate-200')}>
+                                    <p className="font-semibold">Dibuat saat offline</p>
+                                    <p className="text-xs">
+                                        Dikirim {formatDateTime(r.synced_at)} oleh {r.synced_by ?? '-'}
+                                        {r.offline_number !== r.number && ` · nomor di struk pelanggan ${r.offline_number}`}
+                                    </p>
+                                    {r.sync_notes.length > 0 && (
+                                        <ul className="mt-2 list-disc space-y-1 pl-4">
+                                            {r.sync_notes.map((note) => (
+                                                <li key={note}>{note}</li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 </div>
                             )}
                             <Receipt receipt={r} />
@@ -106,6 +123,7 @@ export default function TransactionDetailModal({ id, onClose, onVoided }) {
                             />
                         ) : (
                             <div className="space-y-2">
+                                <ShareReceipt receipt={r} />
                                 <div className="flex gap-2">
                                     <button
                                         type="button"

@@ -1,3 +1,5 @@
+import { outletHeader } from './pageOutlet';
+
 /**
  * Kirim data ke Laravel pakai JavaScript (fetch) dan terima JSON.
  *
@@ -51,7 +53,7 @@ export async function request(url, { method = 'GET', body, timeout = 20000 } = {
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
                 ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
-                ...(method !== 'GET' && { 'X-XSRF-TOKEN': xsrfToken() }),
+                ...(method !== 'GET' && { 'X-XSRF-TOKEN': xsrfToken(), ...outletHeader() }),
             },
             body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
         });

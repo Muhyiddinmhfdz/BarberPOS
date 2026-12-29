@@ -78,6 +78,12 @@ class CashController extends Controller
     public function open(OpenCashRequest $request): JsonResponse
     {
         return $this->attempt(function () use ($request) {
+            if ($offline = $request->validated('offline')) {
+                $session = $this->cash->openOffline($request->validated('opening_cash'), $request->validated('notes'), $offline, $request->user());
+
+                return [$session->uuid === $offline['uuid'] ? 'Pembukaan kas offline terkirim.' : 'Kas ternyata sudah dibuka dari perangkat lain. Kas yang sudah ada dipakai.', $session];
+            }
+
             $session = $this->cash->open($request->validated('opening_cash'), $request->validated('notes'), $request->user());
 
             return ['Kas dibuka dengan modal '.$this->rupiah($session->opening_cash).'.', $session, 201];

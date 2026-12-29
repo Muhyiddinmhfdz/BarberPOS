@@ -21,6 +21,8 @@ class OutletFactory extends Factory
             'phone' => fake()->numerify('08##########'),
             'email' => fake()->safeEmail(),
             'is_active' => true,
+            // Wajib buka kas dimatikan agar test lain bisa berjualan langsung; aturannya diuji di OpenCashRequiredTest.
+            'settings' => ['require_cash_session' => false],
         ];
     }
 

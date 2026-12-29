@@ -8,7 +8,7 @@ use Inertia\Response;
 
 /**
  * Layar POS (React). Data bisnis diambil lewat API (pos/api/*)
- * agar nanti bisa disimpan di perangkat untuk mode offline.
+ * dan disimpan di perangkat agar POS tetap jalan saat offline.
  */
 class PosController extends Controller
 {

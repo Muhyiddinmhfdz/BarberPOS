@@ -1,21 +1,25 @@
 import { usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { Highlight, TitleCell, updatedColumn } from '../../components/datatable/cells';
 import MasterIndex from '../../components/datatable/MasterIndex';
 import Icon from '../../components/Icon';
+import CustomerHistoryModal from '../../features/customers/CustomerHistoryModal';
 import customerForm from '../../features/customers/customerForm';
 
 export default function Index(props) {
     const { can } = usePage().props;
+    const [selected, setSelected] = useState(null);
 
     return (
         <MasterIndex
             {...props}
             form={customerForm}
             title="Pelanggan"
-            description="Data pelanggan & member outlet ini."
+            description="Data pelanggan & member outlet ini. Klik pelanggan untuk melihat riwayat kunjungannya."
             icon="users"
             resource="customers"
             singular="Pelanggan"
+            onRowClick={setSelected}
             canDelete={can['customers.delete']}
             searchPlaceholder="Cari nama, telepon, atau email..."
             filterControls={[
@@ -66,6 +70,8 @@ export default function Index(props) {
                 },
                 updatedColumn,
             ]}
-        />
+        >
+            <CustomerHistoryModal customer={selected} onClose={() => setSelected(null)} />
+        </MasterIndex>
     );
 }

@@ -77,7 +77,7 @@ export default function BarberPicker({ barbers, value, onChange, error }) {
             {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
 
             <Modal show={open} onClose={() => setOpen(false)} maxWidth="max-w-lg">
-                <div className="flex max-h-[85vh] flex-col">
+                <div className="flex max-h-[85dvh] flex-col">
                     <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                         <div>
                             <h3 className="text-lg font-semibold text-slate-900">Pilih kapster</h3>

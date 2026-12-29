@@ -72,7 +72,7 @@ class DashboardController extends Controller
                 'open' => true,
                 'opened_at' => $session->opened_at->toIso8601String(),
                 'expected' => $canReports ? $cash->summary($session)['expected'] : null,
-            ] : ['open' => false],
+            ] : ['open' => false, 'must_open' => $cash->mustBeOpenedBy($user)],
         ]);
     }
 }

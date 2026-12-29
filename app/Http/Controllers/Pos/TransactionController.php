@@ -22,13 +22,15 @@ class TransactionController extends Controller
     public function store(StoreTransactionRequest $request, TransactionService $service, CurrentOutletService $currentOutlet): JsonResponse
     {
         try {
-            [$transaction, $created] = $service->create($request->validated(), $request->user());
+            try {
+                [$transaction, $created] = $service->create($request->validated(), $request->user());
+            } catch (UniqueConstraintViolationException $e) {
+                // Request yang sama terkirim dua kali bersamaan: percobaan kedua menemukan transaksi yang sudah tersimpan.
+                Transaction::where('uuid', $request->validated('uuid'))->exists() || throw $e;
+                [$transaction, $created] = $service->create($request->validated(), $request->user());
+            }
         } catch (HttpExceptionInterface|ValidationException $e) {
             throw $e;
-        } catch (UniqueConstraintViolationException $e) {
-            // Request yang sama terkirim dua kali bersamaan: pakai transaksi yang sudah tersimpan.
-            $transaction = Transaction::where('uuid', $request->validated('uuid'))->first() ?? throw $e;
-            $created = false;
         } catch (Throwable $e) {
             report($e);
 

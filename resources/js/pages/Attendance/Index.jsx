@@ -7,7 +7,7 @@ import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { toast } from '../../components/Toast';
 import { cx } from '../../components/ui';
-import { datePresets, shortDate } from '../../lib/date';
+import { datePresets, fullDate } from '../../lib/date';
 import { http } from '../../lib/http';
 import AppLayout from '../../layouts/AppLayout';
 
@@ -46,7 +46,7 @@ export default function Index({ items, filters, perPageOptions, stats, openCount
     const [busy, setBusy] = useState(null);
 
     const remove = async (a) => {
-        if (!window.confirm(`Hapus absensi ${a.barber} tanggal ${shortDate(a.work_date)}? Foto buktinya ikut terhapus.`)) return;
+        if (!window.confirm(`Hapus absensi ${a.barber} tanggal ${fullDate(a.work_date)}? Foto buktinya ikut terhapus.`)) return;
         setBusy(a.id);
         try {
             const res = await http.delete(route('attendances.destroy', a.id));
@@ -65,7 +65,7 @@ export default function Index({ items, filters, perPageOptions, stats, openCount
             header={
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                             <Icon name="clock" className="h-5 w-5" />
                         </span>
                         <div>
@@ -136,7 +136,7 @@ export default function Index({ items, filters, perPageOptions, stats, openCount
                         label: 'Tanggal',
                         sortable: true,
                         className: 'whitespace-nowrap',
-                        render: (a) => <span className="text-sm text-slate-700">{shortDate(a.work_date)}</span>,
+                        render: (a) => <span className="text-sm text-slate-700">{fullDate(a.work_date)}</span>,
                     },
                     {
                         key: 'barber_name',

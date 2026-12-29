@@ -50,7 +50,7 @@ export default function Modal({ show, onClose, children, maxWidth = 'max-w-lg' }
     // Dirender langsung di <body>: modal di dalam modal (mis. tambah pelanggan di modal Bayar)
     // tidak menjadi <form> di dalam <form>, dan submit-nya tidak ikut memicu form di luarnya.
     return createPortal(
-        <div className={`fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center ${show ? '' : 'pointer-events-none'}`} onSubmit={(e) => e.stopPropagation()}>
+        <div className={`fixed inset-0 z-50 flex items-end justify-center p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:items-center sm:p-4 ${show ? '' : 'pointer-events-none'}`} onSubmit={(e) => e.stopPropagation()}>
             <div className={`absolute inset-0 bg-slate-900/60 transition-opacity duration-150 ease-out ${visible ? 'opacity-100' : 'opacity-0'}`} onClick={onClose} />
             <div
                 className={`relative w-full ${maxWidth} rounded-xl bg-white shadow-xl transition duration-150 ease-out motion-reduce:transition-none ${

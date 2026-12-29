@@ -5,7 +5,7 @@ import Icon from '../Icon';
 import Modal from '../Modal';
 import { Button, cx } from '../ui';
 import { formatDateTime } from '../../lib/format';
-import { rangeLabel, shortDate } from '../../lib/date';
+import { fullDate, rangeLabel } from '../../lib/date';
 import { http } from '../../lib/http';
 import { toast } from '../Toast';
 import { TABLE_PROPS } from './FormModal';
@@ -161,7 +161,7 @@ export default function DataTable({
                 const preset = f.presets?.find((p) => p.from === from && p.to === to);
                 return { label: `${f.label}: ${preset ? preset.label : rangeLabel(from, to)}`, clear: () => visit({ [f.from]: null, [f.to]: null }) };
             }
-            const option = f.type === 'date' ? filters[f.name] && { label: shortDate(filters[f.name]) } : f.options.find((o) => o.value === filters[f.name]);
+            const option = f.type === 'date' ? filters[f.name] && { label: fullDate(filters[f.name]) } : f.options.find((o) => o.value === filters[f.name]);
             return option && { label: `${f.label}: ${option.label}`, clear: () => visit({ [f.name]: null }) };
         }),
     ].filter(Boolean);

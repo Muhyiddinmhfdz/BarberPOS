@@ -26,7 +26,7 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
             header={
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                             <Icon name="receipt" className="h-5 w-5" />
                         </span>
                         <div>
@@ -90,6 +90,14 @@ export default function Index({ items, filters, perPageOptions, stats, voidedCou
                                 </p>
                                 <p className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
                                     {formatDateTime(t.paid_at)} {t.voided && <StatusBadge voided />}
+                                    {t.offline && (
+                                        <span
+                                            title={t.sync_notes ? `Dibuat saat offline, ${t.sync_notes} catatan` : 'Dibuat saat offline'}
+                                            className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', t.sync_notes ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600')}
+                                        >
+                                            Offline{t.sync_notes > 0 && ` · ${t.sync_notes} catatan`}
+                                        </span>
+                                    )}
                                 </p>
                             </div>
                         ),

@@ -61,7 +61,7 @@ class TransactionHistoryController extends Controller
         $base = Transaction::query()
             ->when($filters['search'] !== '', function (Builder $q) use ($filters) {
                 $term = '%'.addcslashes($filters['search'], '%_\\').'%';
-                $q->where(fn (Builder $q) => $q->where('number', 'like', $term)->orWhere('customer_name', 'like', $term));
+                $q->where(fn (Builder $q) => $q->where('number', 'like', $term)->orWhere('offline_number', 'like', $term)->orWhere('customer_name', 'like', $term));
             })
             ->when($filters['from'], fn (Builder $q, string $from) => $q->where('paid_at', '>=', $this->localDay($from)->utc()))
             ->when($filters['to'], fn (Builder $q, string $to) => $q->where('paid_at', '<', $this->localDay($to)->addDay()->utc()))
@@ -85,17 +85,19 @@ class TransactionHistoryController extends Controller
         $revenue = (int) (clone $paid)->sum('total');
         $voided = (clone $base)->whereNotNull('voided_at')->count();
         $period = $this->periodLabel($filters['from'], $filters['to']);
+        $canReports = $request->user()->can('reports');
 
         return Inertia::render('Transactions/Index', [
             'items' => $items,
             'filters' => $filters,
             'perPageOptions' => self::PER_PAGE,
-            'stats' => [
+            // Omzet hanya untuk yang boleh melihat laporan (sama dengan Dashboard).
+            'stats' => array_values(array_filter([
                 ['label' => 'Transaksi', 'value' => number_format($count, 0, ',', '.'), 'tone' => 'slate', 'hint' => $period],
-                ['label' => 'Omzet', 'value' => 'Rp '.number_format($revenue, 0, ',', '.'), 'tone' => 'emerald', 'hint' => 'Tanpa transaksi batal'],
-                ['label' => 'Rata-rata', 'value' => 'Rp '.number_format($count ? intdiv($revenue, $count) : 0, 0, ',', '.'), 'tone' => 'sky', 'hint' => 'Per transaksi'],
+                $canReports ? ['label' => 'Omzet', 'value' => 'Rp '.number_format($revenue, 0, ',', '.'), 'tone' => 'emerald', 'hint' => 'Tanpa transaksi batal'] : null,
+                $canReports ? ['label' => 'Rata-rata', 'value' => 'Rp '.number_format($count ? intdiv($revenue, $count) : 0, 0, ',', '.'), 'tone' => 'sky', 'hint' => 'Per transaksi'] : null,
                 ['label' => 'Batal (void)', 'value' => number_format($voided, 0, ',', '.'), 'tone' => 'amber', 'hint' => $period],
-            ],
+            ])),
             'voidedCount' => $voided,
             'options' => [
                 'barbers' => Barber::withTrashed()->orderBy('name')->get(['id', 'name'])->map(fn (Barber $b) => ['value' => (string) $b->id, 'label' => $b->name]),
@@ -197,6 +199,8 @@ class TransactionHistoryController extends Controller
             'items' => $t->items->map(fn (TransactionItem $i) => $i->quantity > 1 ? "{$i->name} ×{$i->quantity}" : $i->name)->values(),
             'barbers' => $t->items->pluck('barber_name')->filter()->unique()->values(),
             'methods' => $t->payments->pluck('method_name')->values(),
+            'offline' => $t->offline_number !== null,
+            'sync_notes' => count($t->sync_notes ?? []),
             'voided' => $t->isVoided(),
             'void_reason' => $t->void_reason,
         ];
@@ -209,7 +213,7 @@ class TransactionHistoryController extends Controller
 
     private function periodLabel(?string $from, ?string $to): string
     {
-        $fmt = fn (string $d) => $this->localDay($d)->locale('id')->translatedFormat('j M Y');
+        $fmt = fn (string $d) => $this->localDay($d)->locale('id')->translatedFormat('j F Y');
 
         return match (true) {
             $from && $to && $from === $to => $fmt($from),

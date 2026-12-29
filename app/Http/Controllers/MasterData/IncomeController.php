@@ -99,6 +99,7 @@ class IncomeController extends MasterDataController
             'kinds' => IncomeKind::options(),
             'banks' => FundSource::banks(incoming: true),
             'today' => now(config('pos.timezone'))->toDateString(),
+            'cashOpenedAt' => FundSource::cashOpenedAt()?->toIso8601String(),
         ];
     }
 
@@ -116,6 +117,7 @@ class IncomeController extends MasterDataController
             'description' => $item->description,
             'received_to' => $item->received_to->value,
             'bank_account_id' => $item->bank_account_id,
+            'cash_at' => $item->cash_at?->toIso8601String(),
             'received_to_label' => FundSource::label($item->received_to, $item->bank_label),
             'user' => $item->user?->name,
             'name' => $item->description,
@@ -125,12 +127,17 @@ class IncomeController extends MasterDataController
     /** @param  array<string, mixed>  $data */
     private function fill(Income $income, array $data): Income
     {
+        if ($income->exists) {
+            FundSource::ensureUnlocked($income->cash_at, $income->amount, $income->bank_account_id, $data);
+        }
+
         $source = FundSource::resolve($data, $income->exists ? $income->getOriginal('bank_account_id') : null, incoming: true);
         $income->fill(collect($data)->except(['bank_account_id'])->all());
         $income->forceFill([
             'received_to' => $source['paid_from'],
             'bank_account_id' => $source['bank_account_id'],
             'bank_label' => $source['bank_label'],
+            'cash_at' => FundSource::cashAt($source['paid_from'], $income->cash_at),
         ]);
 
         return $income;

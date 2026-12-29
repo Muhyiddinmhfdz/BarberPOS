@@ -3,14 +3,15 @@ import { Highlight } from '../../components/datatable/cells';
 import MasterIndex from '../../components/datatable/MasterIndex';
 import MoneyInput from '../../components/crud/MoneyInput';
 import { DatePicker } from '../../components/DatePicker';
+import LockedCash, { isCashLocked } from '../../components/form/LockedCash';
 import SourcePicker, { defaultBank } from '../../components/form/SourcePicker';
 import Icon from '../../components/Icon';
 import { Field, Input, Select, cx } from '../../components/ui';
-import { datePresets, shortDate } from '../../lib/date';
+import { datePresets, fullDate } from '../../lib/date';
 import { formatRupiah } from '../../lib/format';
 
 export default function Index(props) {
-    const { categories, banks, today } = props;
+    const { categories, banks, today, cashOpenedAt } = props;
 
     const form = {
         defaults: (e) => ({
@@ -20,6 +21,8 @@ export default function Index(props) {
             description: e?.description ?? '',
             // Catatan lama tanpa akun (uang owner / di luar kas) harus dipilihkan akun saat diedit.
             bank_account_id: e ? (banks.some((b) => b.id === e.bank_account_id) ? e.bank_account_id : null) : defaultBank(banks),
+            // Kasnya sudah ditutup: nominal & akun hanya ditampilkan.
+            locked: isCashLocked(e, cashOpenedAt) ? e.paid_from_label : null,
             original_bank_account_id: e?.bank_account_id ?? null,
         }),
         fields: ({ data, setData, errors, firstInput }) => (
@@ -51,18 +54,24 @@ export default function Index(props) {
                         required
                     />
                 </Field>
-                <Field label="Nominal" error={errors.amount} className="sm:col-span-2">
-                    <MoneyInput value={data.amount} onChange={(v) => setData('amount', v)} placeholder="0" required />
-                </Field>
-                <div className="sm:col-span-2">
-                    <SourcePicker
-                        value={data.bank_account_id}
-                        onChange={(id) => setData('bank_account_id', id)}
-                        banks={banks}
-                        error={errors.bank_account_id}
-                        keepId={data.original_bank_account_id}
-                    />
-                </div>
+                {data.locked ? (
+                    <LockedCash amount={data.amount} account={data.locked} errors={errors} />
+                ) : (
+                    <>
+                        <Field label="Nominal" error={errors.amount} className="sm:col-span-2">
+                            <MoneyInput value={data.amount} onChange={(v) => setData('amount', v)} placeholder="0" required />
+                        </Field>
+                        <div className="sm:col-span-2">
+                            <SourcePicker
+                                value={data.bank_account_id}
+                                onChange={(id) => setData('bank_account_id', id)}
+                                banks={banks}
+                                error={errors.bank_account_id}
+                                keepId={data.original_bank_account_id}
+                            />
+                        </div>
+                    </>
+                )}
             </>
         ),
     };
@@ -100,7 +109,7 @@ export default function Index(props) {
                     label: 'Tanggal',
                     sortable: true,
                     className: 'whitespace-nowrap',
-                    render: (e) => <span className="text-sm text-slate-700">{shortDate(e.spent_on)}</span>,
+                    render: (e) => <span className="text-sm text-slate-700">{fullDate(e.spent_on)}</span>,
                 },
                 {
                     key: 'description',

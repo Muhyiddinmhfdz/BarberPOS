@@ -178,7 +178,7 @@ export default function Edit({ settings: initial, commissionBases }) {
             title="Setting"
             header={
                 <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                         <Icon name="cog" className="h-5 w-5" />
                     </span>
                     <div>
@@ -289,7 +289,7 @@ export default function Edit({ settings: initial, commissionBases }) {
                             checked={data.require_cash_session}
                             onChange={(v) => set('require_cash_session', v)}
                             title="Wajib buka kas sebelum transaksi"
-                            description="Kasir harus membuka kas (isi modal awal) sebelum bisa menerima pembayaran di POS."
+                            description="Kasir harus mengisi modal awal setelah login dan sebelum bisa menerima pembayaran di POS."
                         />
                         <Switch
                             checked={data.allow_negative_stock}

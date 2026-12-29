@@ -104,6 +104,7 @@ class ExpenseController extends MasterDataController
             'categories' => ExpenseCategory::orderBy('name')->get(['id', 'name', 'is_active']),
             'banks' => FundSource::banks(),
             'today' => now(config('pos.timezone'))->toDateString(),
+            'cashOpenedAt' => FundSource::cashOpenedAt()?->toIso8601String(),
         ];
     }
 
@@ -121,6 +122,7 @@ class ExpenseController extends MasterDataController
             'description' => $item->description,
             'paid_from' => $item->paid_from->value,
             'bank_account_id' => $item->bank_account_id,
+            'cash_at' => $item->cash_at?->toIso8601String(),
             'paid_from_label' => FundSource::label($item->paid_from, $item->bank_label),
             'user' => $item->user?->name,
             'name' => $item->description,
@@ -130,10 +132,14 @@ class ExpenseController extends MasterDataController
     /** @param  array<string, mixed>  $data */
     private function fill(Expense $expense, array $data): Expense
     {
+        if ($expense->exists) {
+            FundSource::ensureUnlocked($expense->cash_at, $expense->amount, $expense->bank_account_id, $data);
+        }
+
         $category = ExpenseCategory::findOrFail($data['expense_category_id']);
         $source = FundSource::resolve($data, $expense->exists ? $expense->getOriginal('bank_account_id') : null);
         $expense->fill(collect($data)->except(['bank_account_id'])->all());
-        $expense->forceFill($source);
+        $expense->forceFill([...$source, 'cash_at' => FundSource::cashAt($source['paid_from'], $expense->cash_at)]);
         $expense->expense_category_id = $category->id;
         $expense->category_name = $category->name;
 

@@ -10,8 +10,9 @@ use App\Http\Controllers\Pos\PosController;
 */
 
 return [
-    // Zona waktu outlet untuk nomor struk & jam di struk (data tetap disimpan UTC).
-    'timezone' => env('POS_TIMEZONE', 'Asia/Jakarta'),
+    // Seluruh sistem memakai WIB: nomor struk, batas hari, laporan, dan semua jam di layar (data tetap disimpan UTC).
+    // Pasangannya di browser: TIMEZONE di resources/js/lib/format.js.
+    'timezone' => 'Asia/Jakarta',
 
     'modules' => [
         // section: main (Kasir) | master (Data Master) | finance (Stok & Keuangan) | system
@@ -35,6 +36,7 @@ return [
         'incomes' => ['label' => 'Pemasukan', 'path' => 'incomes', 'ability' => 'expenses', 'icon' => 'arrow-down', 'section' => 'finance', 'route' => 'incomes.index', 'description' => 'Modal / setoran owner dan pendapatan di luar penjualan.'],
         'expenses' => ['label' => 'Pengeluaran', 'path' => 'expenses', 'ability' => 'expenses', 'icon' => 'wallet', 'section' => 'finance', 'route' => 'expenses.index', 'also_active' => ['expense-categories.*'], 'description' => 'Pencatatan biaya operasional.'],
         'expense-categories' => ['label' => 'Kategori Pengeluaran', 'path' => 'expense-categories', 'ability' => 'expenses', 'icon' => 'tag', 'section' => 'finance', 'route' => 'expense-categories.index', 'sidebar' => false, 'description' => 'Kategori biaya operasional.'],
+        'commissions' => ['label' => 'Komisi', 'path' => 'commissions', 'ability' => 'commissions', 'icon' => 'scissors', 'section' => 'finance', 'route' => 'commissions.index', 'description' => 'Komisi kapster yang belum dibayar, pembayaran & riwayatnya.'],
         'reports' => ['label' => 'Laporan', 'path' => 'reports', 'ability' => 'reports', 'icon' => 'chart', 'section' => 'finance', 'route' => 'reports.index', 'description' => 'Laporan penjualan, kapster & komisi, laba rugi.'],
         'settings' => ['label' => 'Setting', 'path' => 'settings', 'ability' => 'settings', 'icon' => 'cog', 'section' => 'system', 'route' => 'settings.edit', 'description' => 'Pengaturan outlet, struk & aturan operasional (khusus owner).'],
     ],

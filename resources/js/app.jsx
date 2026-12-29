@@ -12,13 +12,18 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { toast } from './components/Toast';
+import { outletHeader, setPageOutlet } from './lib/pageOutlet';
+import { startPwa } from './lib/pwa';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Barber POS';
+
+startPwa();
 
 createInertiaApp({
     title: (title) => (title ? `${title} · ${appName}` : appName),
     resolve: (name) => resolvePageComponent(`./pages/${name}.jsx`, import.meta.glob('./pages/**/*.jsx')),
     setup({ el, App, props }) {
+        setPageOutlet(props.initialPage.props.outlet?.id);
         createRoot(el).render(
             <StrictMode>
                 <App {...props} />
@@ -26,6 +31,12 @@ createInertiaApp({
         );
     },
     progress: { color: '#f59e0b' },
+});
+
+// Outlet yang tampil di tab ini ikut dikirim di setiap perubahan data (cegah salah outlet saat membuka dua tab).
+['navigate', 'success'].forEach((name) => router.on(name, (event) => setPageOutlet(event.detail.page.props.outlet?.id)));
+router.on('before', (event) => {
+    Object.assign(event.detail.visit.headers, outletHeader());
 });
 
 // Pindah halaman / filter tabel gagal karena koneksi putus: tampilkan pesan, jangan crash.

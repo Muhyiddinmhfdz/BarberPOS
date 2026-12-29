@@ -3,16 +3,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '../../components/Icon';
 import { cx } from '../../components/ui';
 import { blinkDetector, bigEnough, detect, loadFaceApi, meters, secureContextOk, snapshot, startCamera, watchLocation } from '../../lib/face';
+import { formatLongDate, formatTime } from '../../lib/format';
 import { http } from '../../lib/http';
 import { sanitize } from '../../lib/sanitize';
 
 const SCAN_TIMEOUT = 15000; // ms tanpa kedip/wajah → batal
 const RESULT_MS = 4500; // lama pesan hasil tampil
 
-function useClock() {
-    const [now, setNow] = useState(() => new Date());
+/** Jam server (yang juga dicatat saat absen), jadi tetap benar walau jam tablet salah. */
+function useClock(serverTime) {
+    const [offset] = useState(() => Date.parse(serverTime) - Date.now());
+    const [now, setNow] = useState(() => new Date(Date.now() + offset));
     useEffect(() => {
-        const t = setInterval(() => setNow(new Date()), 1000);
+        const t = setInterval(() => setNow(new Date(Date.now() + offset)), 1000);
         return () => clearInterval(t);
     }, []);
     return now;
@@ -35,9 +38,9 @@ function Chip({ ok, warn, icon, children }) {
  * Mode absen di tablet outlet. Kapster pilih Masuk/Pulang → hadap kamera → kedipkan mata →
  * wajah dikenali di tablet, dicocokkan di server, dicatat dengan selfie & lokasi GPS.
  */
-export default function Kiosk({ location, enrolled, today: initialToday }) {
+export default function Kiosk({ location, enrolled, today: initialToday, serverTime }) {
     const { outlet } = usePage().props;
-    const clock = useClock();
+    const clock = useClock(serverTime);
     const videoRef = useRef(null);
     const faceapiRef = useRef(null);
     const scanRef = useRef(0); // id scan aktif; berubah = scan lama berhenti
@@ -170,8 +173,8 @@ export default function Kiosk({ location, enrolled, today: initialToday }) {
                     </div>
                 </div>
                 <div className="text-right">
-                    <p className="text-3xl font-semibold tabular-nums">{clock.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</p>
-                    <p className="text-xs text-slate-400">{clock.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                    <p className="text-3xl font-semibold tabular-nums">{formatTime(clock)}</p>
+                    <p className="text-xs text-slate-400">{formatLongDate(clock)}</p>
                 </div>
             </header>
 

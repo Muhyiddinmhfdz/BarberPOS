@@ -3,6 +3,7 @@
 use App\Http\Controllers\Attendance;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Finance\CashController;
+use App\Http\Controllers\Finance\CommissionController;
 use App\Http\Controllers\FirstOutletController;
 use App\Http\Controllers\Inventory\PurchaseController;
 use App\Http\Controllers\Inventory\StockController;
@@ -14,10 +15,14 @@ use App\Http\Controllers\Pos;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\SharedReceiptController;
 use App\Http\Controllers\TransactionHistoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'))->name('home');
+
+// Struk digital untuk pelanggan (tanpa login); izinnya adalah kode acak di link.
+Route::get('/s/{token}', SharedReceiptController::class)->name('receipts.shared')->middleware('throttle:60,1');
 
 /*
 | Authenticated, belum butuh outlet aktif.
@@ -80,6 +85,10 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         });
     }
 
+    // Riwayat kunjungan pelanggan (yang sudah dihapus tetap bisa dilihat).
+    Route::get('customers/{customer}/history', [MasterData\CustomerController::class, 'history'])
+        ->name('customers.history')->middleware('can:customers')->withTrashed();
+
     // Riwayat transaksi: semua role yang punya akses Transaksi; void khusus owner/admin.
     Route::middleware('can:transactions')->controller(TransactionHistoryController::class)->group(function () {
         Route::get('transactions', 'index')->name('transactions.index');
@@ -109,6 +118,16 @@ Route::middleware(['auth', 'verified', 'outlet'])->group(function () {
         Route::post('movements', 'movement')->name('movements.store');
         Route::post('close', 'close')->name('close');
         Route::get('{cashSession}', 'show')->name('show');
+    });
+
+    // Komisi kapster (owner/admin): belum dibayar, bayar, riwayat & batalkan. Kapster yang sudah dihapus tetap bisa dibayar.
+    Route::middleware('can:commissions')->controller(CommissionController::class)->prefix('commissions')->name('commissions.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('payments', 'payments')->name('payments.index');
+        Route::get('payments/{payment}', 'showPayment')->name('payments.show');
+        Route::post('payments/{payment}/void', 'void')->name('payments.void');
+        Route::get('barbers/{barber}', 'show')->name('show')->withTrashed();
+        Route::post('barbers/{barber}/pay', 'pay')->name('pay')->withTrashed();
     });
 
     // Absensi kapster: mode tablet (scan wajah + GPS) untuk semua role; rekap & daftar wajah owner/admin.

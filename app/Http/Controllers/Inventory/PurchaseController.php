@@ -200,7 +200,7 @@ class PurchaseController extends Controller
     private function detail(Purchase $p): array
     {
         $p->loadMissing(['items', 'user', 'voider', 'payments' => fn ($q) => $q->with(['user:id,name', 'voider:id,name'])->orderBy('paid_on')->orderBy('id')]);
-        $local = fn ($t) => $t?->timezone(config('pos.timezone'))->format('d/m/Y H:i');
+        $local = fn ($t) => $t?->timezone(config('pos.timezone'))->locale('id')->translatedFormat('j F Y H.i');
 
         return [
             ...$this->row($p),

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../../components/Icon';
 import FormModal from '../../../components/datatable/FormModal';
+import { isOnline, markOffline } from '../../../lib/connection';
 import { http } from '../../../lib/http';
+import { createLocalCustomer, searchCustomers } from '../../offline/customers';
+import { isUnreachable } from '../../offline/sync';
 import customerForm from '../../customers/customerForm';
 
 /** Isian awal form dari kata yang sedang dicari: angka -> nomor HP, selain itu -> nama. */
@@ -10,8 +13,27 @@ function prefill(query) {
     return /^[+\d\s-]{3,}$/.test(q) ? { phone: q } : { name: q };
 }
 
+/** Jalankan ke server; kalau tidak terjangkau, pakai data di perangkat. */
+async function onlineOr(request, local) {
+    if (isOnline()) {
+        try {
+            return await request();
+        } catch (e) {
+            if (!isUnreachable(e)) throw e;
+            markOffline();
+        }
+    }
+    return local();
+}
+
+const saveCustomer = (payload) =>
+    onlineOr(
+        () => http.post(route('customers.store'), payload),
+        async () => ({ message: `${payload.name} disimpan di perangkat, dikirim bersama transaksinya.`, data: await createLocalCustomer(payload) }),
+    );
+
 /**
- * Pilih pelanggan (opsional) dengan mencari nama / nomor HP di server.
+ * Pilih pelanggan (opsional) dengan mencari nama / nomor HP di server (atau di perangkat saat offline).
  * canCreate: tampilkan tombol tambah pelanggan baru (modal, simpan lewat customers.store).
  */
 export default function CustomerPicker({ url, customer, onChange, disabled, canCreate = false }) {
@@ -31,7 +53,10 @@ export default function CustomerPicker({ url, customer, onChange, disabled, canC
         const id = setTimeout(async () => {
             setState((s) => ({ ...s, loading: true, error: null }));
             try {
-                const { data } = await http.get(`${url}?search=${encodeURIComponent(query.trim())}`);
+                const data = await onlineOr(
+                    async () => (await http.get(`${url}?search=${encodeURIComponent(query.trim())}`)).data,
+                    () => searchCustomers(query),
+                );
                 setState({ loading: false, results: data, error: null });
             } catch (e) {
                 setState({ loading: false, results: [], error: e.message });
@@ -86,15 +111,11 @@ export default function CustomerPicker({ url, customer, onChange, disabled, canC
             fields={customerForm.fields}
             reloadTable={false}
             addAnother={false}
+            submitWith={saveCustomer}
             onClose={() => setCreating(false)}
             onSaved={(c) => {
                 if (c)
-                    onChange({
-                        id: c.id,
-                        name: c.name,
-                        phone: c.phone,
-                        is_member: c.is_member,
-                    });
+                    onChange(c.id ? { id: c.id, name: c.name, phone: c.phone, is_member: c.is_member } : c);
                 setQuery('');
             }}
         />
@@ -142,7 +163,7 @@ export default function CustomerPicker({ url, customer, onChange, disabled, canC
                     )}
                     {state.results.map((c) => (
                         <button
-                            key={c.id}
+                            key={c.id ?? c.uuid}
                             type="button"
                             onClick={() => {
                                 onChange(c);

@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon';
 import { cx } from './ui';
-import { MONTHS, WEEKDAYS, monthKey, parseYmd, rangeLabel, shiftDays, shortDate, toYmd } from '../lib/date';
+import { MONTHS, WEEKDAYS, fullDate, monthKey, parseYmd, rangeLabel, shiftDays, toYmd } from '../lib/date';
+import { wibDate } from '../lib/format';
 
 /*
  * Datepicker tanpa library: kalender bulanan (Senin di kiri), bahasa Indonesia.
@@ -213,10 +214,10 @@ const monthOf = (ymd) => parseYmd(ymd).slice(0, 2);
 /** Satu tanggal. */
 export function DatePicker({ value, onChange, label, placeholder = 'Pilih tanggal', min, max, today, clearable = true }) {
     const { open, setOpen, rootRef, panel } = usePopover();
-    const [month, setMonth] = useState(() => monthOf(value ?? today ?? max ?? new Date().toISOString().slice(0, 10)));
+    const [month, setMonth] = useState(() => monthOf(value ?? today ?? max ?? wibDate()));
 
     const toggle = () => {
-        if (!open) setMonth(monthOf(value ?? today ?? max ?? new Date().toISOString().slice(0, 10)));
+        if (!open) setMonth(monthOf(value ?? today ?? max ?? wibDate()));
         setOpen(!open);
     };
     const pick = (ymd) => {
@@ -230,7 +231,7 @@ export function DatePicker({ value, onChange, label, placeholder = 'Pilih tangga
             <Trigger
                 active={!!value}
                 prefix={label}
-                label={value && shortDate(value)}
+                label={value && fullDate(value)}
                 placeholder={placeholder}
                 open={open}
                 onClick={toggle}
@@ -270,7 +271,7 @@ export function DateRangePicker({ from, to, onChange, label, placeholder = 'Semu
     const { open, setOpen, rootRef, panel } = usePopover();
     const [draft, setDraft] = useState({ from: null, to: null }); // pilihan yang sedang dibuat
     const [hover, setHover] = useState(null);
-    const anchor = to ?? from ?? max ?? new Date().toISOString().slice(0, 10);
+    const anchor = to ?? from ?? max ?? wibDate();
     const [month, setMonth] = useState(() => monthOf(anchor));
 
     const active = presets.find((p) => (p.from ?? null) === (from ?? null) && (p.to ?? null) === (to ?? null));
@@ -342,7 +343,7 @@ export function DateRangePicker({ from, to, onChange, label, placeholder = 'Semu
                                 <span className="text-slate-500">
                                     {picking ? (
                                         <>
-                                            Dari <b className="text-slate-800">{shortDate(draft.from)}</b> — pilih tanggal akhir
+                                            Dari <b className="text-slate-800">{fullDate(draft.from)}</b> — pilih tanggal akhir
                                         </>
                                     ) : (
                                         'Klik tanggal awal, lalu tanggal akhir'

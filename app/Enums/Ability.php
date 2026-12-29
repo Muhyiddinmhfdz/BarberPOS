@@ -24,6 +24,7 @@ enum Ability: string
     case Discounts = 'discounts';
     case Stocks = 'stocks';
     case Expenses = 'expenses';
+    case Commissions = 'commissions';              // komisi kapster: lihat yang belum dibayar, bayar, batalkan
     case Attendance = 'attendance';                // mode absen di tablet outlet
     case ManageAttendance = 'attendance.manage';    // rekap absensi & daftar wajah kapster
     case Reports = 'reports';

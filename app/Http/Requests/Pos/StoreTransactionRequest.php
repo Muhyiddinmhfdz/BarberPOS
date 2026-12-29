@@ -24,6 +24,35 @@ class StoreTransactionRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if (is_array($this->input('offline'))) {
+            $this->merge(['offline' => Sanitizer::apply($this->input('offline'), [
+                'number' => 'text',
+                'sold_at' => 'text',
+                'catalog_version' => 'text',
+                'cashier_id' => 'integer',
+                'outlet_id' => 'integer',
+            ])]);
+        }
+
+        if (is_array($this->input('new_customer'))) {
+            $customer = Sanitizer::apply($this->input('new_customer'), [
+                'uuid' => 'text',
+                'name' => 'text',
+                'phone' => 'phone',
+                'email' => 'email',
+                'is_member' => 'boolean',
+                'notes' => 'multiline',
+            ]);
+
+            // Penjualan yang sudah terjadi tidak boleh gagal hanya karena kontak pelanggan salah ketik.
+            if ($this->filled('offline')) {
+                $customer['phone'] = strlen($customer['phone'] ?? '') >= 8 ? $customer['phone'] : null;
+                $customer['email'] = filter_var($customer['email'] ?? '', FILTER_VALIDATE_EMAIL) ?: null;
+            }
+
+            $this->merge(['new_customer' => $customer]);
+        }
+
         $this->merge([
             ...Sanitizer::apply($this->all(), [
                 'uuid' => 'text',
@@ -55,7 +84,25 @@ class StoreTransactionRequest extends FormRequest
 
         return [
             'uuid' => ['required', 'uuid'],
-            'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('outlet_id', $outletId)->whereNull('deleted_at')],
+            // Transaksi offline boleh menyebut pelanggan yang dihapus setelah transaksi terjadi.
+            'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('outlet_id', $outletId)
+                ->when(! $this->filled('offline'), fn ($rule) => $rule->whereNull('deleted_at'))],
+            // Pelanggan baru yang diisi di POS tanpa koneksi (dibuat bersama transaksinya).
+            'new_customer' => ['nullable', 'array', 'prohibits:customer_id'],
+            'new_customer.uuid' => ['required_with:new_customer', 'uuid'],
+            'new_customer.name' => ['required_with:new_customer', 'string', 'max:100'],
+            'new_customer.phone' => ['nullable', 'string', 'min:8', 'max:20'],
+            'new_customer.email' => ['nullable', 'email', 'max:255'],
+            'new_customer.is_member' => ['boolean'],
+            'new_customer.notes' => ['nullable', 'string', 'max:1000'],
+
+            // Hanya diisi untuk transaksi yang terjadi saat offline.
+            'offline' => ['nullable', 'array'],
+            'offline.number' => ['required_with:offline', 'string', 'max:40', 'regex:/^[A-Z0-9-]{1,20}-\d{8}-[A-Z0-9]{4}-\d{4,5}$/'],
+            'offline.sold_at' => ['required_with:offline', 'date'],
+            'offline.catalog_version' => ['required_with:offline', 'string', 'size:64'],
+            'offline.cashier_id' => ['required_with:offline', 'integer'],
+            'offline.outlet_id' => ['required_with:offline', 'integer', Rule::in([$outletId])],
             // Diskon hanya dari master (aktif, outlet aktif, jenis yang cocok): dicek di TransactionService.
             'discount_id' => ['nullable', 'integer'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -80,6 +127,10 @@ class StoreTransactionRequest extends FormRequest
     {
         return [
             'customer_id' => 'pelanggan',
+            'new_customer.name' => 'nama pelanggan',
+            'new_customer.phone' => 'nomor telepon pelanggan',
+            'offline.number' => 'nomor struk offline',
+            'offline.sold_at' => 'waktu transaksi',
             'discount_id' => 'diskon',
             'items' => 'keranjang',
             'items.*.quantity' => 'jumlah',
@@ -95,6 +146,7 @@ class StoreTransactionRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'offline.outlet_id.in' => 'Transaksi ini milik outlet lain. Pindah ke outlet tersebut untuk mengirimnya.',
             'items.required' => 'Keranjang masih kosong.',
             'items.min' => 'Keranjang masih kosong.',
             'payments.*.payment_method_id.distinct' => 'Metode bayar yang sama dipilih dua kali.',

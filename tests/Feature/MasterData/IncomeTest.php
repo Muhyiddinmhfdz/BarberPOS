@@ -58,11 +58,11 @@ test('income into the cash account needs an open till and adds to the drawer', f
     $close = ($this->as)($this->cashier)->postJson(route('cash.close'), ['counted_cash' => 150000])->assertOk();
     expect($close->json('data.expected_cash'))->toBe(150000)->and($close->json('data.summary.incomes'))->toBe(50000);
 
-    // Catatan lama di kas tetap bisa diedit walau kas sudah tutup.
+    // Catatan lama di kas tetap bisa diedit walau kas sudah tutup, kecuali nominal & akunnya.
     $income = Income::withoutGlobalScopes()->sole();
     ($this->as)()->putJson(route('incomes.update', $income->id), [
-        'received_on' => $this->today, 'kind' => 'capital', 'amount' => 60000, 'description' => 'Modal', 'bank_account_id' => $this->kas->id,
-    ])->assertOk()->assertJsonPath('data.amount', 60000);
+        'received_on' => $this->today, 'kind' => 'capital', 'amount' => 50000, 'description' => 'Modal', 'bank_account_id' => $this->kas->id,
+    ])->assertOk()->assertJsonPath('data.description', 'Modal');
 });
 
 test('profit report adds other income but not capital', function () {

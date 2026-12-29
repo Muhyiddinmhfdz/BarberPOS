@@ -82,7 +82,7 @@ test('combined report only for owner of several outlets', function () {
     $second = outletWith($this->owner, OutletRole::Owner, ['code' => 'SKA001']);
     $foreign = outletWith(User::factory()->create(), OutletRole::Owner, ['code' => 'XXX001']);
     $row = (array) DB::table('transactions')->first();
-    DB::table('transactions')->insert([...Arr::except($row, 'id'), 'outlet_id' => $foreign->id, 'uuid' => (string) Str::uuid(), 'number' => 'X-1']);
+    DB::table('transactions')->insert([...Arr::except($row, ['id', 'share_token']), 'outlet_id' => $foreign->id, 'uuid' => (string) Str::uuid(), 'number' => 'X-1']);
 
     actingInOutlet($this->owner, $this->outlet)->get(route('reports.index', ['scope' => 'all']))
         ->assertInertia(fn (Assert $p) => $p->where('filters.scope', 'all')->has('ownedOutlets', 2)

@@ -32,6 +32,7 @@ class AttendanceKioskController extends Controller
             ],
             'enrolled' => BarberFace::query()->whereHas('barber', fn ($q) => $q->where('is_active', true))->distinct()->count('barber_id'),
             'today' => $this->todayList(),
+            'serverTime' => now()->toIso8601String(),
         ]);
     }
 

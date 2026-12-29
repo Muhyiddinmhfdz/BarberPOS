@@ -7,6 +7,7 @@ use App\Models\Concerns\BelongsToOutlet;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Transaksi POS. Dibuat hanya lewat App\Services\TransactionService
@@ -15,6 +16,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Transaction extends Model
 {
     use BelongsToOutlet;
+
+    protected static function booted(): void
+    {
+        // Kode acak untuk link struk digital; tidak bisa ditebak dari nomor atau id.
+        static::creating(fn (self $transaction) => $transaction->share_token ??= Str::random(20));
+    }
 
     protected function casts(): array
     {
@@ -29,6 +36,8 @@ class Transaction extends Model
             'change_amount' => 'integer',
             'paid_at' => 'datetime',
             'voided_at' => 'datetime',
+            'synced_at' => 'datetime',
+            'sync_notes' => 'array',
         ];
     }
 
@@ -56,6 +65,12 @@ class Transaction extends Model
     public function voider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    /** User yang login saat transaksi offline ini dikirim ke server. */
+    public function syncer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'synced_by');
     }
 
     public function isVoided(): bool

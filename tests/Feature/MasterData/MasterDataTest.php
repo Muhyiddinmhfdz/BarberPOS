@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -220,4 +221,15 @@ test('admin can delete customers', function () {
     actingInOutlet($admin, $this->outletA)->deleteJson(route('customers.destroy', $customer))->assertOk();
 
     $this->assertSoftDeleted($customer);
+});
+
+test('new customers this month are counted from midnight outlet time', function () {
+    $this->travelTo(Carbon::parse('2026-12-05 10:00', config('pos.timezone')));
+    // 1 Desember 01.00 WIB masih 30 November di UTC.
+    foreach (['2026-12-01 01:00', '2026-11-30 23:00'] as $createdAt) {
+        Customer::factory()->create(['outlet_id' => $this->outletA->id, 'created_at' => Carbon::parse($createdAt, config('pos.timezone'))->utc()]);
+    }
+
+    actingInOutlet($this->owner, $this->outletA)->get(route('customers.index'))
+        ->assertInertia(fn (Assert $p) => $p->where('stats.2.label', 'Baru bulan ini')->where('stats.2.value', 1));
 });

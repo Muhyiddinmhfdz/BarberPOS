@@ -3,7 +3,7 @@ import VoidForm from '../../components/form/VoidForm';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { cx } from '../../components/ui';
-import { shortDate } from '../../lib/date';
+import { fullDate } from '../../lib/date';
 import { formatNumber, formatRupiah } from '../../lib/format';
 import { http } from '../../lib/http';
 import PurchasePaymentForm from './PurchasePaymentForm';
@@ -60,13 +60,13 @@ export default function PurchaseDetailModal({ id, summary, onClose, onChanged, b
 
     return (
         <Modal show={!!id} onClose={onClose} maxWidth="max-w-2xl">
-            <div className="flex max-h-[92vh] flex-col">
+            <div className="flex max-h-[92dvh] flex-col">
                 <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-6 py-4">
                     <div>
                         <h2 className="font-mono text-lg font-semibold text-slate-900">{p?.number ?? 'Pembelian'}</h2>
                         {p && (
                             <p className="text-sm text-slate-500">
-                                {shortDate(p.purchased_on)} · {p.supplier ?? 'Tanpa supplier'}
+                                {fullDate(p.purchased_on)} · {p.supplier ?? 'Tanpa supplier'}
                                 {p.user && ` · oleh ${p.user}`}
                             </p>
                         )}
@@ -151,7 +151,7 @@ export default function PurchaseDetailModal({ id, summary, onClose, onChanged, b
                                         label={p.remaining > 0 ? 'Sisa hutang' : 'Sisa'}
                                         value={p.remaining > 0 ? formatRupiah(p.remaining) : 'Lunas'}
                                         tone={p.remaining > 0 ? 'text-amber-700' : 'text-emerald-700'}
-                                        hint={p.due_on && p.remaining > 0 ? `Jatuh tempo ${shortDate(p.due_on)}` : null}
+                                        hint={p.due_on && p.remaining > 0 ? `Jatuh tempo ${fullDate(p.due_on)}` : null}
                                         alert={p.overdue}
                                     />
                                 </div>
@@ -169,7 +169,7 @@ export default function PurchaseDetailModal({ id, summary, onClose, onChanged, b
                                                 <div className="flex items-center justify-between gap-3">
                                                     <div className="min-w-0">
                                                         <p className={cx('font-medium', pay.voided ? 'text-slate-400 line-through' : 'text-slate-900')}>
-                                                            {shortDate(pay.paid_on)} · {pay.paid_from}
+                                                            {fullDate(pay.paid_on)} · {pay.paid_from}
                                                         </p>
                                                         <p className="truncate text-xs text-slate-500">
                                                             oleh {pay.user}
@@ -233,7 +233,7 @@ export default function PurchaseDetailModal({ id, summary, onClose, onChanged, b
                                     <div>
                                         <dt className="text-xs text-slate-500">Jatuh tempo</dt>
                                         <dd className={cx('font-medium', p.overdue ? 'text-red-600' : 'text-slate-800')}>
-                                            {p.due_on ? shortDate(p.due_on) : '-'}
+                                            {p.due_on ? fullDate(p.due_on) : '-'}
                                             {p.overdue && ' (lewat)'}
                                         </dd>
                                     </div>

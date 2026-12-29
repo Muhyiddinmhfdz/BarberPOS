@@ -34,22 +34,28 @@ export const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', '
 export const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 export const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
-/** "21 Des 2026" */
-export const shortDate = (ymd, withYear = true) => {
+/** "21 Desember 2026" (format tanggal di seluruh tabel, filter & detail). */
+export const fullDate = (ymd, withYear = true) => {
     const [y, m, d] = parseYmd(ymd);
-    return `${d} ${MONTHS_SHORT[m]}${withYear ? ` ${y}` : ''}`;
+    return `${d} ${MONTHS[m]}${withYear ? ` ${y}` : ''}`;
 };
 
-/** "1 – 21 Des 2026", "28 Nov – 3 Des 2026", "21 Des 2026". */
+/** "21 Des": hanya untuk label grafik yang sempit. */
+export const shortDate = (ymd) => {
+    const [, m, d] = parseYmd(ymd);
+    return `${d} ${MONTHS_SHORT[m]}`;
+};
+
+/** "1 – 21 Desember 2026", "28 November – 3 Desember 2026", "21 Desember 2026". */
 export function rangeLabel(from, to) {
-    if (from && !to) return `Sejak ${shortDate(from)}`;
-    if (!from && to) return `Sampai ${shortDate(to)}`;
-    if (from === to) return shortDate(from);
+    if (from && !to) return `Sejak ${fullDate(from)}`;
+    if (!from && to) return `Sampai ${fullDate(to)}`;
+    if (from === to) return fullDate(from);
     const [fy, fm, fd] = parseYmd(from);
     const [ty, tm] = parseYmd(to);
-    if (fy === ty && fm === tm) return `${fd} – ${shortDate(to)}`;
-    if (fy === ty) return `${shortDate(from, false)} – ${shortDate(to)}`;
-    return `${shortDate(from)} – ${shortDate(to)}`;
+    if (fy === ty && fm === tm) return `${fd} – ${fullDate(to)}`;
+    if (fy === ty) return `${fullDate(from, false)} – ${fullDate(to)}`;
+    return `${fullDate(from)} – ${fullDate(to)}`;
 }
 
 /** Pilihan cepat untuk filter rentang tanggal. */

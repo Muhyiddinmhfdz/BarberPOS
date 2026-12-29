@@ -32,7 +32,7 @@ export function Toaster() {
     }, []);
 
     return (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:items-end">
+        <div className="pointer-events-none fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4 sm:left-auto sm:right-4 sm:top-[calc(1rem+env(safe-area-inset-top))] sm:items-end sm:px-0">
             {items.map((t) => (
                 <div
                     key={t.id}

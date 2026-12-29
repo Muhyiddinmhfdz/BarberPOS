@@ -9,10 +9,15 @@ export default function CashSummary({ summary, counted = null }) {
         summary.refunds > 0 && { label: 'Refund transaksi lama yang di-void', value: summary.refunds, sign: '−' },
         { label: 'Kas masuk manual', value: summary.cash_in, sign: '+' },
         summary.incomes > 0 && { label: 'Pemasukan ke kas (modal / lain-lain)', value: summary.incomes, sign: '+' },
+        summary.expense_refunds > 0 && { label: 'Pengeluaran lama yang dihapus', value: summary.expense_refunds, sign: '+' },
+        summary.purchase_refunds > 0 && { label: 'Bayar supplier lama yang dibatalkan', value: summary.purchase_refunds, sign: '+' },
+        summary.commission_refunds > 0 && { label: 'Bayar komisi lama yang dibatalkan', value: summary.commission_refunds, sign: '+' },
         { label: 'Kas keluar manual', value: summary.cash_out, sign: '−' },
+        summary.income_refunds > 0 && { label: 'Pemasukan lama yang dihapus', value: summary.income_refunds, sign: '−' },
         // Data lama (sebelum sumber dana = rekening bank): tampil hanya bila ada.
         summary.expenses > 0 && { label: 'Pengeluaran dari kas laci', value: summary.expenses, sign: '−' },
         summary.purchases > 0 && { label: 'Bayar supplier dari kas laci', value: summary.purchases, sign: '−' },
+        summary.commissions > 0 && { label: 'Bayar komisi kapster dari kas laci', value: summary.commissions, sign: '−' },
     ].filter(Boolean);
     const diff = counted === null || counted === '' ? null : Number(counted) - summary.expected;
 

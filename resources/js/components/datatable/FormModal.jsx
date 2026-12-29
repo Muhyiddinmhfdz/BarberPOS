@@ -20,7 +20,8 @@ export const TABLE_PROPS = ['items', 'stats', 'trashedCount'];
  * Error validasi (422) tampil di bawah tiap isian; error lain tampil sebagai notifikasi.
  *
  * Di luar halaman tabel (mis. POS): reloadTable={false}, addAnother={false},
- * onSaved(data) menerima data yang baru disimpan.
+ * onSaved(data) menerima data yang baru disimpan,
+ * submitWith(payload) menggantikan pengiriman ke server (mis. simpan di perangkat saat offline).
  */
 export default function FormModal({
     show,
@@ -31,6 +32,7 @@ export default function FormModal({
     fields,
     onClose,
     onSaved,
+    submitWith,
     reloadTable = true,
     addAnother: allowAddAnother = true,
     maxWidth = 'max-w-2xl',
@@ -80,7 +82,11 @@ export default function FormModal({
 
         try {
             const payload = sanitize(data);
-            const result = editing ? await http.put(route(`${resource}.update`, item.id), payload) : await http.post(route(`${resource}.store`), payload);
+            const result = submitWith
+                ? await submitWith(payload)
+                : editing
+                  ? await http.put(route(`${resource}.update`, item.id), payload)
+                  : await http.post(route(`${resource}.store`), payload);
 
             toast.success(result.message);
             if (reloadTable) router.reload({ only: TABLE_PROPS });
@@ -112,7 +118,7 @@ export default function FormModal({
 
     return (
         <Modal show={show} onClose={close} maxWidth={maxWidth}>
-            <form onSubmit={submit} className="flex max-h-[90vh] flex-col" data-form-modal noValidate>
+            <form onSubmit={submit} className="flex max-h-[90dvh] flex-col" data-form-modal noValidate>
                 <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
                     <div>
                         <h2 className="text-lg font-semibold text-slate-900">{editing ? `Edit ${singular}` : `Tambah ${singular}`}</h2>
